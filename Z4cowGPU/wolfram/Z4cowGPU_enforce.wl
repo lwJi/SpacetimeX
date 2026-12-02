@@ -10,13 +10,13 @@
 
 Needs["xAct`xCoba`", FileNameJoin[{Environment["GENERATO"], "src/Generato.wl"}]]
 
-SetPVerbose[False];
+SetVerbose[False];
 
 SetPrintDate[False];
 
 SetGridPointIndex["[[ijk]]"];
 
-(*SetUseLetterForTensorComponet[True];*)
+(*SetLetterIndices[True];*)
 
 SetTempVariableType["auto"];
 
@@ -31,7 +31,13 @@ DefChart[cart, M3, {1, 2, 3}, {X[], Y[], Z[]}, ChartColor -> Blue];
 
 <<wl/Z4c_vars.wl
 
+EvolVarlist = GridTensors[EvolVars];
+
+IntermediateVarlist = TempTensors[IntermediateVars];
+
 <<wl/Enforce_vars.wl
+
+EnforceVarlist = TempTensors[EnforceVars];
 
 <<wl/Enforce_rhs.wl
 
@@ -54,50 +60,45 @@ Module[{Mat, invMat},
 (* Print to Files *)
 (******************)
 
-SetOutputFile[FileNameJoin[{Directory[], "Z4cowGPU_enforce.hxx"}]];
-
-SetMainPrint[
+Generate["CarpetXGPU", "Z4cowGPU_enforce.hxx", {
   (* Initialize grid function names *)
-  PrintInitializations[{Mode -> "MainOut"},
-                       Extract[EvolVarlist, {{2}, {4}, {-2}}]];
-  pr[];
+  Load[Extract[EvolVarlist, {{2}, {4}, {-2}}], "Out"],
+  "",
 
   (* Loops *)
-  pr["noinline([&]() __attribute__((__flatten__, __hot__)) {"];
-  pr["grid.loop_all_device<0, 0, 0>("];
-  pr["  grid.nghostzones, [=] ARITH_DEVICE(const PointDesc &p) ARITH_INLINE {"];
-  pr["const int ijk = layout2.linear(p.i, p.j, p.k);"];
-  pr[];
+  "noinline([&]() __attribute__((__flatten__, __hot__)) {",
+  "grid.loop_all_device<0, 0, 0>(",
+  "  grid.nghostzones, [=] ARITH_DEVICE(const PointDesc &p) ARITH_INLINE {",
+  "const int ijk = layout2.linear(p.i, p.j, p.k);",
+  "",
 
   (* Wold, gamtold, exAtold, alphaold *)
-  PrintEquations[{Mode -> "Temp"}, Drop[EnforceVarlist, -3]];
+  Store[Drop[EnforceVarlist, -3], "Temp"],
 
-  pr["W[ijk] = fmax(cWfloor, Wold);"];
-  pr["alpha[ijk] = fmax(calphafloor, alphaold);"];
-  pr[];
+  "W[ijk] = fmax(cWfloor, Wold);",
+  "alpha[ijk] = fmax(calphafloor, alphaold);",
+  "",
 
   (* invdetgamtold *)
-  PrintEquations[{Mode -> "Temp"}, Take[EnforceVarlist, {-3}]];
+  Store[Take[EnforceVarlist, {-3}], "Temp"],
 
-  pr["const auto Wfac = cbrt(sqrt(invdetgamtold));"];
-  pr[];
+  "const auto Wfac = cbrt(sqrt(invdetgamtold));",
+  "",
 
   (* gamt *)
-  PrintEquations[{Mode -> "MainOut"}, Take[EvolVarlist, {2}]];
-  pr[];
+  Store[Take[EvolVarlist, {2}], "Out"],
+  "",
 
   (* invgamt *)
-  PrintEquations[{Mode -> "Temp"}, Take[IntermediateVarlist, {2}]];
+  Store[Take[IntermediateVarlist, {2}], "Temp"],
   (* trexAtold *)
-  PrintEquations[{Mode -> "Temp"}, Take[EnforceVarlist, {-1}]];
-  pr[];
+  Store[Take[EnforceVarlist, {-1}], "Temp"],
+  "",
 
   (* exAt *)
-  PrintEquations[{Mode -> "MainOut"}, Take[EvolVarlist, {4}]];
-  pr[];
+  Store[Take[EvolVarlist, {4}], "Out"],
+  "",
 
-  pr["});"];
-  pr["});"];
-];
-
-Import[FileNameJoin[{Environment["GENERATO"], "codes/CarpetXGPU.wl"}]];
+  "});",
+  "});"
+}];

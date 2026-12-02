@@ -10,13 +10,13 @@
 
 Needs["xAct`xCoba`", FileNameJoin[{Environment["GENERATO"], "src/Generato.wl"}]]
 
-SetPVerbose[False];
+SetVerbose[False];
 
 SetPrintDate[False];
 
 SetGridPointIndex["[[ijk]]"];
 
-(*SetUseLetterForTensorComponet[True];*)
+(*SetLetterIndices[True];*)
 
 SetTempVariableType["auto"];
 
@@ -30,6 +30,25 @@ DefChart[cart, M3, {1, 2, 3}, {X[], Y[], Z[]}, ChartColor -> Blue];
 (**********************************)
 
 <<wl/Z4c_vars.wl
+
+dtEvolVarlist = GridTensors[dtEvolVars];
+
+EvolVarlist = GridTensors[EvolVars];
+
+TmunuVarlist = GridTensors[TmunuVars];
+
+(* derivatives computed inline are locals *)
+dEvolVarlist = TempTensors[dEvolVars];
+
+ddEvolVarlist = TempTensors[ddEvolVars];
+
+IntermediateVarlist = TempTensors[IntermediateVars];
+
+DDVarlist = TempTensors[DDVars];
+
+RVarlist = TempTensors[RVars];
+
+MatterVarlist = TempTensors[MatterVars];
 
 <<wl/Z4c_rhs.wl
 
@@ -46,42 +65,36 @@ Module[{Mat, invMat},
 (* Print to Files *)
 (******************)
 
-SetOutputFile[FileNameJoin[{Directory[], "Z4cowGPU_set_rhs.hxx"}]];
-
-SetMainPrint[
+Generate["CarpetXGPU", "Z4cowGPU_set_rhs.hxx", {
   (* Initialize grid function names *)
-  PrintInitializations[{Mode -> "MainOut"}, dtEvolVarlist];
-  PrintInitializations[{Mode -> "MainIn"}, Drop[TmunuVarlist, 1]];
-  PrintInitializations[{Mode -> "MainIn"}, Delete[EvolVarlist, {{1}, {-3}}]];
-  pr[];
+  Load[dtEvolVarlist, "Out"],
+  Load[Drop[TmunuVarlist, 1], "In"],
+  Load[Delete[EvolVarlist, {{1}, {-3}}], "In"],
+  "",
 
   (* Loops *)
-  pr["noinline([&]() __attribute__((__flatten__, __hot__)) {"];
-  pr["grid.loop_int_device<0, 0, 0>("];
-  pr["  grid.nghostzones, [=] ARITH_DEVICE(const PointDesc &p) ARITH_INLINE {"];
-  pr["const int ijk = layout2.linear(p.i, p.j, p.k);"];
-  pr[];
+  "noinline([&]() __attribute__((__flatten__, __hot__)) {",
+  "grid.loop_int_device<0, 0, 0>(",
+  "  grid.nghostzones, [=] ARITH_DEVICE(const PointDesc &p) ARITH_INLINE {",
+  "const int ijk = layout2.linear(p.i, p.j, p.k);",
+  "",
 
-  pr["const CCTK_REAL ceta = calceta(p.x, p.y, p.z);"];
-  pr[];
+  "const CCTK_REAL ceta = calceta(p.x, p.y, p.z);",
+  "",
 
-  PrintInitializations[{Mode -> "Derivs", DerivsOrder -> 1},
-                       dEvolVarlist];
-  PrintInitializations[{Mode -> "Derivs", DerivsOrder -> 2},
-                       ddEvolVarlist];
-  pr[];
+  Load[dEvolVarlist, "Derivs"],
+  Load[ddEvolVarlist, "Derivs"],
+  "",
 
-  PrintEquations[{Mode -> "Temp"}, IntermediateVarlist];
-  PrintEquations[{Mode -> "Temp"}, DDVarlist];
-  PrintEquations[{Mode -> "Temp"}, RVarlist];
-  PrintEquations[{Mode -> "Temp"}, MatterVarlist];
-  pr[];
+  Store[IntermediateVarlist, "Temp"],
+  Store[DDVarlist, "Temp"],
+  Store[RVarlist, "Temp"],
+  Store[MatterVarlist, "Temp"],
+  "",
 
-  PrintEquations[{Mode -> "MainOut"}, dtEvolVarlist];
-  pr[];
+  Store[dtEvolVarlist, "Out"],
+  "",
 
-  pr["});"];
-  pr["});"];
-];
-
-Import[FileNameJoin[{Environment["GENERATO"], "codes/CarpetXGPU.wl"}]];
+  "});",
+  "});"
+}];

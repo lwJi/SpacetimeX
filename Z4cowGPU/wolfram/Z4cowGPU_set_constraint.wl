@@ -10,13 +10,13 @@
 
 Needs["xAct`xCoba`", FileNameJoin[{Environment["GENERATO"], "src/Generato.wl"}]]
 
-SetPVerbose[False];
+SetVerbose[False];
 
 SetPrintDate[False];
 
 SetGridPointIndex["[[ijk]]"];
 
-(*SetUseLetterForTensorComponet[True];*)
+(*SetLetterIndices[True];*)
 
 SetTempVariableType["auto"];
 
@@ -30,6 +30,27 @@ DefChart[cart, M3, {1, 2, 3}, {X[], Y[], Z[]}, ChartColor -> Blue];
 (**********************************)
 
 <<wl/Z4c_vars.wl
+
+EvolVarlist = GridTensors[EvolVars];
+
+TmunuVarlist = GridTensors[TmunuVars];
+
+ConstraintVarlist = GridTensors[ConstraintVars];
+
+(* derivatives computed inline are locals *)
+dEvolVarlist = TempTensors[dEvolVars];
+
+ddEvolVarlist = TempTensors[ddEvolVars];
+
+IntermediateVarlist = TempTensors[IntermediateVars];
+
+DDVarlist = TempTensors[DDVars];
+
+RVarlist = TempTensors[RVars];
+
+MatterVarlist = TempTensors[MatterVars];
+
+dAtUUVarlist = TempTensors[dAtUUVars];
 
 <<wl/Z4c_rhs.wl
 
@@ -46,41 +67,34 @@ Module[{Mat, invMat},
 (* Print to Files *)
 (******************)
 
-SetOutputFile[FileNameJoin[{Directory[], "Z4cowGPU_set_constraint.hxx"}]];
-
-SetMainPrint[
+Generate["CarpetXGPU", "Z4cowGPU_set_constraint.hxx", {
   (* Initialize grid function names *)
-  PrintInitializations[{Mode -> "MainOut"}, Drop[ConstraintVarlist, {-2}]];
-  PrintInitializations[{Mode -> "MainIn"}, Drop[TmunuVarlist, 1]];
-  PrintInitializations[{Mode -> "MainIn"}, Delete[EvolVarlist, {{1}, {-3}}]];
-  pr[];
+  Load[Drop[ConstraintVarlist, {-2}], "Out"],
+  Load[Drop[TmunuVarlist, 1], "In"],
+  Load[Delete[EvolVarlist, {{1}, {-3}}], "In"],
+  "",
 
   (* Loops *)
-  pr["noinline([&]() __attribute__((__flatten__, __hot__)) {"];
-  pr["grid.loop_int_device<0, 0, 0>("];
-  pr["  grid.nghostzones, [=] ARITH_DEVICE(const PointDesc &p) ARITH_INLINE {"];
-  pr["const int ijk = layout2.linear(p.i, p.j, p.k);"];
-  pr[];
+  "noinline([&]() __attribute__((__flatten__, __hot__)) {",
+  "grid.loop_int_device<0, 0, 0>(",
+  "  grid.nghostzones, [=] ARITH_DEVICE(const PointDesc &p) ARITH_INLINE {",
+  "const int ijk = layout2.linear(p.i, p.j, p.k);",
+  "",
 
-  PrintInitializations[{Mode -> "Derivs", DerivsOrder -> 1},
-                       Drop[dEvolVarlist, -2]];
-  PrintInitializations[{Mode -> "Derivs", DerivsOrder -> 2},
-                       Drop[ddEvolVarlist, -2]];
-  pr[];
+  Load[Drop[dEvolVarlist, -2], "Derivs"],
+  Load[Drop[ddEvolVarlist, -2], "Derivs"],
+  "",
 
-  PrintEquations[{Mode -> "Temp"},
-                 Drop[Drop[IntermediateVarlist, {4}], {-4, -2}]];
-  PrintEquations[{Mode -> "Temp"}, Drop[DDVarlist, -1]];
-  PrintEquations[{Mode -> "Temp"}, RVarlist];
-  PrintEquations[{Mode -> "Temp"}, Drop[MatterVarlist, -2]];
-  PrintEquations[{Mode -> "Temp"}, dAtUUVarlist];
-  pr[];
+  Store[Drop[Drop[IntermediateVarlist, {4}], {-4, -2}], "Temp"],
+  Store[Drop[DDVarlist, -1], "Temp"],
+  Store[RVarlist, "Temp"],
+  Store[Drop[MatterVarlist, -2], "Temp"],
+  Store[dAtUUVarlist, "Temp"],
+  "",
 
-  PrintEquations[{Mode -> "MainOut"}, ConstraintVarlist];
-  pr[];
+  Store[ConstraintVarlist, "Out"],
+  "",
 
-  pr["});"];
-  pr["});"];
-];
-
-Import[FileNameJoin[{Environment["GENERATO"], "codes/CarpetXGPU.wl"}]];
+  "});",
+  "});"
+}];
