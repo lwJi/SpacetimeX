@@ -27,14 +27,35 @@ USES INCLUDE HEADER: cx_powerinline.hxx
 
 # All variables have been shifted so that they tend to zero in flat space
 
-CCTK_REAL W TYPE=gf TAGS='rhs="W_rhs" dependents="ADMBaseX::metric"' "W"
-CCTK_REAL gamma_tilde TYPE=gf TAGS='parities={+1 +1 +1   -1 -1 +1   -1 +1 -1   +1 +1 +1   +1 -1 -1   +1 +1 +1} rhs="gamma_tilde_rhs" dependents="ADMBaseX::metric"' { gammatxx gammatxy gammatxz gammatyy gammatyz gammatzz } "gamma-tilde"
-CCTK_REAL K_hat TYPE=gf TAGS='rhs="K_hat_rhs" dependents="ADMBaseX::curv"' { Kh } "K-hat"
-CCTK_REAL A_tilde TYPE=gf TAGS='parities={+1 +1 +1   -1 -1 +1   -1 +1 -1   +1 +1 +1   +1 -1 -1   +1 +1 +1} rhs="A_tilde_rhs" dependents="ADMBaseX::curv"' { Atxx Atxy Atxz Atyy Atyz Atzz } "A-tilde"
-CCTK_REAL Gam_tilde TYPE=gf TAGS='parities={-1 +1 +1   +1 -1 +1   +1 +1 -1} rhs="Gam_tilde_rhs"' { Gamtx Gamty Gamtz } "Gamma-tilde"
-CCTK_REAL Theta TYPE=gf TAGS='rhs="Theta_rhs" dependents="ADMBaseX::curv"' "Theta"
-CCTK_REAL alphaG TYPE=gf TAGS='rhs="alphaG_rhs" dependents="ADMBaseX::lapse ADMBaseX::dtlapse"' "alpha"
-CCTK_REAL betaG TYPE=gf TAGS='parities={-1 +1 +1   +1 -1 +1   +1 +1 -1} rhs="betaG_rhs" dependents="ADMBaseX::shift ADMBaseX::dtshift"' { betaGx betaGy betaGz } "beta"
+# The evolved variables are one group, and their right-hand sides another with
+# the variables in the same order. The driver stores a group as one
+# amrex::MultiFab, and it synchronises, prolongates, restricts and integrates
+# group by group, so one group is one exchange where eight groups were eight.
+# The variables are, in order: W, gamma-tilde, K-hat, A-tilde, Gamma-tilde,
+# Theta, alpha, beta. A parities line below is one of them. The closing brace
+# follows the last number directly: the flesh's table parser rejects an array
+# that ends in white space.
+
+CCTK_REAL state TYPE=gf TAGS='parities={ \
+    +1 +1 +1 \
+    +1 +1 +1   -1 -1 +1   -1 +1 -1   +1 +1 +1   +1 -1 -1   +1 +1 +1 \
+    +1 +1 +1 \
+    +1 +1 +1   -1 -1 +1   -1 +1 -1   +1 +1 +1   +1 -1 -1   +1 +1 +1 \
+    -1 +1 +1   +1 -1 +1   +1 +1 -1 \
+    +1 +1 +1 \
+    +1 +1 +1 \
+    -1 +1 +1   +1 -1 +1   +1 +1 -1} \
+  rhs="state_rhs" dependents="ADMBaseX::metric ADMBaseX::curv ADMBaseX::lapse ADMBaseX::dtlapse ADMBaseX::shift ADMBaseX::dtshift"' \
+{ \
+  W \
+  gammatxx gammatxy gammatxz gammatyy gammatyz gammatzz \
+  Kh \
+  Atxx Atxy Atxz Atyy Atyz Atzz \
+  Gamtx Gamty Gamtz \
+  Theta \
+  alphaG \
+  betaGx betaGy betaGz \
+} "Evolved Z4c variables"
 
 
 
@@ -45,12 +66,23 @@ CCTK_REAL allC TYPE=gf TAGS='checkpoint="no"' "constraint monitor"
 
 
 
-CCTK_REAL W_rhs TYPE=gf TAGS='checkpoint="no"' "W"
-CCTK_REAL gamma_tilde_rhs TYPE=gf TAGS='parities={+1 +1 +1   -1 -1 +1   -1 +1 -1   +1 +1 +1   +1 -1 -1   +1 +1 +1} checkpoint="no"' { gammatxx_rhs gammatxy_rhs gammatxz_rhs gammatyy_rhs gammatyz_rhs gammatzz_rhs } "gamma-tilde"
-CCTK_REAL K_hat_rhs TYPE=gf TAGS='checkpoint="no"' { Kh_rhs } "K-hat"
-CCTK_REAL A_tilde_rhs TYPE=gf TAGS='parities={+1 +1 +1   -1 -1 +1   -1 +1 -1   +1 +1 +1   +1 -1 -1   +1 +1 +1} checkpoint="no"' { Atxx_rhs Atxy_rhs Atxz_rhs Atyy_rhs Atyz_rhs Atzz_rhs } "A-tilde"
-CCTK_REAL Gam_tilde_rhs TYPE=gf TAGS='parities={-1 +1 +1   +1 -1 +1   +1 +1 -1} checkpoint="no"' { Gamtx_rhs Gamty_rhs Gamtz_rhs } "Gamma-tilde"
-CCTK_REAL Theta_rhs TYPE=gf TAGS='checkpoint="no"' "Theta"
-CCTK_REAL alphaG_rhs TYPE=gf TAGS='checkpoint="no"' "alpha"
-CCTK_REAL betaG_rhs TYPE=gf TAGS='parities={-1 +1 +1   +1 -1 +1   +1 +1 -1} checkpoint="no"' { betaGx_rhs betaGy_rhs betaGz_rhs } "beta"
-
+CCTK_REAL state_rhs TYPE=gf TAGS='parities={ \
+    +1 +1 +1 \
+    +1 +1 +1   -1 -1 +1   -1 +1 -1   +1 +1 +1   +1 -1 -1   +1 +1 +1 \
+    +1 +1 +1 \
+    +1 +1 +1   -1 -1 +1   -1 +1 -1   +1 +1 +1   +1 -1 -1   +1 +1 +1 \
+    -1 +1 +1   +1 -1 +1   +1 +1 -1 \
+    +1 +1 +1 \
+    +1 +1 +1 \
+    -1 +1 +1   +1 -1 +1   +1 +1 -1} \
+  checkpoint="no"' \
+{ \
+  W_rhs \
+  gammatxx_rhs gammatxy_rhs gammatxz_rhs gammatyy_rhs gammatyz_rhs gammatzz_rhs \
+  Kh_rhs \
+  Atxx_rhs Atxy_rhs Atxz_rhs Atyy_rhs Atyz_rhs Atzz_rhs \
+  Gamtx_rhs Gamty_rhs Gamtz_rhs \
+  Theta_rhs \
+  alphaG_rhs \
+  betaGx_rhs betaGy_rhs betaGz_rhs \
+} "RHS of the evolved Z4c variables"
