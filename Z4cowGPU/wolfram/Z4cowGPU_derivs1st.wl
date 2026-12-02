@@ -10,7 +10,7 @@
 
 Needs["xAct`xCoba`", FileNameJoin[{Environment["GENERATO"], "src/Generato.wl"}]]
 
-SetPVerbose[False];
+SetVerbose[False];
 
 SetPrintDate[False];
 
@@ -19,33 +19,33 @@ SetPrintDate[False];
 (* Print to Files *)
 (******************)
 
-SetOutputFile[FileNameJoin[{Directory[], "Z4cowGPU_derivs1st.hxx"}]];
-
-SetMainPrint[
-  Do[
-    pr["const auto calcderivs1_" <> ToString[iDir] <> " ="];
-    pr["    [=] CCTK_DEVICE(const CCTK_REAL *gf_, int i, int j, int k)"];
-    pr["        CCTK_ATTRIBUTE_ALWAYS_INLINE {"];
-    pr["switch (deriv_order) {"];
-    Do[
-      pr["case " <> ToString[aOrd] <> ": {"];
-      pr["  return fd_1_o" <> ToString[aOrd] <> "<" <> ToString[iDir]
-                           <> ">(layout2, gf_, i, j, k, invDxyz);"];
-      pr["  break;"];
-      pr["}"]
-      ,
-      {aOrd, 2, 8, 2}
-    ];
-    pr["default: {"];
-    pr["  assert(0);"];
-    pr["  return 0.;"];
-    pr["}"];
-    pr["}"];
-    pr["};"];
-    pr[]
+Generate["CarpetXGPU", "Z4cowGPU_derivs1st.hxx",
+  Table[
+    {
+      "const auto calcderivs1_" <> ToString[iDir] <> " =",
+      "    [=] CCTK_DEVICE(const CCTK_REAL *gf_, int i, int j, int k)",
+      "        CCTK_ATTRIBUTE_ALWAYS_INLINE {",
+      "switch (deriv_order) {",
+      Table[
+        {
+          "case " <> ToString[aOrd] <> ": {",
+          "  return fd_1_o" <> ToString[aOrd] <> "<" <> ToString[iDir]
+                           <> ">(layout2, gf_, i, j, k, invDxyz);",
+          "  break;",
+          "}"
+        }
+        ,
+        {aOrd, 2, 8, 2}
+      ],
+      "default: {",
+      "  assert(0);",
+      "  return 0.;",
+      "}",
+      "}",
+      "};",
+      ""
+    }
     ,
     {iDir, 1, 3}
-  ];
+  ]
 ];
-
-Import[FileNameJoin[{Environment["GENERATO"], "codes/CarpetXGPU.wl"}]];

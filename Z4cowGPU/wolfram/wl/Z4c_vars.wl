@@ -4,14 +4,20 @@
 
 (* (c) Liwei Ji, 07/2024 *)
 
+(*
+    The file declares and names no storage. A script binds the lists it
+    uses to the storage it keeps them in, say
+      EvolVarlist = GridTensors[EvolVars];
+*)
+
 (***********************)
 
 (* Evolution Variables *)
 
 (***********************)
 
-dtEvolVarlist =
-  GridTensors[
+dtEvolVars =
+  DefTensors[
     {dtW[], PrintAs -> "\!\(\*SubscriptBox[\(\[PartialD]\), \(t\)]\)W"},
     {dtgamt[-i, -j], Symmetric[{-i, -j}], PrintAs -> "\!\(\*SubscriptBox[\(\[PartialD]\), \(t\)]\)\!\(\*OverscriptBox[\(\[Gamma]\), \(~\)]\)"},
     {dtexKh[], PrintAs -> "\!\(\*SubscriptBox[\(\[PartialD]\), \(t\)]\)\!\(\*OverscriptBox[\(K\), \(^\)]\)"},
@@ -22,8 +28,8 @@ dtEvolVarlist =
     {dtbeta[i], PrintAs -> "\!\(\*SubscriptBox[\(\[PartialD]\), \(t\)]\)\[Beta]"}
   ];
 
-EvolVarlist =
-  GridTensors[
+EvolVars =
+  DefTensors[
     {W[], PrintAs -> "W"},
     {gamt[-i, -j], Symmetric[{-i, -j}], PrintAs -> "\!\(\*OverscriptBox[\(\[Gamma]\), \(~\)]\)"},
     {exKh[], PrintAs -> "\!\(\*OverscriptBox[\(K\), \(^\)]\)"},
@@ -40,28 +46,28 @@ EvolVarlist =
 
 (*************************)
 
-dEvolVarlist =
-  TileTensors[
-    {dW[-k], PrintAs -> "\[PartialD]W"},
-    {dgamt[-k, -i, -j], Symmetric[{-i, -j}], PrintAs -> "\[PartialD]\!\(\*OverscriptBox[\(\[Gamma]\), \(~\)]\)"},
-    {dexKh[-k], PrintAs -> "\[PartialD]\!\(\*OverscriptBox[\(K\), \(^\)]\)"},
-    {dexAt[-k, -i, -j], Symmetric[{-i, -j}], PrintAs -> "\[PartialD]\!\(\*OverscriptBox[\(A\), \(~\)]\)"},
-    {dtrGt[-k, i], PrintAs -> "\[PartialD]\!\(\*OverscriptBox[\(\[CapitalGamma]\), \(~\)]\)"},
-    {dTheta[-k], PrintAs -> "\[PartialD]\[CapitalTheta]"},
-    {dalpha[-k], PrintAs -> "\[PartialD]\[Alpha]"},
-    {dbeta[-k, i], PrintAs -> "\[PartialD]\[Beta]"}
+dEvolVars =
+  DefTensors[
+    {dW[-k], DerivativeOf -> W, PrintAs -> "\[PartialD]W"},
+    {dgamt[-k, -i, -j], Symmetric[{-i, -j}], DerivativeOf -> gamt, PrintAs -> "\[PartialD]\!\(\*OverscriptBox[\(\[Gamma]\), \(~\)]\)"},
+    {dexKh[-k], DerivativeOf -> exKh, PrintAs -> "\[PartialD]\!\(\*OverscriptBox[\(K\), \(^\)]\)"},
+    {dexAt[-k, -i, -j], Symmetric[{-i, -j}], DerivativeOf -> exAt, PrintAs -> "\[PartialD]\!\(\*OverscriptBox[\(A\), \(~\)]\)"},
+    {dtrGt[-k, i], DerivativeOf -> trGt, PrintAs -> "\[PartialD]\!\(\*OverscriptBox[\(\[CapitalGamma]\), \(~\)]\)"},
+    {dTheta[-k], DerivativeOf -> Theta, PrintAs -> "\[PartialD]\[CapitalTheta]"},
+    {dalpha[-k], DerivativeOf -> alpha, PrintAs -> "\[PartialD]\[Alpha]"},
+    {dbeta[-k, i], DerivativeOf -> beta, PrintAs -> "\[PartialD]\[Beta]"}
   ];
 
-ddEvolVarlist =
-  TileTensors[
-    {ddW[-i, -j], Symmetric[{-i, -j}], PrintAs -> "\[PartialD]\[PartialD]W"},
-    {ddgamt[-l, -m, -i, -j], GenSet[Cycles[{1, 2}], Cycles[{3, 4}]], PrintAs -> "\[PartialD]\[PartialD]\!\(\*OverscriptBox[\(\[Gamma]\), \(~\)]\)"},
-    {ddalpha[-i, -j], Symmetric[{-i, -j}], PrintAs -> "\[PartialD]\[PartialD]\[Alpha]"},
-    {ddbeta[-i, -j, k], Symmetric[{-i, -j}], PrintAs -> "\[PartialD]\[PartialD]\[Beta]"}
+ddEvolVars =
+  DefTensors[
+    {ddW[-i, -j], Symmetric[{-i, -j}], DerivativeOf -> W, PrintAs -> "\[PartialD]\[PartialD]W"},
+    {ddgamt[-l, -m, -i, -j], GenSet[Cycles[{1, 2}], Cycles[{3, 4}]], DerivativeOf -> gamt, PrintAs -> "\[PartialD]\[PartialD]\!\(\*OverscriptBox[\(\[Gamma]\), \(~\)]\)"},
+    {ddalpha[-i, -j], Symmetric[{-i, -j}], DerivativeOf -> alpha, PrintAs -> "\[PartialD]\[PartialD]\[Alpha]"},
+    {ddbeta[-i, -j, k], Symmetric[{-i, -j}], DerivativeOf -> beta, PrintAs -> "\[PartialD]\[PartialD]\[Beta]"}
   ];
 
-TmunuVarlist =
-  GridTensors[
+TmunuVars =
+  DefTensors[
     {eTtt[], PrintAs -> "\!\(\*SubscriptBox[\(T\), \(tt\)]\)"},
     {eTt[-i], PrintAs -> "\!\(\*SubscriptBox[\(T\), \(t\)]\)"},
     {eT[-i, -j], Symmetric[{-i, -j}], PrintAs -> "T"}
@@ -73,8 +79,8 @@ TmunuVarlist =
 
 (**************************)
 
-IntermediateVarlist =
-  TempTensors[
+IntermediateVars =
+  DefTensors[
     {dlnW[-k], PrintAs -> "\[PartialD]lnW"},
     (* {detinvgamt[], PrintAs -> "1/\!\(\*OverscriptBox[\(\[Gamma]\), \(~\)]\)"}, *)
     {invgamt[i, j], Symmetric[{i, j}], PrintAs -> "\!\(\*OverscriptBox[\(\[Gamma]\), \(~\)]\)"},
@@ -90,14 +96,14 @@ IntermediateVarlist =
     {exAtUU[i, j], Symmetric[{i, j}], PrintAs -> "\!\(\*OverscriptBox[\(A\), \(~\)]\)"}
   ];
 
-DDVarlist =
-  TempTensors[
+DDVars =
+  DefTensors[
     {tDtDW[-i, -j], Symmetric[{-i, -j}], PrintAs -> "\!\(\*OverscriptBox[\(D\), \(~\)]\)\!\(\*OverscriptBox[\(D\), \(~\)]\)W"},
     {DDalpha[-i, -j], Symmetric[{-i, -j}], PrintAs -> "DD\[Alpha]"}
   ];
 
-RVarlist =
-  TempTensors[
+RVars =
+  DefTensors[
     {RtW[-i, -j], Symmetric[{-i, -j}], PrintAs -> "\!\(\*SuperscriptBox[OverscriptBox[\(R\), \(~\)], \(W\)]\)"},
     {Rt[-i, -j], Symmetric[{-i, -j}], PrintAs -> "\!\(\*OverscriptBox[\(R\), \(~\)]\)"},
     {R[-i, -j], Symmetric[{-i, -j}]},
@@ -106,8 +112,8 @@ RVarlist =
 
 (* Matter *)
 
-MatterVarlist =
-  TempTensors[
+MatterVars =
+  DefTensors[
     {rho[], PrintAs -> "\[Rho]"},
     {Sm[-i], PrintAs -> "S"},
     {Ss[-i, -j], Symmetric[{-i, -j}], PrintAs -> "S"},
@@ -116,13 +122,13 @@ MatterVarlist =
 
 (* Constraints *)
 
-dAtUUVarlist =
-  TempTensors[
+dAtUUVars =
+  DefTensors[
     {trdexAtUU[i], PrintAs -> "\[PartialD]\!\(\*OverscriptBox[\(A\), \(~\)]\)"}
   ];
 
-ConstraintVarlist =
-  GridTensors[
+ConstraintVars =
+  DefTensors[
     {ZtC[i], PrintAs -> "\!\(\*OverscriptBox[\(Z\), \(~\)]\)"},
     {HC[], PrintAs -> "H"},
     {MtC[i], PrintAs -> "\!\(\*OverscriptBox[\(M\), \(~\)]\)"}

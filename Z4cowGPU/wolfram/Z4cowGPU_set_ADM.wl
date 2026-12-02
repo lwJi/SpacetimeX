@@ -10,13 +10,13 @@
 
 Needs["xAct`xCoba`", FileNameJoin[{Environment["GENERATO"], "src/Generato.wl"}]]
 
-SetPVerbose[False];
+SetVerbose[False];
 
 SetPrintDate[False];
 
 SetGridPointIndex["[[ijk]]"];
 
-(*SetUseLetterForTensorComponet[True];*)
+(*SetLetterIndices[True];*)
 
 SetTempVariableType["auto"];
 
@@ -31,7 +31,11 @@ DefChart[cart, M3, {1, 2, 3}, {X[], Y[], Z[]}, ChartColor -> Blue];
 
 <<wl/Z4c_vars.wl
 
+EvolVarlist = GridTensors[EvolVars];
+
 <<wl/ADM_vars.wl
+
+ADMVarlist = GridTensors[ADMVars];
 
 <<wl/ADM_rhs.wl
 
@@ -40,27 +44,22 @@ DefChart[cart, M3, {1, 2, 3}, {X[], Y[], Z[]}, ChartColor -> Blue];
 (* Print to Files *)
 (******************)
 
-SetOutputFile[FileNameJoin[{Directory[], "Z4cowGPU_set_ADM.hxx"}]];
-
-SetMainPrint[
+Generate["CarpetXGPU", "Z4cowGPU_set_ADM.hxx", {
   (* Initialize grid function names *)
-  PrintInitializations[{Mode -> "MainOut"}, ADMVarlist];
-  PrintInitializations[{Mode -> "MainIn"},
-                       Delete[EvolVarlist, {{1}, {5}, {-3}}]];
-  pr[];
+  Load[ADMVarlist, "Out"],
+  Load[Delete[EvolVarlist, {{1}, {5}, {-3}}], "In"],
+  "",
 
   (* Loops *)
-  pr["noinline([&]() __attribute__((__flatten__, __hot__)) {"];
-  pr["grid.loop_all_device<0, 0, 0>("];
-  pr["  grid.nghostzones, [=] ARITH_DEVICE(const PointDesc &p) ARITH_INLINE {"];
-  pr["const int ijk = layout2.linear(p.i, p.j, p.k);"];
-  pr[];
+  "noinline([&]() __attribute__((__flatten__, __hot__)) {",
+  "grid.loop_all_device<0, 0, 0>(",
+  "  grid.nghostzones, [=] ARITH_DEVICE(const PointDesc &p) ARITH_INLINE {",
+  "const int ijk = layout2.linear(p.i, p.j, p.k);",
+  "",
 
-  PrintEquations[{Mode -> "MainOut"}, ADMVarlist];
-  pr[];
+  Store[ADMVarlist, "Out"],
+  "",
 
-  pr["});"];
-  pr["});"];
-];
-
-Import[FileNameJoin[{Environment["GENERATO"], "codes/CarpetXGPU.wl"}]];
+  "});",
+  "});"
+}];

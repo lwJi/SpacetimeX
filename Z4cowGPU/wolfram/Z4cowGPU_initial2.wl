@@ -10,13 +10,13 @@
 
 Needs["xAct`xCoba`", FileNameJoin[{Environment["GENERATO"], "src/Generato.wl"}]]
 
-SetPVerbose[False];
+SetVerbose[False];
 
 SetPrintDate[False];
 
 SetGridPointIndex["[[ijk]]"];
 
-(*SetUseLetterForTensorComponet[True];*)
+(*SetLetterIndices[True];*)
 
 SetTempVariableType["auto"];
 
@@ -32,6 +32,13 @@ DefChart[cart, M3, {1, 2, 3}, {X[], Y[], Z[]}, ChartColor -> Blue];
 <<wl/ADM_vars.wl
 
 <<wl/Z4c_vars.wl
+
+EvolVarlist = GridTensors[EvolVars];
+
+(* derivatives computed inline are locals *)
+dEvolVarlist = TempTensors[dEvolVars];
+
+IntermediateVarlist = TempTensors[IntermediateVars];
 
 <<wl/Z4c_rhs.wl
 
@@ -52,36 +59,31 @@ Module[{Mat, invMat},
 (* Print to Files *)
 (******************)
 
-SetOutputFile[FileNameJoin[{Directory[], "Z4cowGPU_initial2.hxx"}]];
-
-SetMainPrint[
+Generate["CarpetXGPU", "Z4cowGPU_initial2.hxx", {
   (* Initialize grid function names *)
-  PrintInitializations[{Mode -> "MainOut"}, Take[EvolVarlist, {5}]];
-  PrintInitializations[{Mode -> "MainIn"}, Take[EvolVarlist, {2}]];
-  pr[];
+  Load[Take[EvolVarlist, {5}], "Out"],
+  Load[Take[EvolVarlist, {2}], "In"],
+  "",
 
   (* Loops *)
-  pr["noinline([&]() __attribute__((__flatten__, __hot__)) {"];
-  pr["grid.loop_int_device<0, 0, 0>("];
-  pr["  grid.nghostzones, [=] ARITH_DEVICE(const PointDesc &p) ARITH_INLINE {"];
-  pr["const int ijk = layout2.linear(p.i, p.j, p.k);"];
-  pr[];
+  "noinline([&]() __attribute__((__flatten__, __hot__)) {",
+  "grid.loop_int_device<0, 0, 0>(",
+  "  grid.nghostzones, [=] ARITH_DEVICE(const PointDesc &p) ARITH_INLINE {",
+  "const int ijk = layout2.linear(p.i, p.j, p.k);",
+  "",
 
   (* dgamt *)
-  PrintInitializations[{Mode -> "Derivs", DerivsOrder -> 1},
-                       Take[dEvolVarlist, {2}]];
-  pr[];
+  Load[Take[dEvolVarlist, {2}], "Derivs"],
+  "",
 
   (* invgamt, GtDDD *)
-  PrintEquations[{Mode -> "Temp"}, Extract[IntermediateVarlist, {{2}, {5}}]];
-  pr[];
+  Store[Extract[IntermediateVarlist, {{2}, {5}}], "Temp"],
+  "",
 
   (* trGt *)
-  PrintEquations[{Mode -> "MainOut"}, Take[EvolVarlist, {5}]];
-  pr[];
+  Store[Take[EvolVarlist, {5}], "Out"],
+  "",
 
-  pr["});"];
-  pr["});"];
-];
-
-Import[FileNameJoin[{Environment["GENERATO"], "codes/CarpetXGPU.wl"}]];
+  "});",
+  "});"
+}];
