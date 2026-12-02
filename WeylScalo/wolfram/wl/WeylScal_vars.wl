@@ -4,27 +4,39 @@
 
 (* (c) Liwei Ji, 05/2025 *)
 
+(*
+    The file declares and names no storage. A script binds the lists it
+    uses to the storage it keeps them in, say
+      ADMVarlist = GridTensors[ADMVars];
+
+    gam is the metric of xAct, which a script defines with DefMetric, so the
+    grid function of its components is declared under the head gam$Upt. Its
+    C name is gam all the same, and a script gives the metric its components:
+      MetricInBasis[gam, -cart,
+        Table[gam$Upt[{ii, -cart}, {jj, -cart}] // ToValues, {ii, 1, 3}, {jj, 1, 3}]];
+*)
+
 (*******************)
 
 (* Input Variables *)
 
 (*******************)
 
-ADMVarlist =
-  GridTensors[
-    (*{gam[-i, -j], Symmetric[{-i, -j}], PrintAs -> "\[Gamma]"},*)
+ADMVars =
+  DefTensors[
+    {gam$Upt[-i, -j], Symmetric[{-i, -j}], PrintAs -> "\[Gamma]"},
     {exK[-i, -j], Symmetric[{-i, -j}], PrintAs -> "K"}
   ];
 
-dADMVarlist =
-  TileTensors[
-    {dgam[-k, -i, -j], Symmetric[{-i, -j}], PrintAs -> "\[PartialD]\[Gamma]"},
-    {dexK[-k, -i, -j], Symmetric[{-i, -j}], PrintAs -> "\[PartialD]K"}
+dADMVars =
+  DefTensors[
+    {dgam[-k, -i, -j], Symmetric[{-i, -j}], DerivativeOf -> gam$Upt, PrintAs -> "\[PartialD]\[Gamma]"},
+    {dexK[-k, -i, -j], Symmetric[{-i, -j}], DerivativeOf -> exK, PrintAs -> "\[PartialD]K"}
   ];
 
-ddADMVarlist =
-  TileTensors[
-    {ddgam[-k, -l, -i, -j], GenSet[Cycles[{1, 2}], Cycles[{3, 4}]], PrintAs -> "\[PartialD]\[PartialD]\[Gamma]"}
+ddADMVars =
+  DefTensors[
+    {ddgam[-k, -l, -i, -j], GenSet[Cycles[{1, 2}], Cycles[{3, 4}]], DerivativeOf -> gam$Upt, PrintAs -> "\[PartialD]\[PartialD]\[Gamma]"}
   ];
 
 (********************)
@@ -33,8 +45,8 @@ ddADMVarlist =
 
 (********************)
 
-Psi4Varlist =
-  GridTensors[
+Psi4Vars =
+  DefTensors[
     {Psi4real[], PrintAs -> "\!\(\*SuperscriptBox[SubscriptBox[\(\[CapitalPsi]\), \(4\)], \((r)\)]\)"},
     {Psi4imag[], PrintAs -> "\!\(\*SuperscriptBox[SubscriptBox[\(\[CapitalPsi]\), \(4\)], \((i)\)]\)"}
   ];
@@ -45,8 +57,8 @@ Psi4Varlist =
 
 (**************************)
 
-IntermediateVarlist =
-  TempTensors[
+IntermediateVars =
+  DefTensors[
     {detgam[], PrintAs -> "\[Gamma]"},
     {detinvgam[], PrintAs -> "1/\[Gamma]"},
     {sqrtdetgam[], PrintAs -> "\!\(\*SqrtBox[\(\[Gamma]\)]\)"},
@@ -59,14 +71,14 @@ IntermediateVarlist =
     {DexK[-k, -i, -j], Symmetric[{-i, -j}], PrintAs -> "DK"}
   ];
 
-EBVarlist =
-  TempTensors[
+EBVars =
+  DefTensors[
     {Epart[-i, -j], Symmetric[{-i, -j}], PrintAs -> "E"},
     {Bpart[-i, -j], Symmetric[{-i, -j}], PrintAs -> "B"}
   ];
 
-GaussCodazziVarlist =
-  TempTensors[
+GaussCodazziVars =
+  DefTensors[
     {Rsca[], PrintAs -> "R"},
     {Riem[-i, -j, -k, -l], GenSet[-Cycles[{1, 2}],-Cycles[{3, 4}]], PrintAs -> "R"},
     {perpR[-i, -j, -k, -l], GenSet[-Cycles[{1, 2}],-Cycles[{3, 4}]], PrintAs -> "\[Perpendicular]R"},
@@ -74,8 +86,8 @@ GaussCodazziVarlist =
     {perpRnn[-i, -j], Symmetric[{-i, -j}], PrintAs -> "\[Perpendicular]\!\(\*SubscriptBox[\(R\), \(nn\)]\)"}
   ];
 
-TetradVarlist = 
-  TempTensors[
+TetradVars =
+  DefTensors[
     {uvec[i], PrintAs -> "u"},
     {vvec[i], PrintAs -> "v"},
     {wvec[i], PrintAs -> "w"},
