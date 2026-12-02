@@ -1,5 +1,5 @@
 /* ADM_set_constraint.hxx */
-/* Produced with Mathematica */
+/* Produced with Generato */
 
 #ifndef ADM_SET_CONSTRAINT_HXX
 #define ADM_SET_CONSTRAINT_HXX

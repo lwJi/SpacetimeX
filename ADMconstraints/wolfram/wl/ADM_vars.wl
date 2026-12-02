@@ -4,6 +4,12 @@
 
 (* (c) Liwei Ji, 07/2024 *)
 
+(*
+    The file declares and names no storage. A script binds the lists it
+    uses to the storage it keeps them in, say
+      ADMVarlist = TileTensors[ADMVars];
+*)
+
 (* ADM variables *)
 
 (*******************)
@@ -12,27 +18,27 @@
 
 (*******************)
 
-ADMVarlist =
-  GridTensors[
+ADMVars =
+  DefTensors[
     {gam[-i, -j], Symmetric[{-i, -j}], PrintAs -> "\[Gamma]"},
     {exK[-i, -j], Symmetric[{-i, -j}], PrintAs -> "K"},
     {alpha[], PrintAs -> "\[Alpha]"},
     {beta[i], PrintAs -> "\[Beta]"}
   ];
 
-dADMVarlist =
-  GridTensors[
-    {dgam[-k, -i, -j], Symmetric[{-i, -j}], PrintAs -> "\[PartialD]\[Gamma]"},
-    {dexK[-k, -i, -j], Symmetric[{-i, -j}], PrintAs -> "\[PartialD]K"}
+dADMVars =
+  DefTensors[
+    {dgam[-k, -i, -j], Symmetric[{-i, -j}], DerivativeOf -> gam, PrintAs -> "\[PartialD]\[Gamma]"},
+    {dexK[-k, -i, -j], Symmetric[{-i, -j}], DerivativeOf -> exK, PrintAs -> "\[PartialD]K"}
   ];
 
-ddADMVarlist =
-  GridTensors[
-    {ddgam[-k, -l, -i, -j], GenSet[Cycles[{1, 2}], Cycles[{3, 4}]], PrintAs -> "\[PartialD]\[PartialD]\[Gamma]"}
+ddADMVars =
+  DefTensors[
+    {ddgam[-k, -l, -i, -j], GenSet[Cycles[{1, 2}], Cycles[{3, 4}]], DerivativeOf -> gam, PrintAs -> "\[PartialD]\[PartialD]\[Gamma]"}
   ];
 
-TmunuVarlist =
-  GridTensors[
+TmunuVars =
+  DefTensors[
     {eTtt[], PrintAs -> "\!\(\*SubscriptBox[\(T\), \(tt\)]\)"},
     {eTt[-i], PrintAs -> "\!\(\*SubscriptBox[\(T\), \(t\)]\)"},
     {eT[-i, -j], Symmetric[{-i, -j}], PrintAs -> "T"}
@@ -44,8 +50,8 @@ TmunuVarlist =
 
 (**************************)
 
-IntermediateVarlist =
-  TempTensors[
+IntermediateVars =
+  DefTensors[
     {detinvgam[], PrintAs -> "1/\[Gamma]"},
     {invgam[i, j], Symmetric[{i, j}], PrintAs -> "\[Gamma]"},
     {GamDDD [-k, -i, -j], Symmetric[{-i, -j}], PrintAs -> "\[CapitalGamma]"},
@@ -59,8 +65,8 @@ IntermediateVarlist =
 
 (* Matter *)
 
-MatterVarlist =
-  TempTensors[
+MatterVars =
+  DefTensors[
     {rho[], PrintAs -> "\[Rho]"},
     {Sm[-i], PrintAs -> "S"}
   ];
@@ -71,8 +77,8 @@ MatterVarlist =
 
 (***************)
 
-ConstraintVarlist =
-  GridTensors[
+ConstraintVars =
+  DefTensors[
     {HC[], PrintAs -> "H"},
     {MC[i], PrintAs -> "M"}
   ];
