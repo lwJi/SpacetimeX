@@ -35,6 +35,18 @@ extern "C" void Z4cowGPU_Initial1(CCTK_ARGUMENTS) {
   const Loop::GridDescBaseDevice grid(cctkGH);
 
 #include "../wolfram/Z4cowGPU_initial1.hxx"
+
+  // Gamma-tilde is calculated in Z4cowGPU_Initial2 from the ghosts of
+  // gamma-tilde. The sync that fills those ghosts is of the whole group of
+  // evolved variables, so Gamma-tilde needs a defined interior before it.
+  const std::array<CCTK_REAL *, 3> gf_trGt{Gamtx, Gamty, Gamtz};
+  grid.loop_int_device<0, 0, 0>(
+      grid.nghostzones,
+      [=] CCTK_DEVICE(const PointDesc &p) CCTK_ATTRIBUTE_ALWAYS_INLINE {
+        const int ijk = layout2.linear(p.i, p.j, p.k);
+        for (int a = 0; a < 3; ++a)
+          gf_trGt[a][ijk] = 0;
+      });
 }
 
 } // namespace Z4cowGPU

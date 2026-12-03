@@ -1,27 +1,13 @@
 # Schedule definitions for thorn Z4cowGPU
 
-STORAGE: W[timelevels]
-STORAGE: gamma_tilde[timelevels]
-STORAGE: K_hat[timelevels]
-STORAGE: A_tilde[timelevels]
-STORAGE: Gam_tilde[timelevels]
-STORAGE: Theta[timelevels]
-STORAGE: alphaG[timelevels]
-STORAGE: betaG[timelevels]
+STORAGE: state[timelevels]
 
 STORAGE: ZtC
 STORAGE: HC
 STORAGE: MtC
 STORAGE: allC
 
-STORAGE: W_rhs
-STORAGE: gamma_tilde_rhs
-STORAGE: K_hat_rhs
-STORAGE: A_tilde_rhs
-STORAGE: Gam_tilde_rhs
-STORAGE: Theta_rhs
-STORAGE: alphaG_rhs
-STORAGE: betaG_rhs
+STORAGE: state_rhs
 
 
 
@@ -80,20 +66,24 @@ SCHEDULE Z4cowGPU_Initial1 IN Z4cowGPU_InitialGroup
   READS: ADMBaseX::lapse(interior)
   READS: ADMBaseX::shift(interior)
   WRITES: W(interior)
-  WRITES: gamma_tilde(interior)
-  WRITES: K_hat(interior)
-  WRITES: A_tilde(interior)
+  WRITES: gammatxx(interior) gammatxy(interior) gammatxz(interior) gammatyy(interior) gammatyz(interior) gammatzz(interior)
+  WRITES: Kh(interior)
+  WRITES: Atxx(interior) Atxy(interior) Atxz(interior) Atyy(interior) Atyz(interior) Atzz(interior)
   WRITES: Theta(interior)
   WRITES: alphaG(interior)
-  WRITES: betaG(interior)
-  SYNC: gamma_tilde
+  WRITES: betaGx(interior) betaGy(interior) betaGz(interior)
+  # Gamma-tilde is set to zero here and calculated in part 2, which needs the
+  # ghosts of gamma-tilde. A SYNC is of a group and requires the interior of
+  # every variable in it.
+  WRITES: Gamtx(interior) Gamty(interior) Gamtz(interior)
+  SYNC: state
 } "Convert ADM to Z4c variables, part 1"
 
 SCHEDULE Z4cowGPU_Initial2 IN Z4cowGPU_InitialGroup AFTER Z4cowGPU_Initial1
 {
   LANG: C
-  READS: gamma_tilde(everywhere)
-  WRITES: Gam_tilde(interior)
+  READS: gammatxx(everywhere) gammatxy(everywhere) gammatxz(everywhere) gammatyy(everywhere) gammatyz(everywhere) gammatzz(everywhere)
+  WRITES: Gamtx(interior) Gamty(interior) Gamtz(interior)
 } "Convert ADM to Z4c variables, part 2"
 
 SCHEDULE Z4cowGPU_InitialLapse IN Z4cowGPU_InitialGroup AFTER Z4cowGPU_Initial2
@@ -107,26 +97,19 @@ SCHEDULE Z4cowGPU_Sync IN Z4cowGPU_PostStepGroup
 {
   LANG: C
   OPTIONS: global
-  SYNC: W
-  SYNC: gamma_tilde
-  SYNC: K_hat
-  SYNC: A_tilde
-  SYNC: Gam_tilde
-  SYNC: Theta
-  SYNC: alphaG
-  SYNC: betaG
+  SYNC: state
 } "Synchronize"
 
 SCHEDULE Z4cowGPU_Enforce IN Z4cowGPU_PostStepGroup AFTER Z4cowGPU_Sync
 {
   LANG: C
   READS: W(everywhere)
-  READS: gamma_tilde(everywhere)
-  READS: A_tilde(everywhere)
+  READS: gammatxx(everywhere) gammatxy(everywhere) gammatxz(everywhere) gammatyy(everywhere) gammatyz(everywhere) gammatzz(everywhere)
+  READS: Atxx(everywhere) Atxy(everywhere) Atxz(everywhere) Atyy(everywhere) Atyz(everywhere) Atzz(everywhere)
   READS: alphaG(everywhere)
   WRITES: W(everywhere)
-  WRITES: gamma_tilde(everywhere)
-  WRITES: A_tilde(everywhere)
+  WRITES: gammatxx(everywhere) gammatxy(everywhere) gammatxz(everywhere) gammatyy(everywhere) gammatyz(everywhere) gammatzz(everywhere)
+  WRITES: Atxx(everywhere) Atxy(everywhere) Atxz(everywhere) Atyy(everywhere) Atyz(everywhere) Atzz(everywhere)
   WRITES: alphaG(everywhere)
 } "Enforce algebraic Z4c constraints"
 
@@ -135,13 +118,13 @@ if (calc_ADM_vars) {
   {
     LANG: C
     READS: W(everywhere)
-    READS: gamma_tilde(everywhere)
-    READS: K_hat(everywhere)
-    READS: A_tilde(everywhere)
-    #READS: Gam_tilde(everywhere)
+    READS: gammatxx(everywhere) gammatxy(everywhere) gammatxz(everywhere) gammatyy(everywhere) gammatyz(everywhere) gammatzz(everywhere)
+    READS: Kh(everywhere)
+    READS: Atxx(everywhere) Atxy(everywhere) Atxz(everywhere) Atyy(everywhere) Atyz(everywhere) Atzz(everywhere)
+    #READS: Gamtx(everywhere) Gamty(everywhere) Gamtz(everywhere)
     READS: Theta(everywhere)
     READS: alphaG(everywhere)
-    READS: betaG(everywhere)
+    READS: betaGx(everywhere) betaGy(everywhere) betaGz(everywhere)
     WRITES: ADMBaseX::metric(everywhere)
     WRITES: ADMBaseX::curv(everywhere)
     WRITES: ADMBaseX::lapse(everywhere)
@@ -155,14 +138,7 @@ if (calc_constraints) {
   SCHEDULE Z4cowGPU_Constraints IN Z4cowGPU_AnalysisGroup
   {
     LANG: C
-    READS: W(everywhere)
-    READS: gamma_tilde(everywhere)
-    READS: K_hat(everywhere)
-    READS: A_tilde(everywhere)
-    READS: Gam_tilde(everywhere)
-    READS: Theta(everywhere)
-    READS: alphaG(everywhere)
-    READS: betaG(everywhere)
+    READS: state(everywhere)
     READS: TmunuBaseX::eTtt(interior)
     READS: TmunuBaseX::eTti(interior)
     READS: TmunuBaseX::eTij(interior)
@@ -176,54 +152,19 @@ if (calc_constraints) {
 SCHEDULE Z4cowGPU_RHS IN Z4cowGPU_RHSGroup
 {
   LANG: C
-  READS: W(everywhere)
-  READS: gamma_tilde(everywhere)
-  READS: K_hat(everywhere)
-  READS: A_tilde(everywhere)
-  READS: Gam_tilde(everywhere)
-  READS: Theta(everywhere)
-  READS: alphaG(everywhere)
-  READS: betaG(everywhere)
+  READS: state(everywhere)
   READS: TmunuBaseX::eTtt(interior)
   READS: TmunuBaseX::eTti(interior)
   READS: TmunuBaseX::eTij(interior)
-  WRITES: W_rhs(interior)
-  WRITES: gamma_tilde_rhs(interior)
-  WRITES: K_hat_rhs(interior)
-  WRITES: A_tilde_rhs(interior)
-  WRITES: Gam_tilde_rhs(interior)
-  WRITES: Theta_rhs(interior)
-  WRITES: alphaG_rhs(interior)
-  WRITES: betaG_rhs(interior)
+  WRITES: state_rhs(interior)
 } "Calculate Z4c RHS"
 
 if (CCTK_Equals(boundary_conditions, "NewRadX")) {
   SCHEDULE Z4cowGPU_Apply_NewRadX_BC IN Z4cowGPU_RHSGroup AFTER Z4cowGPU_RHS
   {
     LANG: C
-    READS: W(everywhere)
-    READS: gamma_tilde(everywhere)
-    READS: K_hat(everywhere)
-    READS: A_tilde(everywhere)
-    READS: Gam_tilde(everywhere)
-    READS: Theta(everywhere)
-    READS: alphaG(everywhere)
-    READS: betaG(everywhere)
-    READS: W_rhs(interior)
-    READS: gamma_tilde_rhs(interior)
-    READS: K_hat_rhs(interior)
-    READS: A_tilde_rhs(interior)
-    READS: Gam_tilde_rhs(interior)
-    READS: Theta_rhs(interior)
-    READS: alphaG_rhs(interior)
-    READS: betaG_rhs(interior)
-    WRITES: W_rhs(interior)
-    WRITES: gamma_tilde_rhs(interior)
-    WRITES: K_hat_rhs(interior)
-    WRITES: A_tilde_rhs(interior)
-    WRITES: Gam_tilde_rhs(interior)
-    WRITES: Theta_rhs(interior)
-    WRITES: alphaG_rhs(interior)
-    WRITES: betaG_rhs(interior)
+    READS: state(everywhere)
+    READS: state_rhs(interior)
+    WRITES: state_rhs(interior)
   } "Apply radiative boundary conditions to Z4c RHS variables using NewRadX"
 }
