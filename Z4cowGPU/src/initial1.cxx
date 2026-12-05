@@ -5,12 +5,12 @@
 #include <array>
 #include <cmath>
 
-#include <cx_powerinline.hxx>
+#include <cformx.hxx>
 
 namespace Z4cowGPU {
 using namespace Arith;
 using namespace Loop;
-using namespace CXUtils;
+using namespace CFormX;
 
 extern "C" void Z4cowGPU_Initial1(CCTK_ARGUMENTS) {
   DECLARE_CCTK_ARGUMENTS_Z4cowGPU_Initial1;

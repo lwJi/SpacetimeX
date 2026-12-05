@@ -6,13 +6,14 @@
 #include <array>
 #include <cmath>
 
-#include <cx_derivsinline.hxx>
-#include <cx_powerinline.hxx>
+#include <finitediffx_derivsinline.hxx>
+#include <cformx.hxx>
 
 namespace Z4cowGPU {
 using namespace Arith;
 using namespace Loop;
-using namespace CXUtils;
+using namespace FiniteDiffX;
+using namespace CFormX;
 
 extern "C" void Z4cowGPU_Constraints(CCTK_ARGUMENTS) {
   DECLARE_CCTK_ARGUMENTS_Z4cowGPU_Constraints;
