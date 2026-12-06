@@ -25,24 +25,8 @@ Generate["CarpetXGPU", "WeylScalo_derivs2nd.hxx",
       "const auto calcderivs2_" <> ToString[iDir1] <> ToString[iDir2] <> " =",
       "    [=] CCTK_DEVICE(const CCTK_REAL *gf_, int i, int j, int k)",
       "        CCTK_ATTRIBUTE_ALWAYS_INLINE {",
-      "switch (deriv_order) {",
-      Table[
-        {
-          "case " <> ToString[aOrd] <> ": {",
-          "  return fd_2_o" <> ToString[aOrd] <> "<"
-                           <> ToString[iDir1] <> ", " <> ToString[iDir2]
-                           <> ">(layout2, gf_, i, j, k, invDxyz);",
-          "  break;",
-          "}"
-        }
-        ,
-        {aOrd, 2, 8, 2}
-      ],
-      "default: {",
-      "  assert(0);",
-      "  return 0.;",
-      "}",
-      "}",
+      "  return fd_2nd<ORD, " <> ToString[iDir1] <> ", " <> ToString[iDir2]
+                             <> ">(layout2, gf_, i, j, k, invDxyz);",
       "};",
       ""
     }
