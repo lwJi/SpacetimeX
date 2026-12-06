@@ -91,6 +91,10 @@ BOOLEAN calc_derivs_live "Calculate FD derivstives on the fly instead of storing
 {
 } yes
 
+BOOLEAN profile_rhs "Time the phases of the RHS (temporaries, derivatives, RHS, dissipation) separately. This waits for the device after each phase and handles one box at a time, so use it for diagnosis only." STEERABLE=always
+{
+} no
+
 KEYWORD boundary_conditions "boundary conditions"{
   "NewRadX" :: "radiative boundary conditions using NewRadX"
   "CarpetX" :: "use CarpetX default boundary conditions"
