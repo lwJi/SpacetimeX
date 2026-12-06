@@ -6,6 +6,7 @@
 
 #include <array>
 #include <cmath>
+#include <mutex>
 
 #include <finitediffx_derivsGF3D5.hxx>
 #include <finitediffx_derivsinline.hxx>
@@ -17,6 +18,104 @@ using namespace Arith;
 using namespace Loop;
 using namespace FiniteDiffX;
 using namespace CFormX;
+
+namespace {
+
+// Times the phases of the RHS when the parameter `profile_rhs` is set.
+//
+// Kernels on a device are only queued when they are launched, so a phase has
+// finished only after the device has been waited for. The driver waits once,
+// after the last box (`CarpetX/src/schedule/callfunction.cxx`, the local
+// mode), which is why its timer for this function cannot tell the phases
+// apart. Waiting after each phase costs a little, and the driver may call
+// this function for several boxes at once from several threads, so the lock
+// lets one box through at a time. Neither happens when the parameter is off.
+//
+// The timers have the names below. Each belongs to one MPI process and holds
+// the time summed over that process's boxes and over all calls.
+//
+// The thorn TimerReport does not print them by default: its schedule report
+// lists the scheduled functions only (`TimerReport/src/Output.cc`, the
+// function `Output`). Set `TimerReport::output_all_timers` for one file per
+// process, or `output_all_timers_together`, `output_all_timers_readable` or
+// `n_top_timers` for the average, minimum and maximum over all processes.
+class PhaseProfiler {
+public:
+  // `temporaries` is both the allocation and the release of the temporaries.
+  // The other phases are their kernels.
+  enum phase_t { temporaries, derivs, rhs, diss, num_phases };
+
+private:
+  static std::mutex mutex;
+  std::unique_lock<std::mutex> lock;
+  const bool active;
+  int running;
+
+  static int handle(const int phase) {
+    static const std::array<int, num_phases> handles = []() {
+      std::array<int, num_phases> handles1;
+      // The flesh's timers are not thread safe. The driver guards its own
+      // with this same unnamed critical region
+      // (`CarpetX/src/util/timer.cxx`).
+#pragma omp critical
+      {
+        handles1[temporaries] = CCTK_TimerCreate("Z4cowGPU_RHS::temporaries");
+        handles1[derivs] = CCTK_TimerCreate("Z4cowGPU_RHS::derivs");
+        handles1[rhs] = CCTK_TimerCreate("Z4cowGPU_RHS::rhs");
+        handles1[diss] = CCTK_TimerCreate("Z4cowGPU_RHS::diss");
+      }
+      return handles1;
+    }();
+    return handles[phase];
+  }
+
+  static void wait_for_device() {
+#ifdef AMREX_USE_GPU
+    amrex::Gpu::streamSynchronizeAll();
+#endif
+  }
+
+public:
+  PhaseProfiler() = delete;
+  PhaseProfiler(const PhaseProfiler &) = delete;
+  PhaseProfiler &operator=(const PhaseProfiler &) = delete;
+
+  PhaseProfiler(const bool active)
+      : lock(mutex, std::defer_lock), active(active), running(-1) {
+    if (!active)
+      return;
+    lock.lock();
+    // Work queued before this box belongs to no phase
+    wait_for_device();
+  }
+
+  ~PhaseProfiler() { stop(); }
+
+  // End the running phase, if any, and begin the given one
+  void start(const phase_t phase) {
+    if (!active)
+      return;
+    stop();
+    const int handle1 = handle(phase);
+#pragma omp critical
+    CCTK_TimerStartI(handle1);
+    running = phase;
+  }
+
+  void stop() {
+    if (!active || running < 0)
+      return;
+    wait_for_device();
+    const int handle1 = handle(running);
+#pragma omp critical
+    CCTK_TimerStopI(handle1);
+    running = -1;
+  }
+};
+
+std::mutex PhaseProfiler::mutex;
+
+} // namespace
 
 extern "C" void Z4cowGPU_RHS(CCTK_ARGUMENTS) {
   DECLARE_CCTK_ARGUMENTS_Z4cowGPU_RHS;
@@ -81,7 +180,12 @@ extern "C" void Z4cowGPU_RHS(CCTK_ARGUMENTS) {
   // Loop
   const Loop::GridDescBaseDevice grid(cctkGH);
 
+  PhaseProfiler profiler(profile_rhs);
+
   if (calc_derivs_live) {
+
+    // The derivatives are part of the one kernel here
+    profiler.start(PhaseProfiler::rhs);
 
     // Derivs Lambdas
 #include "../wolfram/Z4cowGPU_derivs1st.hxx"
@@ -90,6 +194,8 @@ extern "C" void Z4cowGPU_RHS(CCTK_ARGUMENTS) {
 #include "../wolfram/Z4cowGPU_set_rhs.hxx"
 
   } else {
+
+    profiler.start(PhaseProfiler::temporaries);
 
     // Tile variables for derivatives and so on
     const int ntmps = 132;
@@ -126,6 +232,8 @@ extern "C" void Z4cowGPU_RHS(CCTK_ARGUMENTS) {
                               deriv_order);
     };
 
+    profiler.start(PhaseProfiler::derivs);
+
     calcderivs2nd(tl_dW, tl_ddW, gf_W);
     calcderivs2nd(tl_dgamt, tl_ddgamt, gf_gamt);
     calcderivs1st(tl_dexKh, gf_exKh);
@@ -135,10 +243,21 @@ extern "C" void Z4cowGPU_RHS(CCTK_ARGUMENTS) {
     calcderivs2nd(tl_dalpha, tl_ddalpha, gf_alpha);
     calcderivs2nd(tl_dbeta, tl_ddbeta, gf_beta);
 
+    profiler.start(PhaseProfiler::rhs);
+
 #include "../wolfram/Z4cowGPU_set_rhs_GF3D5.hxx"
+
+    // The temporaries are released where this block ends. On a device the
+    // release is only queued there (`The_Async_Arena`,
+    // `CarpetX/Loop/src/loop.hxx`) and is carried out by the next wait
+    // (`StreamManager::sync`, `amrex/Src/Base/AMReX_GpuDevice.cpp`). End the
+    // RHS phase first, so that neither is charged to the RHS kernel.
+    profiler.start(PhaseProfiler::temporaries);
   }
 
   // Dissipation
+  profiler.start(PhaseProfiler::diss);
+
 #include "../wolfram/Z4cowGPU_applydiss.hxx"
 
   applydiss(gf_W, gf_dtW);
@@ -154,6 +273,8 @@ extern "C" void Z4cowGPU_RHS(CCTK_ARGUMENTS) {
   applydiss(gf_alpha, gf_dtalpha);
   for (int a = 0; a < 3; ++a)
     applydiss(gf_beta[a], gf_dtbeta[a]);
+
+  profiler.stop();
 }
 
 extern "C" void Z4cowGPU_Sync(CCTK_ARGUMENTS) {
