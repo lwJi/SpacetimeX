@@ -91,7 +91,7 @@ BOOLEAN calc_derivs_live "Calculate FD derivstives on the fly instead of storing
 {
 } yes
 
-BOOLEAN profile_rhs "Time the phases of the RHS (temporaries, derivatives, RHS, dissipation) separately. This waits for the device after each phase and handles one box at a time, so use it for diagnosis only." STEERABLE=always
+BOOLEAN profile_rhs "Time the phases of the RHS separately, in the timers Z4cowGPU_RHS::temporaries, Z4cowGPU_RHS::derivs, Z4cowGPU_RHS::rhs and Z4cowGPU_RHS::diss. TimerReport prints them only with output_all_timers (one file per MPI process), or with output_all_timers_together, output_all_timers_readable or n_top_timers (figures over all processes). This waits for the device after each phase and handles one box at a time, so use it for diagnosis only." STEERABLE=always
 {
 } no
 

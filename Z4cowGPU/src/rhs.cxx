@@ -31,10 +31,18 @@ namespace {
 // this function for several boxes at once from several threads, so the lock
 // lets one box through at a time. Neither happens when the parameter is off.
 //
-// The times appear in the report of the thorn TimerReport under the names
-// below. In each, the time is summed over all boxes and all calls.
+// The timers have the names below. Each belongs to one MPI process and holds
+// the time summed over that process's boxes and over all calls.
+//
+// The thorn TimerReport does not print them by default: its schedule report
+// lists the scheduled functions only (`TimerReport/src/Output.cc`, the
+// function `Output`). Set `TimerReport::output_all_timers` for one file per
+// process, or `output_all_timers_together`, `output_all_timers_readable` or
+// `n_top_timers` for the average, minimum and maximum over all processes.
 class PhaseProfiler {
 public:
+  // `temporaries` is both the allocation and the release of the temporaries.
+  // The other phases are their kernels.
   enum phase_t { temporaries, derivs, rhs, diss, num_phases };
 
 private:
@@ -238,6 +246,13 @@ extern "C" void Z4cowGPU_RHS(CCTK_ARGUMENTS) {
     profiler.start(PhaseProfiler::rhs);
 
 #include "../wolfram/Z4cowGPU_set_rhs_GF3D5.hxx"
+
+    // The temporaries are released where this block ends. On a device the
+    // release is only queued there (`The_Async_Arena`,
+    // `CarpetX/Loop/src/loop.hxx`) and is carried out by the next wait
+    // (`StreamManager::sync`, `amrex/Src/Base/AMReX_GpuDevice.cpp`). End the
+    // RHS phase first, so that neither is charged to the RHS kernel.
+    profiler.start(PhaseProfiler::temporaries);
   }
 
   // Dissipation
