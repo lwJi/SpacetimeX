@@ -15,13 +15,14 @@ using namespace Loop;
 using namespace FiniteDiffX;
 using namespace CFormX;
 
-extern "C" void Z4cowGPU_Constraints(CCTK_ARGUMENTS) {
+// The constraints: one kernel takes the derivatives where it uses them, and
+// holds the stencils of the one order ORD. `Z4cowGPU_Constraints` chooses ORD
+// on the host.
+//
+// This is a named function template and not a generic lambda, for the reason
+// given at `rhs_live` (`rhs.cxx`).
+template <int ORD> void constraints(CCTK_ARGUMENTS) {
   DECLARE_CCTK_ARGUMENTS_Z4cowGPU_Constraints;
-  DECLARE_CCTK_PARAMETERS;
-
-  for (int d = 0; d < 3; ++d)
-    if (cctk_nghostzones[d] < deriv_order / 2)
-      CCTK_VERROR("Need at least %d ghost zones", deriv_order / 2);
 
   const std::array<CCTK_REAL, 3> invDxyz{1. / CCTK_DELTA_SPACE(0),
                                     1. / CCTK_DELTA_SPACE(1),
@@ -59,6 +60,33 @@ extern "C" void Z4cowGPU_Constraints(CCTK_ARGUMENTS) {
   const Loop::GridDescBaseDevice grid(cctkGH);
 
 #include "../wolfram/Z4cowGPU_set_constraint.hxx"
+}
+
+extern "C" void Z4cowGPU_Constraints(CCTK_ARGUMENTS) {
+  DECLARE_CCTK_ARGUMENTS_Z4cowGPU_Constraints;
+  DECLARE_CCTK_PARAMETERS;
+
+  for (int d = 0; d < 3; ++d)
+    if (cctk_nghostzones[d] < deriv_order / 2)
+      CCTK_VERROR("Need at least %d ghost zones", deriv_order / 2);
+
+  // The order is chosen here, on the host, once per call
+  switch (deriv_order) {
+  case 2:
+    constraints<2>(CCTK_PASS_CTOC);
+    break;
+  case 4:
+    constraints<4>(CCTK_PASS_CTOC);
+    break;
+  case 6:
+    constraints<6>(CCTK_PASS_CTOC);
+    break;
+  case 8:
+    constraints<8>(CCTK_PASS_CTOC);
+    break;
+  default:
+    CCTK_VERROR("Unsupported deriv_order %d", int(deriv_order));
+  }
 }
 
 } // namespace Z4cowGPU
