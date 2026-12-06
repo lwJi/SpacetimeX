@@ -17,6 +17,35 @@ using namespace Loop;
 using namespace FiniteDiffX;
 using namespace CFormX;
 
+// The live psi4: one kernel takes the derivatives where it uses them, and
+// holds the stencils of the one order ORD. `WeylScalo_calc_psi4` chooses ORD
+// on the host. There are two such kernels, and `elecmag_weyl` chooses between
+// them here.
+//
+// This is a named function template, as `calc_derivs1st` is
+// (`finitediffx_derivsGF3D5.hxx`), and not a generic lambda: nvcc does not
+// allow an extended lambda inside a generic lambda (CUDA Programming Guide,
+// C++ language support, restrictions on extended lambdas). It declares the
+// Cactus arguments and parameters itself, because the headers pasted into it
+// find what they use by name.
+template <int ORD> void psi4_live(CCTK_ARGUMENTS) {
+  DECLARE_CCTK_ARGUMENTS_WeylScalo_calc_psi4;
+  DECLARE_CCTK_PARAMETERS;
+
+  // Grid spacing, layout, grid functions, parameters and loop
+#include "psi4_setup.hxx"
+
+  // Derivs Lambdas
+#include "../wolfram/WeylScalo_derivs1st.hxx"
+#include "../wolfram/WeylScalo_derivs2nd.hxx"
+
+  if (elecmag_weyl) {
+#include "../wolfram/WeylScalo_set_Psi4.hxx"
+  } else {
+#include "../wolfram/WeylScalo_set_Psi4_GaussCodazzi.hxx"
+  }
+}
+
 extern "C" void WeylScalo_calc_psi4(CCTK_ARGUMENTS) {
   DECLARE_CCTK_ARGUMENTS_WeylScalo_calc_psi4;
   DECLARE_CCTK_PARAMETERS;
@@ -25,37 +54,27 @@ extern "C" void WeylScalo_calc_psi4(CCTK_ARGUMENTS) {
     if (cctk_nghostzones[d] < deriv_order / 2)
       CCTK_VERROR("Need at least %d ghost zones", deriv_order / 2);
 
-  const array<CCTK_REAL, 3> invDxyz{1. / CCTK_DELTA_SPACE(0),
-                                    1. / CCTK_DELTA_SPACE(1),
-                                    1. / CCTK_DELTA_SPACE(2)};
-
-  const GF3D2layout layout2(cctkGH, {0, 0, 0});
-
-  // Input grid functions
-  const array<const CCTK_REAL *, 6> gf_gam{gxx, gxy, gxz, gyy, gyz, gzz};
-  const array<const CCTK_REAL *, 6> gf_exK{kxx, kxy, kxz, kyy, kyz, kzz};
-
-  // Output grid functions
-  CCTK_REAL *gf_Psi4real = Psi4r;
-  CCTK_REAL *gf_Psi4imag = Psi4i;
-
-  // Parameters
-  // const CCTK_REAL oosqrt2 = 1.0 / sqrt(2);
-  constexpr CCTK_REAL ncutoff = 1e-16;
-
-  // Loop
-  const Loop::GridDescBaseDevice grid(cctkGH);
+  // Grid spacing, layout, grid functions, parameters and loop
+#include "psi4_setup.hxx"
 
   if (calc_derivs_live) {
 
-    // Derivs Lambdas
-#include "../wolfram/WeylScalo_derivs1st.hxx"
-#include "../wolfram/WeylScalo_derivs2nd.hxx"
-
-    if (elecmag_weyl) {
-#include "../wolfram/WeylScalo_set_Psi4.hxx"
-    } else {
-#include "../wolfram/WeylScalo_set_Psi4_GaussCodazzi.hxx"
+    // The order is chosen here, on the host, once per call
+    switch (deriv_order) {
+    case 2:
+      psi4_live<2>(CCTK_PASS_CTOC);
+      break;
+    case 4:
+      psi4_live<4>(CCTK_PASS_CTOC);
+      break;
+    case 6:
+      psi4_live<6>(CCTK_PASS_CTOC);
+      break;
+    case 8:
+      psi4_live<8>(CCTK_PASS_CTOC);
+      break;
+    default:
+      CCTK_VERROR("Unsupported deriv_order %d", int(deriv_order));
     }
 
   } else {

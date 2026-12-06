@@ -1,5 +1,6 @@
 #include <cctk.h>
 #include <cctk_Arguments.h>
+#include <cctk_Parameters.h>
 #include <loop_device.hxx>
 
 #include <array>
@@ -14,9 +15,14 @@ using namespace Loop;
 using namespace FiniteDiffX;
 using namespace CFormX;
 
-extern "C" void Z4cowGPU_Initial2(CCTK_ARGUMENTS) {
+// The second part of the initial data: one kernel takes the derivatives where
+// it uses them, and holds the stencils of the one order ORD.
+// `Z4cowGPU_Initial2` chooses ORD on the host.
+//
+// This is a named function template and not a generic lambda, for the reason
+// given at `rhs_live` (`rhs.cxx`).
+template <int ORD> void initial2(CCTK_ARGUMENTS) {
   DECLARE_CCTK_ARGUMENTS_Z4cowGPU_Initial2;
-  DECLARE_CCTK_PARAMETERS;
 
   const std::array<CCTK_REAL, 3> invDxyz{1. / CCTK_DELTA_SPACE(0),
                                     1. / CCTK_DELTA_SPACE(1),
@@ -38,6 +44,28 @@ extern "C" void Z4cowGPU_Initial2(CCTK_ARGUMENTS) {
   const Loop::GridDescBaseDevice grid(cctkGH);
 
 #include "../wolfram/Z4cowGPU_initial2.hxx"
+}
+
+extern "C" void Z4cowGPU_Initial2(CCTK_ARGUMENTS) {
+  DECLARE_CCTK_PARAMETERS;
+
+  // The order is chosen here, on the host, once per call
+  switch (deriv_order) {
+  case 2:
+    initial2<2>(CCTK_PASS_CTOC);
+    break;
+  case 4:
+    initial2<4>(CCTK_PASS_CTOC);
+    break;
+  case 6:
+    initial2<6>(CCTK_PASS_CTOC);
+    break;
+  case 8:
+    initial2<8>(CCTK_PASS_CTOC);
+    break;
+  default:
+    CCTK_VERROR("Unsupported deriv_order %d", int(deriv_order));
+  }
 }
 
 } // namespace Z4cowGPU
