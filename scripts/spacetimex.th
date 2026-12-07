@@ -175,6 +175,7 @@ UtilForge/FiniteDiffX
 !TARGET   = $ARR
 !TYPE     = ignore
 !CHECKOUT =
+SpacetimeX/ADMconstraints
 SpacetimeX/AHFinderDirect
 #SpacetimeX/AHFinderX
 SpacetimeX/BrillLindquist
