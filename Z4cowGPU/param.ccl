@@ -98,7 +98,7 @@ BOOLEAN profile_rhs "Time the phases of the RHS separately, in the timers Z4cowG
 CCTK_INT max_rhs_slab_size_y "The most rows in y that the RHS kernel of the stored path (calc_derivs_live = no) covers in one launch" STEERABLE=always
 {
   1:* :: "A value of at least the rows of a tile gives one launch per tile"
-} 1024000
+} 32
 
 KEYWORD boundary_conditions "boundary conditions"{
   "NewRadX" :: "radiative boundary conditions using NewRadX"
