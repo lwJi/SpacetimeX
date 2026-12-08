@@ -3,8 +3,8 @@
 // pointers to the grid functions, the parameters and the loop. The function
 // must have declared the Cactus arguments and parameters of `Z4cowGPU_RHS`.
 //
-// There is no include guard: `rhs.cxx` pastes this into two functions,
-// `rhs_live` and `Z4cowGPU_RHS`.
+// There is no include guard: `rhs.cxx` pastes this into three functions,
+// `rhs_live`, `rhs_stored` and `Z4cowGPU_RHS`.
 
 const std::array<CCTK_REAL, 3> invDxyz{1. / CCTK_DELTA_SPACE(0),
                                        1. / CCTK_DELTA_SPACE(1),

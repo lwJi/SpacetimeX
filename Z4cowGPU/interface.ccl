@@ -18,7 +18,6 @@ USES INCLUDE HEADER: derivs.hxx
 USES INCLUDE HEADER: newradx.hxx
 
 USES INCLUDE HEADER: finitediffx_gf3d5factory.hxx
-USES INCLUDE HEADER: finitediffx_derivsGF3D5.hxx
 USES INCLUDE HEADER: finitediffx_derivsinline.hxx
 USES INCLUDE HEADER: finitediffx_dissinline.hxx
 USES INCLUDE HEADER: finitediffx_storedfields.hxx

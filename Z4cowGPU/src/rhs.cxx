@@ -8,7 +8,6 @@
 #include <cmath>
 #include <mutex>
 
-#include <finitediffx_derivsGF3D5.hxx>
 #include <finitediffx_derivsinline.hxx>
 #include <finitediffx_dissinline.hxx>
 #include <finitediffx_storedfields.hxx>
@@ -121,8 +120,7 @@ std::mutex PhaseProfiler::mutex;
 // The live RHS: one kernel takes the derivatives where it uses them, and holds
 // the stencils of the one order ORD. `Z4cowGPU_RHS` chooses ORD on the host.
 //
-// This is a named function template, as `calc_derivs1st` is
-// (`finitediffx_derivsGF3D5.hxx`), and not a generic lambda: nvcc does not
+// This is a named function template and not a generic lambda: nvcc does not
 // allow an extended lambda inside a generic lambda (CUDA Programming Guide,
 // C++ language support, restrictions on extended lambdas). It declares the
 // Cactus arguments and parameters itself, because the headers pasted into it
@@ -147,6 +145,63 @@ template <int ORD> void rhs_live(CCTK_ARGUMENTS) {
   {
 #include "../wolfram/Z4cowGPU_set_rhs.hxx"
   }
+}
+
+// The stored RHS: the same kernel as the live one, with the mixed second
+// derivatives taken from stored arrays. What is stored is d_y and d_z of the
+// fields in the one list below, filled by one kernel before the RHS kernel
+// (`finitediffx_storedfields.hxx`). It is a function template for the reasons
+// given at `rhs_live`. It starts the phases `temporaries`, `derivs` and `rhs`
+// of the profiler itself, and returns in `temporaries`.
+template <int ORD> void rhs_stored(CCTK_ARGUMENTS, PhaseProfiler &profiler) {
+  DECLARE_CCTK_ARGUMENTS_Z4cowGPU_RHS;
+  DECLARE_CCTK_PARAMETERS;
+
+  // Grid spacing, layout, grid functions, parameters and loop. The grid
+  // functions are pointers here
+#include "rhs_setup.hxx"
+
+  profiler.start(PhaseProfiler::temporaries);
+
+  // The fields the kernel takes second derivatives of. This list is the only
+  // statement of what is stored: the number of arrays follows from it, and a
+  // second derivative of a field that is not in it does not compile
+  const GF3D5layout layout5 = FiniteDiffX::get_GF3D5layout<0, 0, 0>(cctkGH);
+  const FiniteDiffX::StoredFields stored(layout5, gf_W, gf_gamt, gf_alpha,
+                                         gf_beta);
+
+  profiler.start(PhaseProfiler::derivs);
+
+  stored.template store<ORD>(grid, layout2, invDxyz);
+
+  profiler.start(PhaseProfiler::rhs);
+
+  {
+    // In this block the four names of the list are the stored fields, in the
+    // order of the list. The other fields stay the pointers they are
+    const auto &[gf_W, gf_gamt, gf_alpha, gf_beta] = stored.fields();
+
+    // The mixed second derivatives are stencils on the stored arrays, and
+    // every other derivative is a stencil on the grid function
+    const FiniteDiffX::StoredStencils<CCTK_REAL> stencils{layout2, layout5,
+                                                          invDxyz};
+
+    // The derivatives, taken with `stencils`
+#include "../wolfram/Z4cowGPU_derivs1st.hxx"
+#include "../wolfram/Z4cowGPU_derivs2nd.hxx"
+
+    // `W` and `Theta` shadow the Cactus arguments here, as in `rhs_live`. The
+    // kernel captures the copies of the fields that its header makes, not the
+    // names above
+#include "../wolfram/Z4cowGPU_set_rhs.hxx"
+  }
+
+  // The stored arrays are released where this function ends. On a device the
+  // release is only queued there (`The_Async_Arena`,
+  // `CarpetX/Loop/src/loop.hxx`) and is carried out by the next wait
+  // (`StreamManager::sync`, `amrex/Src/Base/AMReX_GpuDevice.cpp`). End the
+  // RHS phase first, so that neither is charged to the RHS kernel.
+  profiler.start(PhaseProfiler::temporaries);
 }
 
 extern "C" void Z4cowGPU_RHS(CCTK_ARGUMENTS) {
@@ -187,64 +242,23 @@ extern "C" void Z4cowGPU_RHS(CCTK_ARGUMENTS) {
 
   } else {
 
-    profiler.start(PhaseProfiler::temporaries);
-
-    // Tile variables for derivatives and so on
-    const int ntmps = 132;
-    int itmp = 0;
-    const GF3D5layout layout5 = FiniteDiffX::get_GF3D5layout<0, 0, 0>(cctkGH);
-    FiniteDiffX::GF3D5Factory<CCTK_REAL> fct(layout5, ntmps, itmp);
-
-    const auto tl_dW = fct.make_vec_gf();
-    const auto tl_ddW = fct.make_smat_gf();
-    const auto tl_dgamt = fct.make_smat_vec_gf();
-    const auto tl_ddgamt = fct.make_smat_smat_gf();
-    const auto tl_dexKh = fct.make_vec_gf();
-    const auto tl_dexAt = fct.make_smat_vec_gf();
-    const auto tl_dtrGt = fct.make_vec_vec_gf();
-    const auto tl_dTheta = fct.make_vec_gf();
-    const auto tl_dalpha = fct.make_vec_gf();
-    const auto tl_ddalpha = fct.make_smat_gf();
-    const auto tl_dbeta = fct.make_vec_vec_gf();
-    const auto tl_ddbeta = fct.make_vec_smat_gf();
-
-    if (itmp != ntmps)
-      CCTK_VERROR("Wrong number of temporary variables: ntmps=%d itmp=%d",
-                  ntmps, itmp);
-    itmp = -1;
-
-    // Define derivs lambdas
-    const auto calcderivs1st = [&](const auto &dgf, const auto &gf_) {
-      calc_derivs1st<0, 0, 0>(grid, layout5, dgf, layout2, gf_, invDxyz,
-                              deriv_order);
-    };
-    const auto calcderivs2nd = [&](const auto &dgf, const auto &ddgf,
-                                   const auto &gf_) {
-      calc_derivs2nd<0, 0, 0>(grid, layout5, dgf, ddgf, layout2, gf_, invDxyz,
-                              deriv_order);
-    };
-
-    profiler.start(PhaseProfiler::derivs);
-
-    calcderivs2nd(tl_dW, tl_ddW, gf_W);
-    calcderivs2nd(tl_dgamt, tl_ddgamt, gf_gamt);
-    calcderivs1st(tl_dexKh, gf_exKh);
-    calcderivs1st(tl_dexAt, gf_exAt);
-    calcderivs1st(tl_dtrGt, gf_trGt);
-    calcderivs1st(tl_dTheta, gf_Theta);
-    calcderivs2nd(tl_dalpha, tl_ddalpha, gf_alpha);
-    calcderivs2nd(tl_dbeta, tl_ddbeta, gf_beta);
-
-    profiler.start(PhaseProfiler::rhs);
-
-#include "../wolfram/Z4cowGPU_set_rhs_GF3D5.hxx"
-
-    // The temporaries are released where this block ends. On a device the
-    // release is only queued there (`The_Async_Arena`,
-    // `CarpetX/Loop/src/loop.hxx`) and is carried out by the next wait
-    // (`StreamManager::sync`, `amrex/Src/Base/AMReX_GpuDevice.cpp`). End the
-    // RHS phase first, so that neither is charged to the RHS kernel.
-    profiler.start(PhaseProfiler::temporaries);
+    // `rhs_stored` starts its own phases. The order is chosen as above
+    switch (deriv_order) {
+    case 2:
+      rhs_stored<2>(CCTK_PASS_CTOC, profiler);
+      break;
+    case 4:
+      rhs_stored<4>(CCTK_PASS_CTOC, profiler);
+      break;
+    case 6:
+      rhs_stored<6>(CCTK_PASS_CTOC, profiler);
+      break;
+    case 8:
+      rhs_stored<8>(CCTK_PASS_CTOC, profiler);
+      break;
+    default:
+      CCTK_VERROR("Unsupported deriv_order %d", int(deriv_order));
+    }
   }
 
   // Dissipation
