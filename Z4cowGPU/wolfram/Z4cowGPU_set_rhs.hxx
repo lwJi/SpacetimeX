@@ -1,9 +1,6 @@
 /* Z4cowGPU_set_rhs.hxx */
 /* Produced with Generato */
 
-#ifndef Z4COWGPU_SET_RHS_HXX
-#define Z4COWGPU_SET_RHS_HXX
-
 const auto dtW = gf_dtW;
 const auto dtgamt11 = gf_dtgamt[0];
 const auto dtgamt12 = gf_dtgamt[1];
@@ -35,6 +32,7 @@ const auto eT13 = gf_eT[2];
 const auto eT22 = gf_eT[3];
 const auto eT23 = gf_eT[4];
 const auto eT33 = gf_eT[5];
+const auto W = gf_W;
 const auto gamt11 = gf_gamt[0];
 const auto gamt12 = gf_gamt[1];
 const auto gamt13 = gf_gamt[2];
@@ -51,6 +49,7 @@ const auto exAt33 = gf_exAt[5];
 const auto trGt1 = gf_trGt[0];
 const auto trGt2 = gf_trGt[1];
 const auto trGt3 = gf_trGt[2];
+const auto Theta = gf_Theta;
 const auto alpha = gf_alpha;
 const auto beta1 = gf_beta[0];
 const auto beta2 = gf_beta[1];
@@ -1835,7 +1834,5 @@ dbeta13*beta1[ijk] + dbeta23*beta2[ijk] - ceta*beta3[ijk] +
 
 });
 });
-
-#endif // #ifndef Z4COWGPU_SET_RHS_HXX
 
 /* Z4cowGPU_set_rhs.hxx */

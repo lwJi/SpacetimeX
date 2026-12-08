@@ -11,6 +11,7 @@
 #include <finitediffx_derivsGF3D5.hxx>
 #include <finitediffx_derivsinline.hxx>
 #include <finitediffx_dissinline.hxx>
+#include <finitediffx_storedfields.hxx>
 #include <cformx.hxx>
 
 namespace Z4cowGPU {
@@ -133,11 +134,19 @@ template <int ORD> void rhs_live(CCTK_ARGUMENTS) {
   // Grid spacing, layout, grid functions, parameters and loop
 #include "rhs_setup.hxx"
 
-  // Derivs Lambdas
+  // Nothing is stored: every derivative is a stencil on the grid function
+  const FiniteDiffX::LiveStencils<CCTK_REAL> stencils{layout2, invDxyz};
+
+  // The derivatives, taken with `stencils`
 #include "../wolfram/Z4cowGPU_derivs1st.hxx"
 #include "../wolfram/Z4cowGPU_derivs2nd.hxx"
 
+  // The kernel names every evolved variable after its `gf_` pointer, without
+  // the prefix. Two of those names, `W` and `Theta`, are also Cactus arguments
+  // of this function, and in this block they shadow them, on purpose.
+  {
 #include "../wolfram/Z4cowGPU_set_rhs.hxx"
+  }
 }
 
 extern "C" void Z4cowGPU_RHS(CCTK_ARGUMENTS) {

@@ -6,7 +6,7 @@
 #include <array>
 #include <cmath>
 
-#include <finitediffx_derivsinline.hxx>
+#include <finitediffx_storedfields.hxx>
 #include <cformx.hxx>
 
 namespace Z4cowGPU {
@@ -52,7 +52,10 @@ template <int ORD> void constraints(CCTK_ARGUMENTS) {
   // Parameters
   const CCTK_REAL cpi = M_PI;
 
-  // Derivs Lambdas
+  // Nothing is stored: every derivative is a stencil on the grid function
+  const FiniteDiffX::LiveStencils<CCTK_REAL> stencils{layout2, invDxyz};
+
+  // The derivatives, taken with `stencils`
 #include "../wolfram/Z4cowGPU_derivs1st.hxx"
 #include "../wolfram/Z4cowGPU_derivs2nd.hxx"
 

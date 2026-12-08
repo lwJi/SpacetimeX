@@ -14,6 +14,9 @@ SetVerbose[False];
 
 SetPrintDate[False];
 
+(* the header is pasted into more than one function of a file *)
+SetHeaderGuard[False];
+
 SetGridPointIndex["[[ijk]]"];
 
 (*SetLetterIndices[True];*)
@@ -69,7 +72,7 @@ Generate["CarpetXGPU", "Z4cowGPU_set_rhs.hxx", {
   (* Initialize grid function names *)
   Load[dtEvolVarlist, "Out"],
   Load[Drop[TmunuVarlist, 1], "In"],
-  Load[Delete[EvolVarlist, {{1}, {-3}}], "In"],
+  Load[EvolVarlist, "In"],
   "",
 
   (* Loops *)
