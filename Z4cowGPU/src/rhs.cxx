@@ -4,6 +4,7 @@
 #include <loop_device.hxx>
 #include <finitediffx_gf3d5factory.hxx>
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <mutex>
@@ -115,6 +116,66 @@ public:
 
 std::mutex PhaseProfiler::mutex;
 
+// Launches a kernel on the interior of a tile once per slab of at most
+// `max_size_y` rows in y, where the driver's grid launches it once.
+//
+// At one time a kernel then reaches the rows of one slab, and not the whole
+// plane of the tile. Slabs are full from the first row of the interior and the
+// last takes what is left, so they are disjoint, their union is the interior,
+// and `max_size_y` is the number of rows a launch covers. A value of at least
+// the rows of the tile gives the one launch of the driver's grid.
+//
+// What a point is given does not depend on the slab it is launched in: the
+// boundary fields of `PointDesc` come from `bnd_min` and `bnd_max`, which are
+// the component's, and the launched box only decides which points are visited
+// (`CarpetX/Loop/src/loop_device.hxx`, the function `loop_box_device`).
+//
+// This has what a generated kernel uses of `grid`, `nghostzones` and
+// `loop_int_device`, and nothing else, so anything else a later header asks of
+// it does not compile. It is not a `GridDescBaseDevice`: a derived grid that
+// hides `loop_int_device` launches the whole tile wherever it is taken as its
+// base. It is at namespace scope and not a template: a local class cannot have
+// a member template, and with a type that does not depend on `ORD` the
+// header's `grid.loop_int_device<0, 0, 0>(` needs no `template` in
+// `rhs_stored`.
+class SlabLauncher {
+  const Loop::GridDescBaseDevice &tile;
+  const int max_size_y;
+
+public:
+  const Arith::vect<int, Loop::dim> nghostzones;
+
+  SlabLauncher() = delete;
+
+  // `tile` must outlive this. `max_size_y` is at least 1, which is the range
+  // of the parameter `max_rhs_slab_size_y` (`param.ccl`)
+  SlabLauncher(const Loop::GridDescBaseDevice &tile, const int max_size_y)
+      : tile(tile), max_size_y(max_size_y), nghostzones(tile.nghostzones) {}
+
+  // Loop over all interior points of the tile. This is `loop_int_device` of
+  // `GridDescBaseDevice` (`CarpetX/Loop/src/loop_device.hxx`) with a loop over
+  // the slabs around its last line
+  template <int CI, int CJ, int CK, typename F>
+  inline CCTK_KERNEL void
+  loop_int_device(const Arith::vect<int, Loop::dim> &group_nghostzones,
+                  const F &f) const {
+    vect<int, dim> bnd_min, bnd_max;
+    tile.boundary_box<CI, CJ, CK>(group_nghostzones, bnd_min, bnd_max);
+    vect<int, dim> imin, imax;
+    tile.box_int<CI, CJ, CK>(group_nghostzones, imin, imax);
+    for (int j = imin[1]; j < imax[1];) {
+      // The rows are computed before they are added: `j + max_size_y` can
+      // overflow, and this cannot
+      const int rows = std::min(max_size_y, imax[1] - j);
+      vect<int, dim> smin = imin, smax = imax;
+      smin[1] = j;
+      smax[1] = j + rows;
+      tile.loop_box_device<CI, CJ, CK>(bnd_min, bnd_max, smin, smax, f);
+      j += rows;
+    }
+  }
+};
+
 } // namespace
 
 // The live RHS: one kernel takes the derivatives where it uses them, and holds
@@ -176,6 +237,12 @@ template <int ORD> void rhs_stored(CCTK_ARGUMENTS, PhaseProfiler &profiler) {
 
   profiler.start(PhaseProfiler::rhs);
 
+  // The RHS kernel is launched once per slab of the tile, so that it has the
+  // rows of one slab in reach at a time, and not the whole plane. The slabs
+  // are cut from the grid that `store` took its box from, so what is stored
+  // for and what is launched on are one tile interior
+  const SlabLauncher slabs(grid, max_rhs_slab_size_y);
+
   {
     // In this block the four names of the list are the stored fields, in the
     // order of the list. The other fields stay the pointers they are
@@ -185,6 +252,11 @@ template <int ORD> void rhs_stored(CCTK_ARGUMENTS, PhaseProfiler &profiler) {
     // every other derivative is a stencil on the grid function
     const FiniteDiffX::StoredStencils<CCTK_REAL> stencils{layout2, layout5,
                                                           invDxyz};
+
+    // In this block `grid` is the slab launcher: the kernel's header launches
+    // with whatever has that name. It is built above and renamed here because
+    // a `grid` declared from `grid` would name itself
+    const SlabLauncher &grid = slabs;
 
     // The derivatives, taken with `stencils`
 #include "../wolfram/Z4cowGPU_derivs1st.hxx"
