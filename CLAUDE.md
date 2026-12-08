@@ -27,4 +27,4 @@ In these three thorns a header under `wolfram/` that says `Produced with Generat
 
 The testsuite runs on the host and says nothing about speed on a device. A change to what a kernel computes, how it is launched or where its data is stored is timed on a device before anything is built on it: one run with the change and one of its parent commit, in one queue, with one parameter file. A change that has not been timed is reported as not timed, and a plan for such a change has the timing among its checks.
 
-Before optimising Z4cowGPU, WeylScalo or ADMconstraints, read `agent_docs/tried-directions.md`, the directions that were taken and did not give what was predicted.
+Before optimising Z4cowGPU, WeylScalo or ADMconstraints, read `agent_docs/tried-directions.md`, the directions that were taken and did not give what was predicted. A plan to make a kernel faster says what it predicts, as a ratio, before the timing is made. When the timing falls short of that, the task ends with an entry for the file, whether the code is kept or not: draft it as the file's rules say, and show it for approval before it is committed.
