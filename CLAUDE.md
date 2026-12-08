@@ -22,3 +22,9 @@ The testsuite compares to a tolerance, so it passes a change that moves the last
 Before changing Z4cowGPU, WeylScalo or ADMconstraints, read `agent_docs/design-rules.md`, the rules these three thorns are converging on. The rules are for these thorns only; the other thorns are not arranged to them and are not a pattern for these three.
 
 In these three thorns a header under `wolfram/` that says `Produced with Generato` is generated from the `.wl` script of the same name beside it. Change the script and run `Generato <name>.wl` in that `wolfram/` directory; never edit the header. Generating from an unchanged script gives the header that is checked in.
+
+## Performance
+
+The testsuite runs on the host and says nothing about speed on a device. A change to what a kernel computes, how it is launched or where its data is stored is timed on a device before anything is built on it: one run with the change and one of its parent commit, in one queue, with one parameter file. A change that has not been timed is reported as not timed, and a plan for such a change has the timing among its checks.
+
+Before optimising Z4cowGPU, WeylScalo or ADMconstraints, read `agent_docs/tried-directions.md`, the directions that were taken and did not give what was predicted.
