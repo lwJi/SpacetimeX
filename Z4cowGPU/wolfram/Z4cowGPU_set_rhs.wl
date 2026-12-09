@@ -42,6 +42,8 @@ dEvolVarlist = TempTensors[dEvolVars];
 
 ddEvolVarlist = TempTensors[ddEvolVars];
 
+ReciprocalVarlist = TempTensors[ReciprocalVars];
+
 IntermediateVarlist = TempTensors[IntermediateVars];
 
 DDVarlist = TempTensors[DDVars];
@@ -86,6 +88,7 @@ Generate["CarpetXGPU", "Z4cowGPU_set_rhs.hxx", {
   Load[ddEvolVarlist, "Derivs"],
   "",
 
+  Store[ReciprocalVarlist, "Temp"],
   Store[IntermediateVarlist, "Temp"],
   Store[DDVarlist, "Temp"],
   Store[RVarlist, "Temp"],

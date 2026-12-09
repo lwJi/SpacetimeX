@@ -201,25 +201,38 @@ const int ijk5 = layout5.linear(p.i, p.j, p.k);
 const CCTK_REAL ceta = calceta(p.x, p.y, p.z);
 
 const auto W = p_W[ijk];
+const auto
+invW
+=
+1/W
+;
+
+const auto alpha = p_alpha[ijk];
+const auto
+invalpha
+=
+1/alpha
+;
+
 const auto dW1 = p_dW1[ijk5];
 const auto
 dlnW1
 =
-dW1/W
+invW*dW1
 ;
 
 const auto dW2 = p_dW2[ijk5];
 const auto
 dlnW2
 =
-dW2/W
+invW*dW2
 ;
 
 const auto dW3 = p_dW3[ijk5];
 const auto
 dlnW3
 =
-dW3/W
+invW*dW3
 ;
 
 const auto gamt22 = p_gamt22[ijk];
@@ -303,37 +316,37 @@ invgamt33*Power(W,2)
 const auto
 gam11
 =
-gamt11/Power(W,2)
+Power(invW,2)*gamt11
 ;
 
 const auto
 gam12
 =
-gamt12/Power(W,2)
+Power(invW,2)*gamt12
 ;
 
 const auto
 gam13
 =
-gamt13/Power(W,2)
+Power(invW,2)*gamt13
 ;
 
 const auto
 gam22
 =
-gamt22/Power(W,2)
+Power(invW,2)*gamt22
 ;
 
 const auto
 gam23
 =
-gamt23/Power(W,2)
+Power(invW,2)*gamt23
 ;
 
 const auto
 gam33
 =
-gamt33/Power(W,2)
+Power(invW,2)*gamt33
 ;
 
 const auto dgamt111 = p_dgamt111[ijk5];
@@ -756,109 +769,109 @@ Gt311*invgamt11 + 2*Gt312*invgamt12 + 2*Gt313*invgamt13 + Gt322*invgamt22 +
 const auto
 dgam111
 =
-(dgamt111 - 2*dlnW1*gamt11)/Power(W,2)
+Power(invW,2)*(dgamt111 - 2*dlnW1*gamt11)
 ;
 
 const auto
 dgam112
 =
-(dgamt112 - 2*dlnW1*gamt12)/Power(W,2)
+Power(invW,2)*(dgamt112 - 2*dlnW1*gamt12)
 ;
 
 const auto
 dgam113
 =
-(dgamt113 - 2*dlnW1*gamt13)/Power(W,2)
+Power(invW,2)*(dgamt113 - 2*dlnW1*gamt13)
 ;
 
 const auto
 dgam122
 =
-(dgamt122 - 2*dlnW1*gamt22)/Power(W,2)
+Power(invW,2)*(dgamt122 - 2*dlnW1*gamt22)
 ;
 
 const auto
 dgam123
 =
-(dgamt123 - 2*dlnW1*gamt23)/Power(W,2)
+Power(invW,2)*(dgamt123 - 2*dlnW1*gamt23)
 ;
 
 const auto
 dgam133
 =
-(dgamt133 - 2*dlnW1*gamt33)/Power(W,2)
+Power(invW,2)*(dgamt133 - 2*dlnW1*gamt33)
 ;
 
 const auto
 dgam211
 =
-(dgamt211 - 2*dlnW2*gamt11)/Power(W,2)
+Power(invW,2)*(dgamt211 - 2*dlnW2*gamt11)
 ;
 
 const auto
 dgam212
 =
-(dgamt212 - 2*dlnW2*gamt12)/Power(W,2)
+Power(invW,2)*(dgamt212 - 2*dlnW2*gamt12)
 ;
 
 const auto
 dgam213
 =
-(dgamt213 - 2*dlnW2*gamt13)/Power(W,2)
+Power(invW,2)*(dgamt213 - 2*dlnW2*gamt13)
 ;
 
 const auto
 dgam222
 =
-(dgamt222 - 2*dlnW2*gamt22)/Power(W,2)
+Power(invW,2)*(dgamt222 - 2*dlnW2*gamt22)
 ;
 
 const auto
 dgam223
 =
-(dgamt223 - 2*dlnW2*gamt23)/Power(W,2)
+Power(invW,2)*(dgamt223 - 2*dlnW2*gamt23)
 ;
 
 const auto
 dgam233
 =
-(dgamt233 - 2*dlnW2*gamt33)/Power(W,2)
+Power(invW,2)*(dgamt233 - 2*dlnW2*gamt33)
 ;
 
 const auto
 dgam311
 =
-(dgamt311 - 2*dlnW3*gamt11)/Power(W,2)
+Power(invW,2)*(dgamt311 - 2*dlnW3*gamt11)
 ;
 
 const auto
 dgam312
 =
-(dgamt312 - 2*dlnW3*gamt12)/Power(W,2)
+Power(invW,2)*(dgamt312 - 2*dlnW3*gamt12)
 ;
 
 const auto
 dgam313
 =
-(dgamt313 - 2*dlnW3*gamt13)/Power(W,2)
+Power(invW,2)*(dgamt313 - 2*dlnW3*gamt13)
 ;
 
 const auto
 dgam322
 =
-(dgamt322 - 2*dlnW3*gamt22)/Power(W,2)
+Power(invW,2)*(dgamt322 - 2*dlnW3*gamt22)
 ;
 
 const auto
 dgam323
 =
-(dgamt323 - 2*dlnW3*gamt23)/Power(W,2)
+Power(invW,2)*(dgamt323 - 2*dlnW3*gamt23)
 ;
 
 const auto
 dgam333
 =
-(dgamt333 - 2*dlnW3*gamt33)/Power(W,2)
+Power(invW,2)*(dgamt333 - 2*dlnW3*gamt33)
 ;
 
 const auto
@@ -1233,67 +1246,73 @@ DDalpha33
 const auto
 RtW11
 =
-(tDtDW11 + gamt11*(invgamt11*tDtDW11 + 2*invgamt12*tDtDW12 +
-       2*invgamt13*tDtDW13 + invgamt22*tDtDW22 + 2*invgamt23*tDtDW23 +
-       invgamt33*tDtDW33 - 2*(Power(dlnW1,2)*invgamt11 +
-          2*dlnW1*dlnW2*invgamt12 + 2*dlnW1*dlnW3*invgamt13 +
-          Power(dlnW2,2)*invgamt22 + 2*dlnW2*dlnW3*invgamt23 +
-          Power(dlnW3,2)*invgamt33)*W))/W
+invW*tDtDW11 + (-2*Power(dlnW1,2)*invgamt11 -
+     4*dlnW1*(dlnW2*invgamt12 + dlnW3*invgamt13) -
+     2*Power(dlnW2,2)*invgamt22 - 4*dlnW2*dlnW3*invgamt23 -
+     2*Power(dlnW3,2)*invgamt33 + invgamt11*invW*tDtDW11 +
+     2*invgamt12*invW*tDtDW12 + 2*invgamt13*invW*tDtDW13 +
+     invgamt22*invW*tDtDW22 + 2*invgamt23*invW*tDtDW23 +
+     invgamt33*invW*tDtDW33)*gamt11
 ;
 
 const auto
 RtW12
 =
-(tDtDW12 + gamt12*(invgamt11*tDtDW11 + 2*invgamt12*tDtDW12 +
-       2*invgamt13*tDtDW13 + invgamt22*tDtDW22 + 2*invgamt23*tDtDW23 +
-       invgamt33*tDtDW33 - 2*(Power(dlnW1,2)*invgamt11 +
-          2*dlnW1*dlnW2*invgamt12 + 2*dlnW1*dlnW3*invgamt13 +
-          Power(dlnW2,2)*invgamt22 + 2*dlnW2*dlnW3*invgamt23 +
-          Power(dlnW3,2)*invgamt33)*W))/W
+invW*tDtDW12 + (-2*Power(dlnW1,2)*invgamt11 -
+     4*dlnW1*(dlnW2*invgamt12 + dlnW3*invgamt13) -
+     2*Power(dlnW2,2)*invgamt22 - 4*dlnW2*dlnW3*invgamt23 -
+     2*Power(dlnW3,2)*invgamt33 + invgamt11*invW*tDtDW11 +
+     2*invgamt12*invW*tDtDW12 + 2*invgamt13*invW*tDtDW13 +
+     invgamt22*invW*tDtDW22 + 2*invgamt23*invW*tDtDW23 +
+     invgamt33*invW*tDtDW33)*gamt12
 ;
 
 const auto
 RtW13
 =
-(tDtDW13 + gamt13*(invgamt11*tDtDW11 + 2*invgamt12*tDtDW12 +
-       2*invgamt13*tDtDW13 + invgamt22*tDtDW22 + 2*invgamt23*tDtDW23 +
-       invgamt33*tDtDW33 - 2*(Power(dlnW1,2)*invgamt11 +
-          2*dlnW1*dlnW2*invgamt12 + 2*dlnW1*dlnW3*invgamt13 +
-          Power(dlnW2,2)*invgamt22 + 2*dlnW2*dlnW3*invgamt23 +
-          Power(dlnW3,2)*invgamt33)*W))/W
+invW*tDtDW13 + (-2*Power(dlnW1,2)*invgamt11 -
+     4*dlnW1*(dlnW2*invgamt12 + dlnW3*invgamt13) -
+     2*Power(dlnW2,2)*invgamt22 - 4*dlnW2*dlnW3*invgamt23 -
+     2*Power(dlnW3,2)*invgamt33 + invgamt11*invW*tDtDW11 +
+     2*invgamt12*invW*tDtDW12 + 2*invgamt13*invW*tDtDW13 +
+     invgamt22*invW*tDtDW22 + 2*invgamt23*invW*tDtDW23 +
+     invgamt33*invW*tDtDW33)*gamt13
 ;
 
 const auto
 RtW22
 =
-(tDtDW22 + gamt22*(invgamt11*tDtDW11 + 2*invgamt12*tDtDW12 +
-       2*invgamt13*tDtDW13 + invgamt22*tDtDW22 + 2*invgamt23*tDtDW23 +
-       invgamt33*tDtDW33 - 2*(Power(dlnW1,2)*invgamt11 +
-          2*dlnW1*dlnW2*invgamt12 + 2*dlnW1*dlnW3*invgamt13 +
-          Power(dlnW2,2)*invgamt22 + 2*dlnW2*dlnW3*invgamt23 +
-          Power(dlnW3,2)*invgamt33)*W))/W
+invW*tDtDW22 + (-2*Power(dlnW1,2)*invgamt11 -
+     4*dlnW1*(dlnW2*invgamt12 + dlnW3*invgamt13) -
+     2*Power(dlnW2,2)*invgamt22 - 4*dlnW2*dlnW3*invgamt23 -
+     2*Power(dlnW3,2)*invgamt33 + invgamt11*invW*tDtDW11 +
+     2*invgamt12*invW*tDtDW12 + 2*invgamt13*invW*tDtDW13 +
+     invgamt22*invW*tDtDW22 + 2*invgamt23*invW*tDtDW23 +
+     invgamt33*invW*tDtDW33)*gamt22
 ;
 
 const auto
 RtW23
 =
-(tDtDW23 + gamt23*(invgamt11*tDtDW11 + 2*invgamt12*tDtDW12 +
-       2*invgamt13*tDtDW13 + invgamt22*tDtDW22 + 2*invgamt23*tDtDW23 +
-       invgamt33*tDtDW33 - 2*(Power(dlnW1,2)*invgamt11 +
-          2*dlnW1*dlnW2*invgamt12 + 2*dlnW1*dlnW3*invgamt13 +
-          Power(dlnW2,2)*invgamt22 + 2*dlnW2*dlnW3*invgamt23 +
-          Power(dlnW3,2)*invgamt33)*W))/W
+invW*tDtDW23 + (-2*Power(dlnW1,2)*invgamt11 -
+     4*dlnW1*(dlnW2*invgamt12 + dlnW3*invgamt13) -
+     2*Power(dlnW2,2)*invgamt22 - 4*dlnW2*dlnW3*invgamt23 -
+     2*Power(dlnW3,2)*invgamt33 + invgamt11*invW*tDtDW11 +
+     2*invgamt12*invW*tDtDW12 + 2*invgamt13*invW*tDtDW13 +
+     invgamt22*invW*tDtDW22 + 2*invgamt23*invW*tDtDW23 +
+     invgamt33*invW*tDtDW33)*gamt23
 ;
 
 const auto
 RtW33
 =
-(tDtDW33 + gamt33*(invgamt11*tDtDW11 + 2*invgamt12*tDtDW12 +
-       2*invgamt13*tDtDW13 + invgamt22*tDtDW22 + 2*invgamt23*tDtDW23 +
-       invgamt33*tDtDW33 - 2*(Power(dlnW1,2)*invgamt11 +
-          2*dlnW1*dlnW2*invgamt12 + 2*dlnW1*dlnW3*invgamt13 +
-          Power(dlnW2,2)*invgamt22 + 2*dlnW2*dlnW3*invgamt23 +
-          Power(dlnW3,2)*invgamt33)*W))/W
+invW*tDtDW33 + (-2*Power(dlnW1,2)*invgamt11 -
+     4*dlnW1*(dlnW2*invgamt12 + dlnW3*invgamt13) -
+     2*Power(dlnW2,2)*invgamt22 - 4*dlnW2*dlnW3*invgamt23 -
+     2*Power(dlnW3,2)*invgamt33 + invgamt11*invW*tDtDW11 +
+     2*invgamt12*invW*tDtDW12 + 2*invgamt13*invW*tDtDW13 +
+     invgamt22*invW*tDtDW22 + 2*invgamt23*invW*tDtDW23 +
+     invgamt33*invW*tDtDW33)*gamt33
 ;
 
 const auto dtrGt11 = p_dtrGt11[ijk5];
@@ -1492,7 +1511,6 @@ invgam11*R11 + 2*invgam12*R12 + 2*invgam13*R13 + invgam22*R22 +
   2*invgam23*R23 + invgam33*R33
 ;
 
-const auto alpha = p_alpha[ijk];
 const auto beta1 = p_beta1[ijk];
 const auto beta2 = p_beta2[ijk];
 const auto beta3 = p_beta3[ijk];
@@ -1509,32 +1527,32 @@ const auto eT33 = p_eT33[ijk];
 const auto
 rho
 =
-(Power(beta1,2)*eT11 + Power(beta2,2)*eT22 +
-    Power(beta3,2)*eT33 +
-    2*beta1*(beta2*eT12 + beta3*eT13 -
-       eTt1) + 2*beta2*(beta3*eT23 - eTt2) -
-    2*beta3*eTt3 + eTtt)/Power(alpha,2)
+Power(invalpha,2)*(Power(beta1,2)*eT11 +
+    Power(beta2,2)*eT22 + Power(beta3,2)*eT33 +
+    2*beta1*(beta2*eT12 + beta3*eT13 - eTt1) +
+    2*beta2*(beta3*eT23 - eTt2) -
+    2*beta3*eTt3 + eTtt)
 ;
 
 const auto
 Sm1
 =
-(beta1*eT11 + beta2*eT12 + beta3*eT13 -
-    eTt1)/alpha
+invalpha*(beta1*eT11 + beta2*eT12 +
+    beta3*eT13 - eTt1)
 ;
 
 const auto
 Sm2
 =
-(beta1*eT12 + beta2*eT22 + beta3*eT23 -
-    eTt2)/alpha
+invalpha*(beta1*eT12 + beta2*eT22 +
+    beta3*eT23 - eTt2)
 ;
 
 const auto
 Sm3
 =
-(beta1*eT13 + beta2*eT23 + beta3*eT33 -
-    eTt3)/alpha
+invalpha*(beta1*eT13 + beta2*eT23 +
+    beta3*eT33 - eTt3)
 ;
 
 const auto

@@ -79,6 +79,19 @@ TmunuVars =
 
 (**************************)
 
+(*
+    The reciprocals are a list of their own. Where a statement of
+    Z4c_rhs.wl would divide by W, alpha or their squares it multiplies by
+    one of them, so a script that stores such a statement stores this list
+    first.
+*)
+
+ReciprocalVars =
+  DefTensors[
+    {invW[], PrintAs -> "1/W"},
+    {invalpha[], PrintAs -> "1/\[Alpha]"}
+  ];
+
 IntermediateVars =
   DefTensors[
     {dlnW[-k], PrintAs -> "\[PartialD]lnW"},

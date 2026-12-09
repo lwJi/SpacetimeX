@@ -44,6 +44,8 @@ dEvolVarlist = TileValues[dEvolVars];
 
 ddEvolVarlist = TileValues[ddEvolVars];
 
+ReciprocalVarlist = TempTensors[ReciprocalVars];
+
 IntermediateVarlist = TempTensors[IntermediateVars];
 
 DDVarlist = TempTensors[DDVars];
@@ -88,6 +90,7 @@ Generate["CarpetXGPU", "Z4cowGPU_set_rhs_GF3D5.hxx", {
   "const CCTK_REAL ceta = calceta(p.x, p.y, p.z);",
   "",
 
+  Store[ReciprocalVarlist, "Temp"],
   Store[IntermediateVarlist, "Temp"],
   Store[DDVarlist, "Temp"],
   Store[RVarlist, "Temp"],

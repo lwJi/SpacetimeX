@@ -50,14 +50,16 @@ const CCTK_REAL ckappa2 = kappa2;
 const CCTK_REAL cmuL = f_mu_L;
 const CCTK_REAL cmuS = f_mu_S;
 // const CCTK_REAL ceta = eta;
+// The quotient is the same at every point, so the host divides once and
+// `calceta` captures it.
+const CCTK_REAL veta_is4 =
+    1.0 / (veta_width * veta_width * veta_width * veta_width);
 const auto calceta =
     [=] CCTK_DEVICE(const CCTK_REAL x, const CCTK_REAL y, const CCTK_REAL z)
         CCTK_ATTRIBUTE_ALWAYS_INLINE {
           const CCTK_REAL r2 = x * x + y * y + z * z;
           const CCTK_REAL r4 = r2 * r2;
-          const CCTK_REAL is4 =
-              1.0 / (veta_width * veta_width * veta_width * veta_width);
-          return (veta_central - veta_outer) * exp(-r4 * is4) + veta_outer;
+          return (veta_central - veta_outer) * exp(-r4 * veta_is4) + veta_outer;
         };
 
 // Loop

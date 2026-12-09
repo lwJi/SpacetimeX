@@ -143,21 +143,33 @@ const auto ddgamt3323 = calcderivs2_33(gamt23, p.i, p.j, p.k);
 const auto ddgamt3333 = calcderivs2_33(gamt33, p.i, p.j, p.k);
 
 const auto
+invW
+=
+1/W[ijk]
+;
+
+const auto
+invalpha
+=
+1/alpha[ijk]
+;
+
+const auto
 dlnW1
 =
-dW1/W[ijk]
+dW1*invW
 ;
 
 const auto
 dlnW2
 =
-dW2/W[ijk]
+dW2*invW
 ;
 
 const auto
 dlnW3
 =
-dW3/W[ijk]
+dW3*invW
 ;
 
 const auto
@@ -724,67 +736,73 @@ ddW33 - dW1*Gt133 - dW2*Gt233 - dW3*Gt333
 const auto
 RtW11
 =
-(tDtDW11 + gamt11[ijk]*(invgamt11*tDtDW11 + 2*invgamt12*tDtDW12 +
-       2*invgamt13*tDtDW13 + invgamt22*tDtDW22 + 2*invgamt23*tDtDW23 +
-       invgamt33*tDtDW33 - 2*(Power(dlnW1,2)*invgamt11 +
-          2*dlnW1*dlnW2*invgamt12 + 2*dlnW1*dlnW3*invgamt13 +
-          Power(dlnW2,2)*invgamt22 + 2*dlnW2*dlnW3*invgamt23 +
-          Power(dlnW3,2)*invgamt33)*W[ijk]))/W[ijk]
+invW*tDtDW11 + (-2*Power(dlnW1,2)*invgamt11 -
+     4*dlnW1*(dlnW2*invgamt12 + dlnW3*invgamt13) -
+     2*Power(dlnW2,2)*invgamt22 - 4*dlnW2*dlnW3*invgamt23 -
+     2*Power(dlnW3,2)*invgamt33 + invgamt11*invW*tDtDW11 +
+     2*invgamt12*invW*tDtDW12 + 2*invgamt13*invW*tDtDW13 +
+     invgamt22*invW*tDtDW22 + 2*invgamt23*invW*tDtDW23 +
+     invgamt33*invW*tDtDW33)*gamt11[ijk]
 ;
 
 const auto
 RtW12
 =
-(tDtDW12 + gamt12[ijk]*(invgamt11*tDtDW11 + 2*invgamt12*tDtDW12 +
-       2*invgamt13*tDtDW13 + invgamt22*tDtDW22 + 2*invgamt23*tDtDW23 +
-       invgamt33*tDtDW33 - 2*(Power(dlnW1,2)*invgamt11 +
-          2*dlnW1*dlnW2*invgamt12 + 2*dlnW1*dlnW3*invgamt13 +
-          Power(dlnW2,2)*invgamt22 + 2*dlnW2*dlnW3*invgamt23 +
-          Power(dlnW3,2)*invgamt33)*W[ijk]))/W[ijk]
+invW*tDtDW12 + (-2*Power(dlnW1,2)*invgamt11 -
+     4*dlnW1*(dlnW2*invgamt12 + dlnW3*invgamt13) -
+     2*Power(dlnW2,2)*invgamt22 - 4*dlnW2*dlnW3*invgamt23 -
+     2*Power(dlnW3,2)*invgamt33 + invgamt11*invW*tDtDW11 +
+     2*invgamt12*invW*tDtDW12 + 2*invgamt13*invW*tDtDW13 +
+     invgamt22*invW*tDtDW22 + 2*invgamt23*invW*tDtDW23 +
+     invgamt33*invW*tDtDW33)*gamt12[ijk]
 ;
 
 const auto
 RtW13
 =
-(tDtDW13 + gamt13[ijk]*(invgamt11*tDtDW11 + 2*invgamt12*tDtDW12 +
-       2*invgamt13*tDtDW13 + invgamt22*tDtDW22 + 2*invgamt23*tDtDW23 +
-       invgamt33*tDtDW33 - 2*(Power(dlnW1,2)*invgamt11 +
-          2*dlnW1*dlnW2*invgamt12 + 2*dlnW1*dlnW3*invgamt13 +
-          Power(dlnW2,2)*invgamt22 + 2*dlnW2*dlnW3*invgamt23 +
-          Power(dlnW3,2)*invgamt33)*W[ijk]))/W[ijk]
+invW*tDtDW13 + (-2*Power(dlnW1,2)*invgamt11 -
+     4*dlnW1*(dlnW2*invgamt12 + dlnW3*invgamt13) -
+     2*Power(dlnW2,2)*invgamt22 - 4*dlnW2*dlnW3*invgamt23 -
+     2*Power(dlnW3,2)*invgamt33 + invgamt11*invW*tDtDW11 +
+     2*invgamt12*invW*tDtDW12 + 2*invgamt13*invW*tDtDW13 +
+     invgamt22*invW*tDtDW22 + 2*invgamt23*invW*tDtDW23 +
+     invgamt33*invW*tDtDW33)*gamt13[ijk]
 ;
 
 const auto
 RtW22
 =
-(tDtDW22 + gamt22[ijk]*(invgamt11*tDtDW11 + 2*invgamt12*tDtDW12 +
-       2*invgamt13*tDtDW13 + invgamt22*tDtDW22 + 2*invgamt23*tDtDW23 +
-       invgamt33*tDtDW33 - 2*(Power(dlnW1,2)*invgamt11 +
-          2*dlnW1*dlnW2*invgamt12 + 2*dlnW1*dlnW3*invgamt13 +
-          Power(dlnW2,2)*invgamt22 + 2*dlnW2*dlnW3*invgamt23 +
-          Power(dlnW3,2)*invgamt33)*W[ijk]))/W[ijk]
+invW*tDtDW22 + (-2*Power(dlnW1,2)*invgamt11 -
+     4*dlnW1*(dlnW2*invgamt12 + dlnW3*invgamt13) -
+     2*Power(dlnW2,2)*invgamt22 - 4*dlnW2*dlnW3*invgamt23 -
+     2*Power(dlnW3,2)*invgamt33 + invgamt11*invW*tDtDW11 +
+     2*invgamt12*invW*tDtDW12 + 2*invgamt13*invW*tDtDW13 +
+     invgamt22*invW*tDtDW22 + 2*invgamt23*invW*tDtDW23 +
+     invgamt33*invW*tDtDW33)*gamt22[ijk]
 ;
 
 const auto
 RtW23
 =
-(tDtDW23 + gamt23[ijk]*(invgamt11*tDtDW11 + 2*invgamt12*tDtDW12 +
-       2*invgamt13*tDtDW13 + invgamt22*tDtDW22 + 2*invgamt23*tDtDW23 +
-       invgamt33*tDtDW33 - 2*(Power(dlnW1,2)*invgamt11 +
-          2*dlnW1*dlnW2*invgamt12 + 2*dlnW1*dlnW3*invgamt13 +
-          Power(dlnW2,2)*invgamt22 + 2*dlnW2*dlnW3*invgamt23 +
-          Power(dlnW3,2)*invgamt33)*W[ijk]))/W[ijk]
+invW*tDtDW23 + (-2*Power(dlnW1,2)*invgamt11 -
+     4*dlnW1*(dlnW2*invgamt12 + dlnW3*invgamt13) -
+     2*Power(dlnW2,2)*invgamt22 - 4*dlnW2*dlnW3*invgamt23 -
+     2*Power(dlnW3,2)*invgamt33 + invgamt11*invW*tDtDW11 +
+     2*invgamt12*invW*tDtDW12 + 2*invgamt13*invW*tDtDW13 +
+     invgamt22*invW*tDtDW22 + 2*invgamt23*invW*tDtDW23 +
+     invgamt33*invW*tDtDW33)*gamt23[ijk]
 ;
 
 const auto
 RtW33
 =
-(tDtDW33 + gamt33[ijk]*(invgamt11*tDtDW11 + 2*invgamt12*tDtDW12 +
-       2*invgamt13*tDtDW13 + invgamt22*tDtDW22 + 2*invgamt23*tDtDW23 +
-       invgamt33*tDtDW33 - 2*(Power(dlnW1,2)*invgamt11 +
-          2*dlnW1*dlnW2*invgamt12 + 2*dlnW1*dlnW3*invgamt13 +
-          Power(dlnW2,2)*invgamt22 + 2*dlnW2*dlnW3*invgamt23 +
-          Power(dlnW3,2)*invgamt33)*W[ijk]))/W[ijk]
+invW*tDtDW33 + (-2*Power(dlnW1,2)*invgamt11 -
+     4*dlnW1*(dlnW2*invgamt12 + dlnW3*invgamt13) -
+     2*Power(dlnW2,2)*invgamt22 - 4*dlnW2*dlnW3*invgamt23 -
+     2*Power(dlnW3,2)*invgamt33 + invgamt11*invW*tDtDW11 +
+     2*invgamt12*invW*tDtDW12 + 2*invgamt13*invW*tDtDW13 +
+     invgamt22*invW*tDtDW22 + 2*invgamt23*invW*tDtDW23 +
+     invgamt33*invW*tDtDW33)*gamt33[ijk]
 ;
 
 const auto
@@ -935,32 +953,32 @@ invgam11*R11 + 2*invgam12*R12 + 2*invgam13*R13 + invgam22*R22 +
 const auto
 rho
 =
-(Power(beta1[ijk],2)*eT11[ijk] + Power(beta2[ijk],2)*eT22[ijk] +
-    Power(beta3[ijk],2)*eT33[ijk] +
-    2*beta1[ijk]*(beta2[ijk]*eT12[ijk] + beta3[ijk]*eT13[ijk] -
-       eTt1[ijk]) + 2*beta2[ijk]*(beta3[ijk]*eT23[ijk] - eTt2[ijk]) -
-    2*beta3[ijk]*eTt3[ijk] + eTtt[ijk])/Power(alpha[ijk],2)
+Power(invalpha,2)*(Power(beta1[ijk],2)*eT11[ijk] +
+    Power(beta2[ijk],2)*eT22[ijk] + Power(beta3[ijk],2)*eT33[ijk] +
+    2*beta1[ijk]*(beta2[ijk]*eT12[ijk] + beta3[ijk]*eT13[ijk] - eTt1[ijk]) +
+    2*beta2[ijk]*(beta3[ijk]*eT23[ijk] - eTt2[ijk]) -
+    2*beta3[ijk]*eTt3[ijk] + eTtt[ijk])
 ;
 
 const auto
 Sm1
 =
-(beta1[ijk]*eT11[ijk] + beta2[ijk]*eT12[ijk] + beta3[ijk]*eT13[ijk] -
-    eTt1[ijk])/alpha[ijk]
+invalpha*(beta1[ijk]*eT11[ijk] + beta2[ijk]*eT12[ijk] +
+    beta3[ijk]*eT13[ijk] - eTt1[ijk])
 ;
 
 const auto
 Sm2
 =
-(beta1[ijk]*eT12[ijk] + beta2[ijk]*eT22[ijk] + beta3[ijk]*eT23[ijk] -
-    eTt2[ijk])/alpha[ijk]
+invalpha*(beta1[ijk]*eT12[ijk] + beta2[ijk]*eT22[ijk] +
+    beta3[ijk]*eT23[ijk] - eTt2[ijk])
 ;
 
 const auto
 Sm3
 =
-(beta1[ijk]*eT13[ijk] + beta2[ijk]*eT23[ijk] + beta3[ijk]*eT33[ijk] -
-    eTt3[ijk])/alpha[ijk]
+invalpha*(beta1[ijk]*eT13[ijk] + beta2[ijk]*eT23[ijk] +
+    beta3[ijk]*eT33[ijk] - eTt3[ijk])
 ;
 
 const auto
