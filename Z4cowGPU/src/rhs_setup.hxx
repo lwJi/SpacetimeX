@@ -25,7 +25,7 @@ const CCTK_REAL *gf_alpha = alphaG;
 const std::array<const CCTK_REAL *, 3> gf_beta{betaGx, betaGy, betaGz};
 
 // More input grid functions
-// const CCTK_REAL *gf_eTtt = eTtt;
+const CCTK_REAL *gf_eTtt = eTtt;
 const std::array<const CCTK_REAL *, 3> gf_eTt{eTtx, eTty, eTtz};
 const std::array<const CCTK_REAL *, 6> gf_eT{eTxx, eTxy, eTxz,
                                              eTyy, eTyz, eTzz};
