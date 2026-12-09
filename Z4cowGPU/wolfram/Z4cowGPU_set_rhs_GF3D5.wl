@@ -35,14 +35,14 @@ DefChart[cart, M3, {1, 2, 3}, {X[], Y[], Z[]}, ChartColor -> Blue];
 
 dtEvolVarlist = GridTensors[dtEvolVars];
 
-EvolVarlist = GridTensors[EvolVars];
+EvolVarlist = GridValues[EvolVars];
 
-TmunuVarlist = GridTensors[TmunuVars];
+TmunuVarlist = GridValues[TmunuVars];
 
 (* derivatives are read from tiles *)
-dEvolVarlist = TileTensors[dEvolVars];
+dEvolVarlist = TileValues[dEvolVars];
 
-ddEvolVarlist = TileTensors[ddEvolVars];
+ddEvolVarlist = TileValues[ddEvolVars];
 
 IntermediateVarlist = TempTensors[IntermediateVars];
 
@@ -70,11 +70,11 @@ Module[{Mat, invMat},
 Generate["CarpetXGPU", "Z4cowGPU_set_rhs_GF3D5.hxx", {
   (* Initialize grid function names *)
   Load[dtEvolVarlist, "Out"],
-  Load[Drop[TmunuVarlist, 1], "In"],
-  Load[Delete[EvolVarlist, {{1}, {-3}}], "In"],
+  Load[TmunuVarlist, "Pointer"],
+  Load[EvolVarlist, "Pointer"],
   "",
-  Load[dEvolVarlist, "In"],
-  Load[ddEvolVarlist, "In"],
+  Load[dEvolVarlist, "Pointer"],
+  Load[ddEvolVarlist, "Pointer"],
   "",
 
   (* Loops *)
