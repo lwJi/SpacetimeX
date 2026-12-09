@@ -20,6 +20,9 @@ SetGridPointIndex["[[ijk]]"];
 
 SetTempVariableType["auto"];
 
+(* a rational coefficient is a factor, 0.3333333333333333*x for x/3: the two RHS scripts and the constraint script set it alike *)
+SetRealCoefficients[True];
+
 DefManifold[M3, 3, IndexRange[a, z]];
 
 DefChart[cart, M3, {1, 2, 3}, {X[], Y[], Z[]}, ChartColor -> Blue];
