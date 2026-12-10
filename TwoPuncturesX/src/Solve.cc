@@ -11,16 +11,19 @@
 #include <cctk_Arguments.h>
 #include <cctk_Parameters.h>
 // #include <loopcontrol.h>
+/* Before TP_utilities.h, whose macros have short names (Pi, TINY, SWAP,
+   norm1 and others) that the headers of AMReX must not meet */
+#include "Solution.hh"
 #include "TP_utilities.h"
 #include "TwoPunctures.h"
-#include "Solution.hh"
 #include <optional>
 #include <utility>
 
 namespace TwoPuncturesX {
 
 /* The solution of this process. There is one from the first call of
-   TwoPuncturesX_Solve to the end of the run, and none before. */
+   TwoPuncturesX_Solve to TwoPuncturesX_Release at terminate, and none before
+   or after. */
 static std::optional<Solution> the_solution;
 
 const Solution &solution() {
@@ -359,7 +362,10 @@ void TwoPuncturesX_Solve(CCTK_ARGUMENTS) {
        par_S_minus[2] + par_S_plus[2];
 
   Solution s;
-  s.coeffs.assign(cf_v.d0, cf_v.d0 + ntotal);
+  /* The one write of the coefficients: a copy from the host to the device */
+  s.coeffs.resize(ntotal);
+  amrex::Gpu::copy(amrex::Gpu::hostToDevice, cf_v.d0, cf_v.d0 + ntotal,
+                   s.coeffs.begin());
   s.n1 = n1;
   s.n2 = n2;
   s.n3 = n3;
@@ -379,6 +385,18 @@ void TwoPuncturesX_Solve(CCTK_ARGUMENTS) {
   free_derivs(&cf_v, ntotal);
 
   the_solution.emplace(std::move(s));
+}
+
+/* -------------------------------------------------------------------*/
+/* On a GPU build the coefficients are freed into AMReX's arena, which the
+   driver destroys at shutdown, so the solution is released at terminate. In
+   a recovered run there is none to release. */
+extern "C"
+void TwoPuncturesX_Release(CCTK_ARGUMENTS);
+void TwoPuncturesX_Release(CCTK_ARGUMENTS) {
+  DECLARE_CCTK_ARGUMENTS_TwoPuncturesX_Release;
+
+  the_solution.reset();
 }
 
 }

@@ -58,4 +58,12 @@ if (CCTK_Equals(initial_data, "twopunctures"))
     LANG: C
     OPTIONS: global
   } "Output TwoPuncturesX metadata"
+
+  # On a GPU build the coefficients of the solution are memory of AMReX's
+  # arena, which the driver destroys at shutdown
+  SCHEDULE TwoPuncturesX_Release AT terminate BEFORE driver_terminate
+  {
+    LANG: C
+    OPTIONS: global
+  } "Release the solution of the puncture equation"
 }

@@ -5,7 +5,7 @@
 
 #include <cctk.h>
 
-#include <vector>
+#include <AMReX_GpuContainers.H>
 
 namespace TwoPuncturesX {
 
@@ -14,8 +14,11 @@ namespace TwoPuncturesX {
 struct Solution {
   /* The spectral coefficients of the solution as SpecCoef stores them,
      cf[i + n1 * (j + n2 * k)]: the order in A runs fastest, then the order
-     in B, then the Fourier slot in phi. */
-  std::vector<CCTK_REAL> coeffs;
+     in B, then the Fourier slot in phi. On a GPU build they are memory of
+     AMReX's arena, which is device memory where the arena is not managed, so
+     no host code reads through them: the solve writes them with one
+     amrex::Gpu::copy and the kernel of the fill reads them. */
+  amrex::Gpu::DeviceVector<CCTK_REAL> coeffs;
   int n1, n2, n3;
   CCTK_REAL mp, mm, mp_adm, mm_adm, E, J1, J2, J3;
 };

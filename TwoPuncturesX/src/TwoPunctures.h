@@ -48,12 +48,6 @@ CCTK_REAL PunctIntPolAtArbitPosition(int ivar, int nvar, int n1, int n2, int n3,
                                      derivs v, CCTK_REAL x, CCTK_REAL y,
                                      CCTK_REAL z);
 void SpecCoef(int n1, int n2, int n3, int ivar, CCTK_REAL *v, CCTK_REAL *cf);
-CCTK_REAL PunctEvalAtArbitPositionFast(CCTK_REAL *v, int ivar, CCTK_REAL A,
-                                       CCTK_REAL B, CCTK_REAL phi, int nvar,
-                                       int n1, int n2, int n3);
-CCTK_REAL PunctIntPolAtArbitPositionFast(int ivar, int nvar, int n1, int n2,
-                                         int n3, derivs v, CCTK_REAL x,
-                                         CCTK_REAL y, CCTK_REAL z);
 
 /* Routines in  "CoordTransf.c"*/
 void AB_To_XR(int nvar, CCTK_REAL A, CCTK_REAL B, CCTK_REAL *X, CCTK_REAL *R,
@@ -65,7 +59,6 @@ void rx3_To_xyz(int nvar, CCTK_REAL x, CCTK_REAL r, CCTK_REAL phi, CCTK_REAL *y,
 
 /* Routines in  "Equations.c"*/
 CCTK_REAL BY_KKofxyz(CCTK_REAL x, CCTK_REAL y, CCTK_REAL z);
-void BY_Aijofxyz(CCTK_REAL x, CCTK_REAL y, CCTK_REAL z, CCTK_REAL Aij[3][3]);
 void NonLinEquations(CCTK_REAL rho_adm, CCTK_REAL A, CCTK_REAL B, CCTK_REAL X,
                      CCTK_REAL R, CCTK_REAL x, CCTK_REAL r, CCTK_REAL phi,
                      CCTK_REAL y, CCTK_REAL z, derivs U, CCTK_REAL *values);
