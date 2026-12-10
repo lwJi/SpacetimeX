@@ -1,9 +1,2 @@
 ABSTOL 1.e-9
 RELTOL 1.e-9
-
-TEST twopunctures_carpet
-{
-  NPROCS 2
-  RELTOL 2e-6
-}
-

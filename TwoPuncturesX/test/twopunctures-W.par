@@ -1,0 +1,83 @@
+# twopunctures.par with the W lapse and the punctures along the z direction
+# (swap_xz), moved along it (center_offset[2]): they are at
+# z = 0.25 +- par_b, beside the z line of the output.
+
+ActiveThorns = "
+  ADMBaseX
+  CarpetX
+  CoordinatesX
+  IOUtil
+  ODESolvers
+  TwoPuncturesX
+"
+
+# Driver
+Cactus::cctk_show_schedule       = yes
+Cactus::presync_mode             = "mixed-error"
+CarpetX::verbose                 = yes
+CarpetX::poison_undefined_values = yes
+
+# Run Termination
+Cactus::terminate   = "iteration"
+Cactus::cctk_itlast = 0
+
+# Grid setup
+CarpetX::xmin = -2.0
+CarpetX::ymin = -2.0
+CarpetX::zmin = -2.0
+
+CarpetX::xmax = +2.0
+CarpetX::ymax = +2.0
+CarpetX::zmax = +2.0
+
+CarpetX::ncells_x = 40
+CarpetX::ncells_y = 40
+CarpetX::ncells_z = 40
+
+CarpetX::ghost_size = 0
+
+# Initial data
+ADMBaseX::initial_data  = "TwoPunctures"
+ADMBaseX::initial_lapse = "W"
+
+TwoPuncturesX::verbose        = yes
+
+TwoPuncturesX::par_b          =  1.168642873
+TwoPuncturesX::par_m_plus     =  0.453
+TwoPuncturesX::par_m_minus    =  0.453
+TwoPuncturesX::par_P_plus [1] = +0.3331917498
+TwoPuncturesX::par_P_minus[1] = -0.3331917498
+
+TwoPuncturesX::swap_xz          = yes
+TwoPuncturesX::center_offset[2] = 0.25
+
+# The punctures are moved off the output lines, by a little and by unequal
+# amounts in the two directions across their axis. On the axis the angle
+# about it is the atan2 of two rounding errors of the coordinates, and the
+# data there depend on it through the truncation error of the solution.
+# The offset is in grid coordinates: with swap_xz the axis is z, and the
+# directions across it are x and y.
+TwoPuncturesX::center_offset[0] = 0.01
+TwoPuncturesX::center_offset[1] = 0.02
+
+# Low accuracy initial data for fast execution
+TwoPuncturesX::grid_setup_method         = "evaluation"
+TwoPuncturesX::npoints_A                 = 16
+TwoPuncturesX::npoints_B                 = 16
+TwoPuncturesX::npoints_phi               = 8
+
+# Checkpoint and recovery
+IO::out_dir       = $parfile
+IO::out_every     = 1
+IO::parfile_write = no
+
+# Output
+CarpetX::out_performance = no
+CarpetX::out_metadata    = no
+
+CarpetX::out_tsv_vars = "
+  ADMBaseX::metric
+  ADMBaseX::curv
+  ADMBaseX::lapse
+  TwoPuncturesX::puncture_u
+"

@@ -1,0 +1,95 @@
+# twopunctures.par with the psi^n lapse, spinning punctures and the
+# regularisation of the puncture radius (TP_epsilon, TP_Tiny).
+# The points of the x line nearest the punctures, x = -1.2 and 1.2, are 0.041
+# and 0.036 away from them, inside TP_Tiny; all others are outside it.
+
+ActiveThorns = "
+  ADMBaseX
+  CarpetX
+  CoordinatesX
+  IOUtil
+  ODESolvers
+  TwoPuncturesX
+"
+
+# Driver
+Cactus::cctk_show_schedule       = yes
+Cactus::presync_mode             = "mixed-error"
+CarpetX::verbose                 = yes
+CarpetX::poison_undefined_values = yes
+
+# Run Termination
+Cactus::terminate   = "iteration"
+Cactus::cctk_itlast = 0
+
+# Grid setup
+CarpetX::xmin = -2.0
+CarpetX::ymin = -2.0
+CarpetX::zmin = -2.0
+
+CarpetX::xmax = +2.0
+CarpetX::ymax = +2.0
+CarpetX::zmax = +2.0
+
+CarpetX::ncells_x = 40
+CarpetX::ncells_y = 40
+CarpetX::ncells_z = 40
+
+CarpetX::ghost_size = 0
+
+# Initial data
+ADMBaseX::initial_data  = "TwoPunctures"
+ADMBaseX::initial_lapse = "psi^n"
+
+TwoPuncturesX::verbose        = yes
+
+TwoPuncturesX::par_b          =  1.168642873
+TwoPuncturesX::par_m_plus     =  0.453
+TwoPuncturesX::par_m_minus    =  0.453
+TwoPuncturesX::par_P_plus [1] = +0.3331917498
+TwoPuncturesX::par_P_minus[1] = -0.3331917498
+
+# The punctures are moved off the output lines, by a little and by unequal
+# amounts in the two directions across their axis. On the axis the angle
+# about it is the atan2 of two rounding errors of the coordinates, and the
+# data there depend on it through the truncation error of the solution.
+# They are also moved a little along their axis. The y and z lines would
+# otherwise lie in the plane midway between them, where the asin of the
+# coordinate transformation (FuncAndJacobian.cc:861) is taken at 1 within
+# rounding and one unit in the last place moves the data by 1e-10.
+TwoPuncturesX::center_offset[0] = 0.003
+TwoPuncturesX::center_offset[1] = 0.02
+TwoPuncturesX::center_offset[2] = 0.01
+TwoPuncturesX::par_S_plus [0] = +0.04
+TwoPuncturesX::par_S_plus [1] = -0.03
+TwoPuncturesX::par_S_plus [2] = +0.10
+TwoPuncturesX::par_S_minus[0] = -0.02
+TwoPuncturesX::par_S_minus[1] = +0.05
+TwoPuncturesX::par_S_minus[2] = +0.08
+
+TwoPuncturesX::initial_lapse_psi_exponent = -4.0
+
+TwoPuncturesX::TP_epsilon = 1.0e-2
+TwoPuncturesX::TP_Tiny    = 5.0e-2
+
+# Low accuracy initial data for fast execution
+TwoPuncturesX::grid_setup_method         = "evaluation"
+TwoPuncturesX::npoints_A                 = 16
+TwoPuncturesX::npoints_B                 = 16
+TwoPuncturesX::npoints_phi               = 8
+
+# Checkpoint and recovery
+IO::out_dir       = $parfile
+IO::out_every     = 1
+IO::parfile_write = no
+
+# Output
+CarpetX::out_performance = no
+CarpetX::out_metadata    = no
+
+CarpetX::out_tsv_vars = "
+  ADMBaseX::metric
+  ADMBaseX::curv
+  ADMBaseX::lapse
+  TwoPuncturesX::puncture_u
+"
