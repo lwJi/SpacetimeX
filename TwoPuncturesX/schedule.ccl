@@ -2,7 +2,6 @@
 
 if (CCTK_Equals(initial_data, "twopunctures"))
 {
-  STORAGE: energy, angular_momentum, puncture_adm_mass, bare_mass
   STORAGE: puncture_u
 
   SCHEDULE TwoPuncturesX_ParamCheck AT paramcheck
@@ -15,22 +14,48 @@ if (CCTK_Equals(initial_data, "twopunctures"))
   {
   } "TwoPuncturesX initial data group"
 
-  SCHEDULE TwoPuncturesX_TwoPunctures IN TwoPuncturesX_Group
-  {
-    LANG: C
-    # TODO: these WRITES are conditional on parameters
-    READS: CoordinatesX::vertex_coords(everywhere)
-    WRITES: ADMBaseX::metric(everywhere)
-    WRITES: ADMBaseX::curv(everywhere)
-    WRITES: ADMBaseX::lapse(everywhere)
-    WRITES: puncture_u(everywhere)
-    WRITES: mp, mm, mp_adm, mm_adm, E, J1, J2, J3
-  } "Create puncture black hole initial data"
-
-  SCHEDULE TwoPuncturesX_Metadata IN TwoPuncturesX_Group AFTER TwoPuncturesX
+  # The driver calls this once for each pass of the initial data; it solves
+  # in the first call of a process and returns at once in the later ones
+  SCHEDULE TwoPuncturesX_Solve IN TwoPuncturesX_Group
   {
     LANG: C
     OPTIONS: global
-    READS: mp, mm, mp_adm, mm_adm, E, J1, J2, J3
+  } "Solve the puncture equation on the spectral grid"
+
+  # The fill writes the lapse for the five values of initial_lapse that this
+  # thorn adds, and for no other. It is one routine in two blocks, and the
+  # lapse is declared as written in the first alone.
+  if (CCTK_Equals(initial_lapse, "twopunctures-antisymmetric") ||
+      CCTK_Equals(initial_lapse, "twopunctures-averaged") ||
+      CCTK_Equals(initial_lapse, "psi^n") ||
+      CCTK_Equals(initial_lapse, "W") ||
+      CCTK_Equals(initial_lapse, "brownsville"))
+  {
+    SCHEDULE TwoPuncturesX_Fill IN TwoPuncturesX_Group AFTER TwoPuncturesX_Solve
+    {
+      LANG: C
+      READS: CoordinatesX::vertex_coords(everywhere)
+      WRITES: ADMBaseX::metric(everywhere)
+      WRITES: ADMBaseX::curv(everywhere)
+      WRITES: ADMBaseX::lapse(everywhere)
+      WRITES: puncture_u(everywhere)
+    } "Fill the grid with puncture black hole initial data"
+  }
+  else
+  {
+    SCHEDULE TwoPuncturesX_Fill IN TwoPuncturesX_Group AFTER TwoPuncturesX_Solve
+    {
+      LANG: C
+      READS: CoordinatesX::vertex_coords(everywhere)
+      WRITES: ADMBaseX::metric(everywhere)
+      WRITES: ADMBaseX::curv(everywhere)
+      WRITES: puncture_u(everywhere)
+    } "Fill the grid with puncture black hole initial data"
+  }
+
+  SCHEDULE TwoPuncturesX_Metadata IN TwoPuncturesX_Group AFTER TwoPuncturesX_Fill
+  {
+    LANG: C
+    OPTIONS: global
   } "Output TwoPuncturesX metadata"
 }

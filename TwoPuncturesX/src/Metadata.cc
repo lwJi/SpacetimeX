@@ -6,6 +6,8 @@
 #include <cctk_Arguments.h>
 #include <cctk_Parameters.h>
 
+#include "Solution.hh"
+
 using namespace std;
 
 extern "C"
@@ -13,6 +15,8 @@ void TwoPuncturesX_Metadata (CCTK_ARGUMENTS)
 {
   DECLARE_CCTK_ARGUMENTS_TwoPuncturesX_Metadata;
   DECLARE_CCTK_PARAMETERS;
+
+  const TwoPuncturesX::Solution &s = TwoPuncturesX::solution();
 
   if (CCTK_MyProc(cctkGH) == 0)
   {
@@ -32,10 +36,10 @@ void TwoPuncturesX_Metadata (CCTK_ARGUMENTS)
 " << "\n";
 
     o << "[metadata]" << "\n";
-    o << "initial-ADM-energy            = " << *E << "\n";
-    o << "initial-ADM-angular-momentumx = " << *J1 << "\n";
-    o << "initial-ADM-angular-momentumy = " << *J2 << "\n";
-    o << "initial-ADM-angular-momentumz = " << *J3 << "\n";
+    o << "initial-ADM-energy            = " << s.E << "\n";
+    o << "initial-ADM-angular-momentumx = " << s.J1 << "\n";
+    o << "initial-ADM-angular-momentumy = " << s.J2 << "\n";
+    o << "initial-ADM-angular-momentumz = " << s.J3 << "\n";
     o << "initial-separation            = " << par_b * 2 << "\n";
     o << "initial-data-type             = Bowen-York" << "\n";
     o << "initial-data-bibtex-keys      = Bowen:1980yu Brandt:1997tf Ansorg:2004ds" << "\n";
@@ -57,9 +61,9 @@ void TwoPuncturesX_Metadata (CCTK_ARGUMENTS)
     o << "initial-bh-spin2x             = " << par_S_minus[0] << "\n";
     o << "initial-bh-spin2y             = " << par_S_minus[1] << "\n";
     o << "initial-bh-spin2z             = " << par_S_minus[2] << "\n";
-    o << "initial-bh-puncture-adm-mass1 = " << *mp_adm << "\n";
-    o << "initial-bh-puncture-adm-mass2 = " << *mm_adm << "\n";
-    o << "initial-bh-puncture-bare-mass1 = " << *mp << "\n";
-    o << "initial-bh-puncture-bare-mass2 = " << *mm << "\n";
+    o << "initial-bh-puncture-adm-mass1 = " << s.mp_adm << "\n";
+    o << "initial-bh-puncture-adm-mass2 = " << s.mm_adm << "\n";
+    o << "initial-bh-puncture-bare-mass1 = " << s.mp << "\n";
+    o << "initial-bh-puncture-bare-mass2 = " << s.mm << "\n";
   }
 }
