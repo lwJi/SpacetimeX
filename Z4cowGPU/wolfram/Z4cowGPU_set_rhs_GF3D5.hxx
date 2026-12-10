@@ -1850,8 +1850,7 @@ dtexAt33[ijk]
     16*cpi*gam33*invgam13*Ss13*alpha*Power(W,2) +
     8*cpi*gam33*invgam22*Ss22*alpha*Power(W,2) +
     16*cpi*gam33*invgam23*Ss23*alpha*Power(W,2) -
-    24*cpi*Ss33*alpha*Power(W,2) + 8*cpi*gam33*invgam33*Ss33*alpha*Power(W,2)\
-)
+    24*cpi*Ss33*alpha*Power(W,2) + 8*cpi*gam33*invgam33*Ss33*alpha*Power(W,2))
 ;
 
 const auto trGt1 = p_trGt1[ijk];
