@@ -8,6 +8,7 @@ if (CCTK_Equals(initial_data, "twopunctures"))
   SCHEDULE TwoPuncturesX_ParamCheck AT paramcheck
   {
     LANG: C
+    OPTIONS: global
   } "Check parameters and thorn needs"
 
   SCHEDULE GROUP TwoPuncturesX_Group IN ADMBaseX_InitialData

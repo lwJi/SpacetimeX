@@ -44,12 +44,6 @@ void SetMatrix_JFD(int nvar, int n1, int n2, int n3, derivs u, int *ncols,
 CCTK_REAL PunctEvalAtArbitPosition(CCTK_REAL *v, int ivar, CCTK_REAL A,
                                    CCTK_REAL B, CCTK_REAL phi, int nvar, int n1,
                                    int n2, int n3);
-void calculate_derivs(int i, int j, int k, int ivar, int nvar, int n1, int n2,
-                      int n3, derivs v, derivs vv);
-CCTK_REAL interpol(CCTK_REAL a, CCTK_REAL b, CCTK_REAL c, derivs v);
-CCTK_REAL PunctTaylorExpandAtArbitPosition(int ivar, int nvar, int n1, int n2,
-                                           int n3, derivs v, CCTK_REAL x,
-                                           CCTK_REAL y, CCTK_REAL z);
 CCTK_REAL PunctIntPolAtArbitPosition(int ivar, int nvar, int n1, int n2, int n3,
                                      derivs v, CCTK_REAL x, CCTK_REAL y,
                                      CCTK_REAL z);

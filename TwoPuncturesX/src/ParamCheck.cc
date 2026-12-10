@@ -18,6 +18,11 @@ void TwoPuncturesX_ParamCheck(CCTK_ARGUMENTS) {
   DECLARE_CCTK_ARGUMENTS;
   DECLARE_CCTK_PARAMETERS;
 
+  if (use_sources && rescale_sources)
+    CCTK_ERROR("Matter sources have been enabled with rescale_sources = yes, "
+               "but rescaling is not supported. "
+               "Set TwoPuncturesX::rescale_sources = no.");
+
   if (use_sources) {
     if (!CCTK_IsFunctionAliased("Set_Rho_ADM"))
       CCTK_WARN(0, "Matter sources have been enabled, "

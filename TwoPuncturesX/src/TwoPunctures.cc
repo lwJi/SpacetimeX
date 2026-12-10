@@ -178,9 +178,6 @@ void TwoPuncturesX_TwoPunctures(CCTK_ARGUMENTS) {
   *mp = par_m_plus;
   *mm = par_m_minus;
 
-  enum GRID_SETUP_METHOD { GSM_Taylor_expansion, GSM_evaluation };
-  enum GRID_SETUP_METHOD gsm;
-
   int antisymmetric_lapse, averaged_lapse, pmn_lapse, W_lapse, brownsville_lapse;
 
   int const nvar = 1, n1 = npoints_A, n2 = npoints_B, n3 = npoints_phi;
@@ -386,14 +383,6 @@ void TwoPuncturesX_TwoPunctures(CCTK_ARGUMENTS) {
   *J2 = J2_saved;
   *J3 = J3_saved;
 
-  if (CCTK_EQUALS(grid_setup_method, "Taylor expansion")) {
-    gsm = GSM_Taylor_expansion;
-  } else if (CCTK_EQUALS(grid_setup_method, "evaluation")) {
-    gsm = GSM_evaluation;
-  } else {
-    CCTK_ERROR("internal error");
-  }
-
   antisymmetric_lapse =
       CCTK_EQUALS(initial_lapse, "twopunctures-antisymmetric");
   averaged_lapse = CCTK_EQUALS(initial_lapse, "twopunctures-averaged");
@@ -414,21 +403,6 @@ void TwoPuncturesX_TwoPunctures(CCTK_ARGUMENTS) {
                "with exp %f.",
                (double)initial_lapse_psi_exponent);
 
-  static bool did_print = false;
-  bool dp;
-#pragma omp atomic capture
-  {
-    dp = did_print;
-    did_print = true;
-  }
-  if (!dp) {
-    CCTK_INFO("Interpolating result");
-  }
-
-  const int di = 1;
-  const int dj = di * cctk_ash[0];
-  const int dk = dj * cctk_ash[1];
-  const int np = dk * cctk_ash[2];
   for (int k=cctk_tile_min[2]; k<cctk_tile_max[2]; ++k)
   for (int j=cctk_tile_min[1]; j<cctk_tile_max[1]; ++j)
   for (int i=cctk_tile_min[0]; i<cctk_tile_max[0]; ++i)
@@ -456,16 +430,7 @@ void TwoPuncturesX_TwoPunctures(CCTK_ARGUMENTS) {
     CCTK_REAL r_minus = sqrt(pow(xx + par_b, 2) + pow(yy, 2) + pow(zz, 2));
 
     CCTK_REAL U;
-    switch (gsm) {
-    case GSM_Taylor_expansion:
-      U = PunctTaylorExpandAtArbitPosition(0, nvar, n1, n2, n3, v, xx, yy, zz);
-      break;
-    case GSM_evaluation:
-      U = PunctIntPolAtArbitPositionFast(0, nvar, n1, n2, n3, cf_v, xx, yy, zz);
-      break;
-    default:
-      assert(0);
-    }
+    U = PunctIntPolAtArbitPositionFast(0, nvar, n1, n2, n3, cf_v, xx, yy, zz);
     r_plus = pow(pow(r_plus, 4) + pow(TP_epsilon, 4), 0.25);
     r_minus = pow(pow(r_minus, 4) + pow(TP_epsilon, 4), 0.25);
     if (r_plus < TP_Tiny)
@@ -488,19 +453,12 @@ void TwoPuncturesX_TwoPunctures(CCTK_ARGUMENTS) {
     CCTK_REAL Aij[3][3];
     BY_Aijofxyz(xx, yy, zz, Aij);
 
-    CCTK_REAL old_alp = 1.0;
-    if (multiply_old_lapse)
-      old_alp = alp[ind];
-
     if ((pmn_lapse) || (brownsville_lapse)) {
 
       CCTK_REAL xp, yp, zp, rp, ir;
-      CCTK_REAL s1, s3, s5;
-      CCTK_REAL p, px, py, pz, pxx, pxy, pxz, pyy, pyz, pzz;
+      CCTK_REAL s1;
+      CCTK_REAL p;
       p = 1.0;
-      px = py = pz = 0.0;
-      pxx = pxy = pxz = 0.0;
-      pyy = pyz = pzz = 0.0;
 
       /* first puncture */
       xp = xx - par_b;
@@ -517,21 +475,8 @@ void TwoPuncturesX_TwoPunctures(CCTK_ARGUMENTS) {
       }
 
       s1 = 0.5 * *mp * ir;
-      s3 = -s1 * ir * ir;
-      s5 = -3.0 * s3 * ir * ir;
 
       p += s1;
-
-      px += xp * s3;
-      py += yp * s3;
-      pz += zp * s3;
-
-      pxx += xp * xp * s5 + s3;
-      pxy += xp * yp * s5;
-      pxz += xp * zp * s5;
-      pyy += yp * yp * s5 + s3;
-      pyz += yp * zp * s5;
-      pzz += zp * zp * s5 + s3;
 
       /* second puncture */
       xp = xx + par_b;
@@ -548,21 +493,8 @@ void TwoPuncturesX_TwoPunctures(CCTK_ARGUMENTS) {
       }
 
       s1 = 0.5 * *mm * ir;
-      s3 = -s1 * ir * ir;
-      s5 = -3.0 * s3 * ir * ir;
 
       p += s1;
-
-      px += xp * s3;
-      py += yp * s3;
-      pz += zp * s3;
-
-      pxx += xp * xp * s5 + s3;
-      pxy += xp * yp * s5;
-      pxz += xp * zp * s5;
-      pyy += yp * yp * s5 + s3;
-      pyz += yp * zp * s5;
-      pzz += zp * zp * s5 + s3;
 
       if (pmn_lapse)
         alp[ind] = pow(p, initial_lapse_psi_exponent);
@@ -611,8 +543,6 @@ void TwoPuncturesX_TwoPunctures(CCTK_ARGUMENTS) {
         alp[ind] = 0.5 * (1.0 + alp[ind]);
       }
     }
-    if (multiply_old_lapse)
-      alp[ind] *= old_alp;
 
     if (swap_xz) {
       /* Swap the x and z components of all tensors */
@@ -621,13 +551,6 @@ void TwoPuncturesX_TwoPunctures(CCTK_ARGUMENTS) {
       SWAP(kxx[ind], kzz[ind]);
       SWAP(kxy[ind], kyz[ind]);
     } /* if swap_xz */
-  }
-
-  if (use_sources && rescale_sources) {
-    assert(0); // TODO: Implement via critical region
-#pragma omp single
-    Rescale_Sources(cctkGH, np, vcoordx, vcoordy, vcoordz, NULL, gxx, gyy, gzz,
-                    gxy, gxz, gyz);
   }
 }
 
