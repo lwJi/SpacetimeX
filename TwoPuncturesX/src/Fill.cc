@@ -414,7 +414,7 @@ void TwoPuncturesX_Fill(CCTK_ARGUMENTS) {
           if (r_minus < q.TP_Extend_Radius) {
             alp(p.I) =
                 ((1.0 - 0.5 * extend(q, q.mm, r_minus) - 0.5 * q.mp / r_plus) /
-                 (1.0 + 0.5 * extend(q, q.mp, r_minus) + 0.5 * q.mp / r_plus));
+                 (1.0 + 0.5 * extend(q, q.mm, r_minus) + 0.5 * q.mp / r_plus));
           }
 
           if (q.averaged_lapse) {
