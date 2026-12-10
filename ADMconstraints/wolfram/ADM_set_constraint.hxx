@@ -830,8 +830,7 @@ vreal tr2dGam11
     4*dgam113*dgam123*invgam12*invgam33 -
     4*dgam113*dgam133*invgam13*invgam33 -
     2*Power(dgam123,2)*invgam22*invgam33 -
-    4*dgam123*dgam133*invgam23*invgam33 - Power(dgam133,2)*Power(invgam33,2)\
-)/2.
+    4*dgam123*dgam133*invgam23*invgam33 - Power(dgam133,2)*Power(invgam33,2))/2.
 ;
 
 vreal tr2dGam12
@@ -953,8 +952,7 @@ vreal tr2dGam22
     4*dgam213*dgam223*invgam12*invgam33 -
     4*dgam213*dgam233*invgam13*invgam33 -
     2*Power(dgam223,2)*invgam22*invgam33 -
-    4*dgam223*dgam233*invgam23*invgam33 - Power(dgam233,2)*Power(invgam33,2)\
-)/2.
+    4*dgam223*dgam233*invgam23*invgam33 - Power(dgam233,2)*Power(invgam33,2))/2.
 ;
 
 vreal tr2dGam23
@@ -1029,8 +1027,7 @@ vreal tr2dGam33
     4*dgam313*dgam323*invgam12*invgam33 -
     4*dgam313*dgam333*invgam13*invgam33 -
     2*Power(dgam323,2)*invgam22*invgam33 -
-    4*dgam323*dgam333*invgam23*invgam33 - Power(dgam333,2)*Power(invgam33,2)\
-)/2.
+    4*dgam323*dgam333*invgam23*invgam33 - Power(dgam333,2)*Power(invgam33,2))/2.
 ;
 
 vreal R11
