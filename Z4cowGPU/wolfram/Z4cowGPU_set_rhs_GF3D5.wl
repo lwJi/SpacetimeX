@@ -22,6 +22,9 @@ SetTilePointIndex["[[ijk5]]"];
 
 SetTempVariableType["auto"];
 
+(* a rational coefficient is a factor, 0.3333333333333333*x for x/3: the two RHS scripts and the constraint script set it alike *)
+SetRealCoefficients[True];
+
 DefManifold[M3, 3, IndexRange[a, z]];
 
 DefChart[cart, M3, {1, 2, 3}, {X[], Y[], Z[]}, ChartColor -> Blue];
@@ -43,6 +46,8 @@ TmunuVarlist = GridValues[TmunuVars];
 dEvolVarlist = TileValues[dEvolVars];
 
 ddEvolVarlist = TileValues[ddEvolVars];
+
+ReciprocalVarlist = TempTensors[ReciprocalVars];
 
 IntermediateVarlist = TempTensors[IntermediateVars];
 
@@ -88,6 +93,7 @@ Generate["CarpetXGPU", "Z4cowGPU_set_rhs_GF3D5.hxx", {
   "const CCTK_REAL ceta = calceta(p.x, p.y, p.z);",
   "",
 
+  Store[ReciprocalVarlist, "Temp"],
   Store[IntermediateVarlist, "Temp"],
   Store[DDVarlist, "Temp"],
   Store[RVarlist, "Temp"],
