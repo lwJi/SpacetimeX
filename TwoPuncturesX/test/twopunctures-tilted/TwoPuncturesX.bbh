@@ -1,0 +1,38 @@
+# ==================================
+# Numerical Relativity Metadata file
+# ==================================
+#
+# This file contains information about the simulation provided by the
+# TwoPuncturesX thorn.  The format is described in the NR Data Format Document
+# http://arxiv.org/abs/0709.0093 [draft SVN r707].
+
+[metadata]
+initial-ADM-energy            = 1.0599040383833396
+initial-ADM-angular-momentumx = -0.43375614035385923
+initial-ADM-angular-momentumy = -0.80751228070771852
+initial-ADM-angular-momentumz = -0.28250409356923945
+initial-separation            = 2.3372857459999996
+initial-data-type             = Bowen-York
+initial-data-bibtex-keys      = Bowen:1980yu Brandt:1997tf Ansorg:2004ds
+initial-bh-position1x         = -0.998693891142857
+initial-bh-position1y         = 0.35389796371428572
+initial-bh-position1z         = 0.51084694557142851
+initial-bh-position2x         = 1.0046938911428569
+initial-bh-position2y         = -0.31389796371428569
+initial-bh-position2z         = -0.49084694557142849
+initial-bh-momentum1x         = -0.095197642799999996
+initial-bh-momentum1y         = 0.14279646419999997
+initial-bh-momentum1z         = -0.2855929284
+initial-bh-momentum2x         = 0.095197642799999996
+initial-bh-momentum2y         = -0.14279646419999997
+initial-bh-momentum2z         = 0.2855929284
+initial-bh-spin1x             = -0.068571428571428575
+initial-bh-spin1y             = -0.087142857142857133
+initial-bh-spin1z             = 0.014285714285714273
+initial-bh-spin2x             = -0.031428571428571431
+initial-bh-spin2y             = -0.052857142857142866
+initial-bh-spin2z             = -0.074285714285714288
+initial-bh-puncture-adm-mass1 = 0.54963552768473267
+initial-bh-puncture-adm-mass2 = 0.54281515762804533
+initial-bh-puncture-bare-mass1 = 0.45300000000000001
+initial-bh-puncture-bare-mass2 = 0.45300000000000001

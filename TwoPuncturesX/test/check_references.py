@@ -2,7 +2,11 @@
 than a run. The testsuite holds the code to the reference data; these hold
 the reference data to what the answer must be.
 
-  relabel_y.py    twopunctures-y/ is twopunctures-psin/, relabelled
+  relabel_y.py      twopunctures-y/ is twopunctures-psin/, relabelled
+  check_formula.py  twopunctures-tilted/ has the curvature of the Bowen-York
+                    formula in grid coordinates, the angular momentum of its
+                    parameter file, and the energy and ADM masses of
+                    twopunctures-psin/
 
 Run with `python3 -I check_references.py`, from any directory. The checks
 read checked-in files only and need no build. Each is a script of this
@@ -23,6 +27,7 @@ HERE = Path(__file__).resolve().parent
 # Each check: a script of this directory and its arguments
 CHECKS = [
     ["relabel_y.py"],
+    ["check_formula.py"],
 ]
 
 

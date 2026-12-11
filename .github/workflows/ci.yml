@@ -137,7 +137,9 @@ jobs:
 
   # The testsuite above holds the code to the reference data. This job holds
   # reference data of TwoPuncturesX to something other than a run: the
-  # reference of the binary along y is that of the binary along x, relabelled.
+  # reference of the binary along y is that of the binary along x, relabelled,
+  # and the reference of the binary along no axis has the curvature of the
+  # Bowen-York formula in grid coordinates.
   # The checks read checked-in files and use the Python standard library alone,
   # so the job has no container, no Cactus and no build. It is a job of its own
   # and not a step of the one above, which tests on one row of its matrix only,

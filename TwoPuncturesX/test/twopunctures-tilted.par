@@ -1,0 +1,118 @@
+# twopunctures-psin.par with the binary turned onto a direction that is no
+# axis, and without the regularisation of the puncture radius. The direction
+# from the minus puncture to the plus puncture is d = (-6, 2, 3) / 7: the
+# binary lies mostly along x, with the plus puncture at negative x, and is
+# tilted toward +y and +z.
+# The reference data are the output of a run, and check_formula.py holds them
+# to what they must be: the curvature to the Bowen-York formula in grid
+# coordinates, written from the positions, momenta and spins below, the
+# angular momentum to position cross momentum, plus spin, and the energy and
+# the ADM masses to those of twopunctures-psin, whose binary this is.
+
+ActiveThorns = "
+  ADMBaseX
+  CarpetX
+  CoordinatesX
+  IOUtil
+  ODESolvers
+  TwoPuncturesX
+"
+
+# Driver
+Cactus::cctk_show_schedule       = yes
+Cactus::presync_mode             = "mixed-error"
+CarpetX::verbose                 = yes
+CarpetX::poison_undefined_values = yes
+
+# Run Termination
+Cactus::terminate   = "iteration"
+Cactus::cctk_itlast = 0
+
+# Grid setup
+CarpetX::xmin = -2.0
+CarpetX::ymin = -2.0
+CarpetX::zmin = -2.0
+
+CarpetX::xmax = +2.0
+CarpetX::ymax = +2.0
+CarpetX::zmax = +2.0
+
+CarpetX::ncells_x = 40
+CarpetX::ncells_y = 40
+CarpetX::ncells_z = 40
+
+CarpetX::ghost_size = 0
+
+# Initial data
+ADMBaseX::initial_data  = "TwoPunctures"
+ADMBaseX::initial_lapse = "psi^n"
+
+TwoPuncturesX::verbose        = yes
+
+TwoPuncturesX::par_m_plus     =  0.453
+TwoPuncturesX::par_m_minus    =  0.453
+
+# The binary is that of twopunctures-psin.par, turned about its centre
+# (0.003, 0.02, 0.01) by the shortest turn that takes the x direction to d.
+# The positions about the centre, the momenta and the spins are those of
+# twopunctures-psin.par through that turn, each written with the digits that
+# give the number back. The thorn solves the binary in a frame of its own that
+# it reaches by the same turn (shortest_turn in Placement.cc), so the solve
+# is given the half-distance, momenta and spins of twopunctures-psin to
+# rounding. check_formula.py checks that these lines are that binary, turned.
+# The centre keeps the punctures and their midplane off the output lines,
+# which meet at the origin. On the line through the punctures the angle about
+# it is the atan2 of two rounding errors of the coordinates, and in the plane
+# midway between them the asin of the coordinate transformation (Fill.cc:130)
+# is taken at 1 within rounding; the data depend on both through the
+# truncation error of the solution. The output point nearest to either is the
+# one at the origin, 0.021 from the line and 0.0074 from the plane. The
+# punctures are 0.58 or more from every output point; the nearest are the
+# points x = 1.0 and x = -1.0 of the x line.
+TwoPuncturesX::par_X_plus [0] = -0.998693891142857
+TwoPuncturesX::par_X_plus [1] = +0.3538979637142857
+TwoPuncturesX::par_X_plus [2] = +0.5108469455714285
+TwoPuncturesX::par_X_minus[0] = +1.004693891142857
+TwoPuncturesX::par_X_minus[1] = -0.3138979637142857
+TwoPuncturesX::par_X_minus[2] = -0.4908469455714285
+TwoPuncturesX::par_P_plus [0] = -0.0951976428
+TwoPuncturesX::par_P_plus [1] = +0.14279646419999997
+TwoPuncturesX::par_P_plus [2] = -0.2855929284
+TwoPuncturesX::par_P_minus[0] = +0.0951976428
+TwoPuncturesX::par_P_minus[1] = -0.14279646419999997
+TwoPuncturesX::par_P_minus[2] = +0.2855929284
+TwoPuncturesX::par_S_plus [0] = -0.06857142857142857
+TwoPuncturesX::par_S_plus [1] = -0.08714285714285713
+TwoPuncturesX::par_S_plus [2] = +0.014285714285714273
+TwoPuncturesX::par_S_minus[0] = -0.03142857142857143
+TwoPuncturesX::par_S_minus[1] = -0.052857142857142866
+TwoPuncturesX::par_S_minus[2] = -0.07428571428571429
+
+TwoPuncturesX::initial_lapse_psi_exponent = -4.0
+
+# TP_epsilon and TP_Tiny stay at their default of 0, where
+# twopunctures-psin.par sets them: the formula that check_formula.py holds the
+# curvature to has no regularisation. They enter the fill alone, so the
+# energy and the ADM masses are those of twopunctures-psin all the same.
+
+# Low accuracy initial data for fast execution
+TwoPuncturesX::grid_setup_method         = "evaluation"
+TwoPuncturesX::npoints_A                 = 16
+TwoPuncturesX::npoints_B                 = 16
+TwoPuncturesX::npoints_phi               = 8
+
+# Checkpoint and recovery
+IO::out_dir       = $parfile
+IO::out_every     = 1
+IO::parfile_write = no
+
+# Output
+CarpetX::out_performance = no
+CarpetX::out_metadata    = no
+
+CarpetX::out_tsv_vars = "
+  ADMBaseX::metric
+  ADMBaseX::curv
+  ADMBaseX::lapse
+  TwoPuncturesX::puncture_u
+"
