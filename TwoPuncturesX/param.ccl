@@ -45,9 +45,8 @@ CCTK_REAL adm_tol "Tolerance of ADM masses when give_bare_mass=no"
 
 KEYWORD grid_setup_method "How to fill the 3D grid from the spectral grid"
 {
-  "Taylor expansion" :: "use a Taylor expansion about the nearest collocation point (fast, but might be inaccurate)"
   "evaluation"       :: "evaluate using all spectral coefficients (slow)"
-} "Taylor expansion"
+} "evaluation"
 
 
 
@@ -172,10 +171,6 @@ BOOLEAN do_residuum_debug_output "Output debug information about the residuum"
 } "no"
 
 BOOLEAN do_initial_debug_output "Output debug information about initial guess"
-{
-} "no"
-
-BOOLEAN multiply_old_lapse "Multiply the old lapse with the new one"
 {
 } "no"
 

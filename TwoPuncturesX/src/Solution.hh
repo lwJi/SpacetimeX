@@ -1,0 +1,32 @@
+/* TwoPuncturesX:  File  "Solution.hh"*/
+
+#ifndef TWOPUNCTURESX_SOLUTION_HH
+#define TWOPUNCTURESX_SOLUTION_HH
+
+#include <cctk.h>
+
+#include <AMReX_GpuContainers.H>
+
+namespace TwoPuncturesX {
+
+/* What the solve leaves behind: the fill reads the coefficients and the two
+   bare masses, and the metadata step the eight numbers. */
+struct Solution {
+  /* The spectral coefficients of the solution as SpecCoef stores them,
+     cf[i + n1 * (j + n2 * k)]: the order in A runs fastest, then the order
+     in B, then the Fourier slot in phi. On a GPU build they are memory of
+     AMReX's arena, which is device memory where the arena is not managed, so
+     no host code reads through them: the solve writes them with one
+     amrex::Gpu::copy and the kernel of the fill reads them. */
+  amrex::Gpu::DeviceVector<CCTK_REAL> coeffs;
+  int n1, n2, n3;
+  CCTK_REAL mp, mm, mp_adm, mm_adm, E, J1, J2, J3;
+};
+
+/* The solution of this process. It is an error to ask for it before
+   TwoPuncturesX_Solve has run. */
+const Solution &solution();
+
+} // namespace TwoPuncturesX
+
+#endif
