@@ -11,9 +11,10 @@
 
 namespace TwoPuncturesX {
 
-/* What the solve leaves behind: the fill reads the placement, the
-   coefficients and the two bare masses, and the metadata step the eight
-   numbers. */
+/* What the solve leaves behind. The fill reads the frame and the solver's
+   binary of the placement, the coefficients and the two bare masses. The
+   metadata step reads the binary as it was written, the four masses and the
+   energy. */
 struct Solution {
   /* The placement the coefficients were solved in: they mean something in
      its frame alone */
@@ -26,7 +27,7 @@ struct Solution {
      amrex::Gpu::copy and the kernel of the fill reads them. */
   amrex::Gpu::DeviceVector<CCTK_REAL> coeffs;
   int n1, n2, n3;
-  CCTK_REAL mp, mm, mp_adm, mm_adm, E, J1, J2, J3;
+  CCTK_REAL mp, mm, mp_adm, mm_adm, E;
 };
 
 /* The solution of this process. It is an error to ask for it before

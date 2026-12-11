@@ -43,7 +43,6 @@ ADMBaseX::initial_lapse = "psi^n"
 
 TwoPuncturesX::verbose        = yes
 
-TwoPuncturesX::par_b          =  1.168642873
 TwoPuncturesX::par_m_plus     =  0.453
 TwoPuncturesX::par_m_minus    =  0.453
 TwoPuncturesX::par_P_plus [1] = +0.3331917498
@@ -57,9 +56,13 @@ TwoPuncturesX::par_P_minus[1] = -0.3331917498
 # otherwise lie in the plane midway between them, where the asin of the
 # coordinate transformation (FuncAndJacobian.cc:861) is taken at 1 within
 # rounding and one unit in the last place moves the data by 1e-10.
-TwoPuncturesX::center_offset[0] = 0.003
-TwoPuncturesX::center_offset[1] = 0.02
-TwoPuncturesX::center_offset[2] = 0.01
+# They are at x = 0.003 +- 1.168642873.
+TwoPuncturesX::par_X_plus [0] = +1.171642873
+TwoPuncturesX::par_X_plus [1] = +0.02
+TwoPuncturesX::par_X_plus [2] = +0.01
+TwoPuncturesX::par_X_minus[0] = -1.165642873
+TwoPuncturesX::par_X_minus[1] = +0.02
+TwoPuncturesX::par_X_minus[2] = +0.01
 TwoPuncturesX::par_S_plus [0] = +0.04
 TwoPuncturesX::par_S_plus [1] = -0.03
 TwoPuncturesX::par_S_plus [2] = +0.10

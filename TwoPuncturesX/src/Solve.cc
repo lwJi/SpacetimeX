@@ -71,6 +71,13 @@ static void set_initial_guess(const cGH *cctkGH, const Frame &frame,
           C_To_c(binary, nvar, X, R, &(s_x[i3D]), &r, U);
           /* Calculation of (y,z)*/
           rx3_To_xyz(nvar, s_x[i3D], r, phi, &(s_y[i3D]), &(s_z[i3D]), U);
+          /* The thorn that gives the guess is handed the point in grid
+             coordinates */
+          const Point<Grid> g =
+              to_grid(frame, Point<Solver>{{s_x[i3D], s_y[i3D], s_z[i3D]}});
+          s_x[i3D] = g.x[0];
+          s_y[i3D] = g.x[1];
+          s_z[i3D] = g.x[2];
         }
   Set_Initial_Guess_for_u(cctkGH, n1 * n2 * n3, v.d0, s_x, s_y, s_z);
   for (ivar = 0; ivar < nvar; ivar++)
@@ -195,7 +202,7 @@ void TwoPuncturesX_Solve(CCTK_ARGUMENTS) {
 #endif
   CCTK_REAL *F = NULL;
   derivs u, v, cf_v;
-  CCTK_REAL mp_adm, mm_adm, E, J1, J2, J3;
+  CCTK_REAL mp_adm, mm_adm, E;
   CCTK_REAL admMass;
 
   CCTK_REAL up, um;
@@ -205,7 +212,7 @@ void TwoPuncturesX_Solve(CCTK_ARGUMENTS) {
 
   /* Where the punctures are. The solve hands it down as an argument and
      keeps it in the solution, beside the coefficients it gives a meaning. */
-  const Placement pl = present_placement();
+  const Placement pl = place(read_binary());
 
   F = dvector(0, ntotal - 1);
   allocate_derivs(&u, ntotal);
@@ -333,41 +340,6 @@ void TwoPuncturesX_Solve(CCTK_ARGUMENTS) {
   CCTK_VINFO("The total ADM mass is %g", (double)admMass);
   E = admMass;
 
-  /*
-    Run this in Mathematica (version 8 or later) with
-      math -script <file>
-
-    Needs["SymbolicC`"];
-    co = Table["center_offset[" <> ToString[i] <> "]", {i, 0, 2}];
-    r1 = co + {"par_b", 0, 0};
-    r2 = co + {-"par_b", 0, 0};
-    {p1, p2} = Table["par_P_" <> bh <> "[" <> ToString[i] <> "]", {bh,
-    {"plus", "minus"}}, {i, 0, 2}]; {s1, s2} = Table["par_S_" <> bh <> "["
-    <> ToString[i] <> "]", {bh, {"plus", "minus"}}, {i, 0, 2}];
-
-    J = Cross[r1, p1] + Cross[r2, p2] + s1 + s2;
-
-    JVar = Table["*J" <> ToString[i], {i, 1, 3}];
-    Print[OutputForm@StringReplace[
-      ToCCodeString@MapThread[CAssign[#1, CExpression[#2]] &, {JVar, J}],
-      "\"" -> ""]];
-   */
-
-  J1 = -(center_offset[2] * par_P_minus[1]) +
-       center_offset[1] * par_P_minus[2] -
-       center_offset[2] * par_P_plus[1] +
-       center_offset[1] * par_P_plus[2] + par_S_minus[0] + par_S_plus[0];
-  J2 = center_offset[2] * par_P_minus[0] -
-       center_offset[0] * par_P_minus[2] + par_b * par_P_minus[2] +
-       center_offset[2] * par_P_plus[0] -
-       center_offset[0] * par_P_plus[2] - par_b * par_P_plus[2] +
-       par_S_minus[1] + par_S_plus[1];
-  J3 = -(center_offset[1] * par_P_minus[0]) +
-       center_offset[0] * par_P_minus[1] - par_b * par_P_minus[1] -
-       center_offset[1] * par_P_plus[0] +
-       center_offset[0] * par_P_plus[1] + par_b * par_P_plus[1] +
-       par_S_minus[2] + par_S_plus[2];
-
   Solution s;
   s.placement = pl;
   /* The one write of the coefficients: a copy from the host to the device */
@@ -382,9 +354,6 @@ void TwoPuncturesX_Solve(CCTK_ARGUMENTS) {
   s.mp_adm = mp_adm;
   s.mm_adm = mm_adm;
   s.E = E;
-  s.J1 = J1;
-  s.J2 = J2;
-  s.J3 = J3;
 
   /* The work arrays are needed for the solve alone */
   free_dvector(F, 0, ntotal - 1);

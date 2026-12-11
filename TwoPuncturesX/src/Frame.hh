@@ -67,7 +67,7 @@ CCTK_DEVICE CCTK_HOST inline Vec<F> cross(const Vec<F> &a, const Vec<F> &b) {
 }
 
 /* The rigid motion that carries the solver's frame to the grid's:
-   x_grid = c + R x_solver, with R orthogonal. It is part of the placement,
+   x_grid = c + R x_solver, with R a rotation. It is part of the placement,
    which is where it is written. */
 struct Frame {
   Point<Grid> c;
@@ -84,6 +84,25 @@ CCTK_DEVICE CCTK_HOST inline Point<Solver> to_solver(const Frame &f,
   for (int i = 0; i < 3; i++)
     xi.x[i] = f.R[0][i] * d.v[0] + f.R[1][i] * d.v[1] + f.R[2][i] * d.v[2];
   return xi;
+}
+
+/* The vector v of the grid in the solver's components: R^T v */
+CCTK_DEVICE CCTK_HOST inline Vec<Solver> to_solver(const Frame &f,
+                                                   const Vec<Grid> &v) {
+  Vec<Solver> w;
+  for (int i = 0; i < 3; i++)
+    w.v[i] = f.R[0][i] * v.v[0] + f.R[1][i] * v.v[1] + f.R[2][i] * v.v[2];
+  return w;
+}
+
+/* The point x of the solver's frame on the grid: c + R x */
+CCTK_DEVICE CCTK_HOST inline Point<Grid> to_grid(const Frame &f,
+                                                 const Point<Solver> &x) {
+  Point<Grid> g;
+  for (int i = 0; i < 3; i++)
+    g.x[i] = f.c.x[i] +
+             (f.R[i][0] * x.x[0] + f.R[i][1] * x.x[1] + f.R[i][2] * x.x[2]);
+  return g;
 }
 
 /* The tensor A of the solver's frame in the grid's components: R A R^T */

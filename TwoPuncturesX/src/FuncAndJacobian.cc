@@ -230,6 +230,13 @@ void F_of_v(const cGH *cctkGH, const Placement &pl, int nvar, int n1, int n2,
           /* Calculation of (y,z) and*/
           /* (U, U_x, U_y, U_z, U_xx, U_xy, U_xz, U_yy, U_yz, U_zz)*/
           rx3_To_xyz(nvar, s_x[i3D], r, phi, &(s_y[i3D]), &(s_z[i3D]), U);
+          /* The thorn that gives the source is handed the point in grid
+             coordinates */
+          const Point<Grid> g =
+              to_grid(pl.frame, Point<Solver>{{s_x[i3D], s_y[i3D], s_z[i3D]}});
+          s_x[i3D] = g.x[0];
+          s_y[i3D] = g.x[1];
+          s_z[i3D] = g.x[2];
         }
     Set_Rho_ADM(cctkGH, n1 * n2 * n3, sources, s_x, s_y, s_z);
     free(s_z);
