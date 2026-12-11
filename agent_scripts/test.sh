@@ -5,8 +5,26 @@ if [ -z "${CACTUSX:-}" ]; then
   exit 1
 fi
 
+repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
+
 log="$CACTUSX/last-test-spacetimex.log"
 summary="$CACTUSX/TEST/spacetimex/summary.log"
+
+# The testsuite holds the code to the reference data. The checks of
+# TwoPuncturesX/test/check_references.py hold reference data to something
+# other than a run; they read checked-in files and need no build. So every
+# way out of the testsuite below goes through them: they run whether it
+# passed or not, and one that fails fails this script.
+finish() {
+  local out
+  if out=$(python3 -I "$repo/TwoPuncturesX/test/check_references.py" 2>&1); then
+    echo "✓ references ($(printf '%s\n' "$out" | tail -1))"
+    exit "$1"
+  fi
+  printf '%s\n' "$out"
+  echo "✗ references failed — python3 -I TwoPuncturesX/test/check_references.py" >&2
+  exit 1
+}
 
 # PROMPT=no makes RunTest.pl take the default answer for every prompt,
 # so the testsuite runs non-interactively regardless of TTY
@@ -17,12 +35,12 @@ if ! (
   echo "--- last 40 lines ---"
   tail -40 "$log"
   echo "✗ testsuite run failed — full log: $log" >&2
-  exit 1
+  finish 1
 fi
 
 if [ -f "$summary" ] && grep -Eq 'Number failed *-> *0' "$summary"; then
   echo "✓ test ($(awk '/Number of tests passed/{print $NF}' "$summary") passed)"
-  exit 0
+  finish 0
 fi
 
 # List failed tests as Thorn/test from the "Tests failed:" section
@@ -31,7 +49,7 @@ if [ -z "$failed" ]; then
   echo "--- last 40 lines ---"
   tail -40 "$log"
   echo "✗ test failed (could not parse $summary) — full log: $log" >&2
-  exit 1
+  finish 1
 fi
 
 n=$(printf '%s\n' "$failed" | grep -c .)
@@ -53,4 +71,4 @@ printf '%s\n' "$failed" | head -3 | while IFS=/ read -r thorn test; do
 done
 
 echo "✗ test failed — per-test logs: \$CACTUSX/TEST/spacetimex/<Thorn>/<test>.log, run log: $log" >&2
-exit 1
+finish 1

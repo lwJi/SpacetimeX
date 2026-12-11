@@ -1,3 +1,4 @@
+#include <cmath>
 #include <fstream>
 #include <iomanip>
 #include <iostream>
@@ -17,6 +18,12 @@ void TwoPuncturesX_Metadata (CCTK_ARGUMENTS)
   DECLARE_CCTK_PARAMETERS;
 
   const TwoPuncturesX::Solution &s = TwoPuncturesX::solution();
+  /* The binary as the parameter file has it, in grid coordinates: the
+     positions, momenta and spins are written as they were typed */
+  const TwoPuncturesX::GridBinary &w = s.placement.written;
+  const TwoPuncturesX::Vec<TwoPuncturesX::Grid> J =
+      TwoPuncturesX::angular_momentum(w);
+  const TwoPuncturesX::Vec<TwoPuncturesX::Grid> sep = w.X_plus - w.X_minus;
 
   if (CCTK_MyProc(cctkGH) == 0)
   {
@@ -37,30 +44,30 @@ void TwoPuncturesX_Metadata (CCTK_ARGUMENTS)
 
     o << "[metadata]" << "\n";
     o << "initial-ADM-energy            = " << s.E << "\n";
-    o << "initial-ADM-angular-momentumx = " << s.J1 << "\n";
-    o << "initial-ADM-angular-momentumy = " << s.J2 << "\n";
-    o << "initial-ADM-angular-momentumz = " << s.J3 << "\n";
-    o << "initial-separation            = " << par_b * 2 << "\n";
+    o << "initial-ADM-angular-momentumx = " << J.v[0] << "\n";
+    o << "initial-ADM-angular-momentumy = " << J.v[1] << "\n";
+    o << "initial-ADM-angular-momentumz = " << J.v[2] << "\n";
+    o << "initial-separation            = " << sqrt(dot(sep, sep)) << "\n";
     o << "initial-data-type             = Bowen-York" << "\n";
     o << "initial-data-bibtex-keys      = Bowen:1980yu Brandt:1997tf Ansorg:2004ds" << "\n";
-    o << "initial-bh-position1x         = " << par_b + center_offset[0] << "\n";
-    o << "initial-bh-position1y         = " << center_offset[1] << "\n";
-    o << "initial-bh-position1z         = " << center_offset[2] << "\n";
-    o << "initial-bh-position2x         = " << -par_b + center_offset[0] << "\n";
-    o << "initial-bh-position2y         = " << center_offset[1] << "\n";
-    o << "initial-bh-position2z         = " << center_offset[2] << "\n";
-    o << "initial-bh-momentum1x         = " << par_P_plus[0] << "\n";
-    o << "initial-bh-momentum1y         = " << par_P_plus[1] << "\n";
-    o << "initial-bh-momentum1z         = " << par_P_plus[2] << "\n";
-    o << "initial-bh-momentum2x         = " << par_P_minus[0] << "\n";
-    o << "initial-bh-momentum2y         = " << par_P_minus[1] << "\n";
-    o << "initial-bh-momentum2z         = " << par_P_minus[2] << "\n";
-    o << "initial-bh-spin1x             = " << par_S_plus[0] << "\n";
-    o << "initial-bh-spin1y             = " << par_S_plus[1] << "\n";
-    o << "initial-bh-spin1z             = " << par_S_plus[2] << "\n";
-    o << "initial-bh-spin2x             = " << par_S_minus[0] << "\n";
-    o << "initial-bh-spin2y             = " << par_S_minus[1] << "\n";
-    o << "initial-bh-spin2z             = " << par_S_minus[2] << "\n";
+    o << "initial-bh-position1x         = " << w.X_plus.x[0] << "\n";
+    o << "initial-bh-position1y         = " << w.X_plus.x[1] << "\n";
+    o << "initial-bh-position1z         = " << w.X_plus.x[2] << "\n";
+    o << "initial-bh-position2x         = " << w.X_minus.x[0] << "\n";
+    o << "initial-bh-position2y         = " << w.X_minus.x[1] << "\n";
+    o << "initial-bh-position2z         = " << w.X_minus.x[2] << "\n";
+    o << "initial-bh-momentum1x         = " << w.P_plus.v[0] << "\n";
+    o << "initial-bh-momentum1y         = " << w.P_plus.v[1] << "\n";
+    o << "initial-bh-momentum1z         = " << w.P_plus.v[2] << "\n";
+    o << "initial-bh-momentum2x         = " << w.P_minus.v[0] << "\n";
+    o << "initial-bh-momentum2y         = " << w.P_minus.v[1] << "\n";
+    o << "initial-bh-momentum2z         = " << w.P_minus.v[2] << "\n";
+    o << "initial-bh-spin1x             = " << w.S_plus.v[0] << "\n";
+    o << "initial-bh-spin1y             = " << w.S_plus.v[1] << "\n";
+    o << "initial-bh-spin1z             = " << w.S_plus.v[2] << "\n";
+    o << "initial-bh-spin2x             = " << w.S_minus.v[0] << "\n";
+    o << "initial-bh-spin2y             = " << w.S_minus.v[1] << "\n";
+    o << "initial-bh-spin2z             = " << w.S_minus.v[2] << "\n";
     o << "initial-bh-puncture-adm-mass1 = " << s.mp_adm << "\n";
     o << "initial-bh-puncture-adm-mass2 = " << s.mm_adm << "\n";
     o << "initial-bh-puncture-bare-mass1 = " << s.mp << "\n";

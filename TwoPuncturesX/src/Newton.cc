@@ -8,14 +8,17 @@
 #include <gsl/gsl_vector.h>
 #include <gsl/gsl_linalg.h>
 #include "cctk_Parameters.h"
+/* Before TP_utilities.h, whose macros have short names (Pi, TINY, SWAP,
+   norm1 and others) that the headers of Loop and AMReX must not meet */
+#include "Placement.hh"
 #include "TP_utilities.h"
 #include "TwoPunctures.h"
 
 namespace TwoPuncturesX {
 
-static int bicgstab(const cGH* const cctkGH, int const nvar,
-                    int const n1, int const n2, int const n3, derivs v,
-                    derivs dv, int const output, int const itmax,
+static int bicgstab(const cGH *const cctkGH, const Placement &pl,
+                    int const nvar, int const n1, int const n2, int const n3,
+                    derivs v, derivs dv, int const output, int const itmax,
                     CCTK_REAL const tol, CCTK_REAL *restrict const normres);
 static CCTK_REAL norm_inf(CCTK_REAL const *restrict const F, int const ntotal);
 static void relax(CCTK_REAL *restrict const dv, int const nvar, int const n1,
@@ -221,8 +224,8 @@ static void relax(CCTK_REAL *restrict const dv, int const nvar, int const n1,
 }
 
 /* --------------------------------------------------------------------------*/
-void TestRelax(const cGH* cctkGH, int nvar, int n1, int n2, int n3,
-               derivs v, CCTK_REAL *dv) {
+void TestRelax(const cGH *cctkGH, const Placement &pl, int nvar, int n1, int n2,
+               int n3, derivs v, CCTK_REAL *dv) {
   DECLARE_CCTK_PARAMETERS;
   int ntotal = n1 * n2 * n3 * nvar, **cols, *ncols, maxcol = StencilSize * nvar,
       j;
@@ -237,9 +240,9 @@ void TestRelax(const cGH* cctkGH, int nvar, int n1, int n2, int n3,
   cols = imatrix(0, ntotal - 1, 0, maxcol - 1);
   ncols = ivector(0, ntotal - 1);
 
-  F_of_v(cctkGH, nvar, n1, n2, n3, v, F, u);
+  F_of_v(cctkGH, pl, nvar, n1, n2, n3, v, F, u);
 
-  SetMatrix_JFD(nvar, n1, n2, n3, u, ncols, cols, JFD);
+  SetMatrix_JFD(pl.solver, nvar, n1, n2, n3, u, ncols, cols, JFD);
 
   for (j = 0; j < ntotal; j++)
     dv[j] = 0;
@@ -269,9 +272,9 @@ void TestRelax(const cGH* cctkGH, int nvar, int n1, int n2, int n3,
 }
 
 /* --------------------------------------------------------------------------*/
-static int bicgstab(const cGH* const cctkGH, int const nvar,
-                    int const n1, int const n2, int const n3, derivs v,
-                    derivs dv, int const output, int const itmax,
+static int bicgstab(const cGH *const cctkGH, const Placement &pl,
+                    int const nvar, int const n1, int const n2, int const n3,
+                    derivs v, derivs dv, int const output, int const itmax,
                     CCTK_REAL const tol, CCTK_REAL *restrict const normres) {
   DECLARE_CCTK_PARAMETERS;
   int ntotal = n1 * n2 * n3 * nvar, ii;
@@ -291,8 +294,8 @@ static int bicgstab(const cGH* const cctkGH, int const nvar,
   cols = imatrix(0, ntotal - 1, 0, maxcol - 1);
   ncols = ivector(0, ntotal - 1);
 
-  F_of_v(cctkGH, nvar, n1, n2, n3, v, F, u);
-  SetMatrix_JFD(nvar, n1, n2, n3, u, ncols, cols, JFD);
+  F_of_v(cctkGH, pl, nvar, n1, n2, n3, v, F, u);
+  SetMatrix_JFD(pl.solver, nvar, n1, n2, n3, u, ncols, cols, JFD);
 
   /* temporary storage */
   r = dvector(0, ntotal - 1);
@@ -313,7 +316,7 @@ static int bicgstab(const cGH* const cctkGH, int const nvar,
   }
 
   /* compute initial residual rt = r = F - J*dv */
-  J_times_dv(nvar, n1, n2, n3, dv, r, u);
+  J_times_dv(pl.solver, nvar, n1, n2, n3, dv, r, u);
   // #pragma omp parallel for
   for (int j = 0; j < ntotal; j++)
     rt[j] = r[j] = F[j] - r[j];
@@ -352,7 +355,7 @@ static int bicgstab(const cGH* const cctkGH, int const nvar,
     for (int j = 0; j < NRELAX; j++) /* solves JFD*ph = p by relaxation*/
       relax(ph.d0, nvar, n1, n2, n3, p, ncols, cols, JFD);
 
-    J_times_dv(nvar, n1, n2, n3, ph, vv, u); /* vv=J*ph*/
+    J_times_dv(pl.solver, nvar, n1, n2, n3, ph, vv, u); /* vv=J*ph*/
     alpha = rho / scalarproduct(rt, vv, ntotal);
     // #pragma omp parallel for
     for (int j = 0; j < ntotal; j++)
@@ -379,7 +382,7 @@ static int bicgstab(const cGH* const cctkGH, int const nvar,
     for (int j = 0; j < NRELAX; j++) /* solves JFD*sh = s by relaxation*/
       relax(sh.d0, nvar, n1, n2, n3, s, ncols, cols, JFD);
 
-    J_times_dv(nvar, n1, n2, n3, sh, t, u); /* t=J*sh*/
+    J_times_dv(pl.solver, nvar, n1, n2, n3, sh, t, u); /* t=J*sh*/
     omega = scalarproduct(t, s, ntotal) / scalarproduct(t, t, ntotal);
 
     /* compute new solution approximation */
@@ -436,9 +439,9 @@ static int bicgstab(const cGH* const cctkGH, int const nvar,
 }
 
 /* -------------------------------------------------------------------*/
-void Newton(const cGH* const cctkGH, int const nvar, int const n1,
-            int const n2, int const n3, derivs v, CCTK_REAL const tol,
-            int const itmax) {
+void Newton(const cGH *const cctkGH, const Placement &pl, int const nvar,
+            int const n1, int const n2, int const n3, derivs v,
+            CCTK_REAL const tol, int const itmax) {
   DECLARE_CCTK_PARAMETERS;
 
   int ntotal = n1 * n2 * n3 * nvar, ii, it;
@@ -454,7 +457,7 @@ void Newton(const cGH* const cctkGH, int const nvar, int const n1,
   dmax = 1;
   while (dmax > tol && it < itmax) {
     if (it == 0) {
-      F_of_v(cctkGH, nvar, n1, n2, n3, v, F, u);
+      F_of_v(cctkGH, pl, nvar, n1, n2, n3, v, F, u);
       dmax = norm_inf(F, ntotal);
     }
     // #pragma omp parallel for
@@ -468,17 +471,17 @@ void Newton(const cGH* const cctkGH, int const nvar, int const n1,
     }
 
     fflush(stdout);
-    ii = bicgstab(cctkGH, nvar, n1, n2, n3, v, dv, verbose, 100, dmax * 1.e-3,
-                  &normres);
+    ii = bicgstab(cctkGH, pl, nvar, n1, n2, n3, v, dv, verbose, 100,
+                  dmax * 1.e-3, &normres);
     // #pragma omp parallel for
     for (int j = 0; j < ntotal; j++)
       v.d0[j] -= dv.d0[j];
-    F_of_v(cctkGH, nvar, n1, n2, n3, v, F, u);
+    F_of_v(cctkGH, pl, nvar, n1, n2, n3, v, F, u);
     dmax = norm_inf(F, ntotal);
     it += 1;
   }
   if (itmax == 0) {
-    F_of_v(cctkGH, nvar, n1, n2, n3, v, F, u);
+    F_of_v(cctkGH, pl, nvar, n1, n2, n3, v, F, u);
     dmax = norm_inf(F, ntotal);
   }
 

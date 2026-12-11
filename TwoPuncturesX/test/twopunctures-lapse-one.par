@@ -41,7 +41,6 @@ ADMBaseX::initial_lapse = "one"
 
 TwoPuncturesX::verbose        = yes
 
-TwoPuncturesX::par_b          =  1.168642873
 TwoPuncturesX::par_m_plus     =  0.453
 TwoPuncturesX::par_m_minus    =  0.453
 TwoPuncturesX::par_P_plus [1] = +0.3331917498
@@ -51,8 +50,12 @@ TwoPuncturesX::par_P_minus[1] = -0.3331917498
 # amounts in the two directions across their axis. On the axis the angle
 # about it is the atan2 of two rounding errors of the coordinates, and the
 # data there depend on it through the truncation error of the solution.
-TwoPuncturesX::center_offset[1] = 0.02
-TwoPuncturesX::center_offset[2] = 0.01
+TwoPuncturesX::par_X_plus [0] = +1.168642873
+TwoPuncturesX::par_X_plus [1] = +0.02
+TwoPuncturesX::par_X_plus [2] = +0.01
+TwoPuncturesX::par_X_minus[0] = -1.168642873
+TwoPuncturesX::par_X_minus[1] = +0.02
+TwoPuncturesX::par_X_minus[2] = +0.01
 
 # Low accuracy initial data for fast execution
 TwoPuncturesX::grid_setup_method         = "evaluation"

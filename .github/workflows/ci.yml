@@ -37,7 +37,8 @@ concurrency:
 
 # A workflow run is made up of one or more jobs that can run sequentially or in parallel
 jobs:
-  # This workflow contains a single job
+  # Downloads Cactus, builds it with the thorns of this repository and runs
+  # the testsuite
   download-build-test:
     # Pull requests build four configurations: the one that runs the testsuite,
     # a cpu debug build to compile the code behind CCTK_DEBUG, one CUDA build to
@@ -133,3 +134,23 @@ jobs:
         # We cannot run on accelerators. Single precision output is not accurate enough. Debug builds run too slowly.
         if: ${{matrix.accelerator == 'cpu' && matrix.real-precision == 'real64' && matrix.mode == 'optimize'}}
         run: /bin/bash $GITHUB_WORKSPACE/scripts/test.sh
+
+  # The testsuite above holds the code to the reference data. This job holds
+  # reference data of TwoPuncturesX to something other than a run: the
+  # reference of the binary along y is that of the binary along x, relabelled,
+  # and the reference of the binary along no axis has the curvature of the
+  # Bowen-York formula in grid coordinates.
+  # The checks read checked-in files and use the Python standard library alone,
+  # so the job has no container, no Cactus and no build. It is a job of its own
+  # and not a step of the one above, which tests on one row of its matrix only,
+  # inside an image that need not have Python. agent_scripts/test.sh runs the
+  # same line after the local testsuite.
+  check-references:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # -I keeps the environment and the current directory off the module path
+      - name: Check the reference data of TwoPuncturesX
+        run: python3 -I TwoPuncturesX/test/check_references.py

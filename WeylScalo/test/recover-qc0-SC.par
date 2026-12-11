@@ -72,7 +72,8 @@ ODESolvers::method = "RK4"
 ADMBaseX::initial_data  = "TwoPunctures"
 ADMBaseX::initial_lapse = "TwoPunctures-averaged"
 
-TwoPuncturesX::par_b          =  1.168642873
+TwoPuncturesX::par_X_plus [0] = +1.168642873
+TwoPuncturesX::par_X_minus[0] = -1.168642873
 TwoPuncturesX::par_m_plus     =  0.453
 TwoPuncturesX::par_m_minus    =  0.453
 TwoPuncturesX::par_P_plus [1] = +0.3331917498

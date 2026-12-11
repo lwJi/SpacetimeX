@@ -1,2 +1,10 @@
 ABSTOL 1.e-9
 RELTOL 1.e-9
+
+# The metadata file TwoPuncturesX.bbh is reference data in every test of this
+# thorn. Its numbers are compared at the tolerances above. Its words are not
+# compared: the testsuite reads a word as the number 0, so a key that is
+# renamed passes. The list of extensions is that of the whole configuration,
+# so a test of another thorn that uses this thorn is noted in the summary as
+# having created one extra file, which is not a failure.
+EXTENSIONS bbh

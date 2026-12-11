@@ -1,6 +1,6 @@
-# twopunctures.par with the W lapse and the punctures along the z direction
-# (swap_xz), moved along it (center_offset[2]): they are at
-# z = 0.25 +- par_b, beside the z line of the output.
+# twopunctures.par with the W lapse and the punctures along the z direction,
+# the plus puncture at larger z: they are at z = 0.25 +- 1.168642873, beside
+# the z line of the output.
 
 ActiveThorns = "
   ADMBaseX
@@ -42,23 +42,26 @@ ADMBaseX::initial_lapse = "W"
 
 TwoPuncturesX::verbose        = yes
 
-TwoPuncturesX::par_b          =  1.168642873
 TwoPuncturesX::par_m_plus     =  0.453
 TwoPuncturesX::par_m_minus    =  0.453
 TwoPuncturesX::par_P_plus [1] = +0.3331917498
 TwoPuncturesX::par_P_minus[1] = -0.3331917498
 
-TwoPuncturesX::swap_xz          = yes
-TwoPuncturesX::center_offset[2] = 0.25
-
 # The punctures are moved off the output lines, by a little and by unequal
 # amounts in the two directions across their axis. On the axis the angle
 # about it is the atan2 of two rounding errors of the coordinates, and the
 # data there depend on it through the truncation error of the solution.
-# The offset is in grid coordinates: with swap_xz the axis is z, and the
-# directions across it are x and y.
-TwoPuncturesX::center_offset[0] = 0.01
-TwoPuncturesX::center_offset[1] = 0.02
+# The axis is z, and the directions across it are x and y.
+# The reference data were made with the x and z axes exchanged, which is the
+# mirror image of the quarter turn about y that puts the binary on z now.
+# With momenta along y and no spins the binary is its own mirror image, so
+# the two agree to rounding.
+TwoPuncturesX::par_X_plus [0] = +0.01
+TwoPuncturesX::par_X_plus [1] = +0.02
+TwoPuncturesX::par_X_plus [2] = +1.418642873
+TwoPuncturesX::par_X_minus[0] = +0.01
+TwoPuncturesX::par_X_minus[1] = +0.02
+TwoPuncturesX::par_X_minus[2] = -0.918642873
 
 # Low accuracy initial data for fast execution
 TwoPuncturesX::grid_setup_method         = "evaluation"

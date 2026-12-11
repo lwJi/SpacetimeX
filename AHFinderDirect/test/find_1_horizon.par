@@ -69,7 +69,8 @@ ADMBaseX::initial_data = "TwoPunctures"
 ADMBaseX::initial_lapse = "TwoPunctures-averaged"
 
 # QC-0 setup
-TwoPuncturesX::par_b = 4
+TwoPuncturesX::par_X_plus [0] = +4.0
+TwoPuncturesX::par_X_minus[0] = -4.0
 TwoPuncturesX::par_m_plus =  0.4824
 TwoPuncturesX::par_m_minus =  0.4824
 TwoPuncturesX::par_P_plus [1] = +0.114
