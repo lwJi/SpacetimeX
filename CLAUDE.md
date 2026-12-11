@@ -19,9 +19,9 @@ The testsuite compares to a tolerance, so it passes a change that moves the last
 
 ## Design rules
 
-Before changing Z4cowGPU, WeylScalo or ADMconstraints, read `agent_docs/design-rules.md`, the rules these three thorns are converging on. The rules are for these thorns only; the other thorns are not arranged to them and are not a pattern for these three.
+Before changing Z4cowGPU, WeylScalo, ADMconstraints or TwoPuncturesX, read `agent_docs/design-rules.md`, the rules these thorns are converging on. Before changing Z4cowGPU, WeylScalo or ADMconstraints, read `agent_docs/design-rules-generated-kernels.md` as well. The rules are for these thorns only; the other thorns are not arranged to them and are not a pattern for these.
 
-In these three thorns a header under `wolfram/` that says `Produced with Generato` is generated from the `.wl` script of the same name beside it. Change the script and run `Generato <name>.wl` in that `wolfram/` directory; never edit the header. Generating from an unchanged script gives the header that is checked in.
+In Z4cowGPU, WeylScalo and ADMconstraints a header under `wolfram/` that says `Produced with Generato` is generated from the `.wl` script of the same name beside it. Change the script and run `Generato <name>.wl` in that `wolfram/` directory; never edit the header. Generating from an unchanged script gives the header that is checked in.
 
 ## Performance
 
