@@ -11,6 +11,12 @@ typedef struct DERIVS {
   CCTK_REAL *d0, *d1, *d2, *d3, *d11, *d12, *d13, *d22, *d23, *d33;
 } derivs;
 
+/* Defined in Placement.hh. A file that defines or calls a routine that takes
+   one of them includes Placement.hh, and before TP_utilities.h. */
+struct Frame;
+struct SolverBinary;
+struct Placement;
+
 /*
 Files of "TwoPuncturesX":
         TwoPuncturesX.c
@@ -33,44 +39,48 @@ int Index(int ivar, int i, int j, int k, int nvar, int n1, int n2, int n3);
 void allocate_derivs(derivs *v, int n);
 void free_derivs(derivs *v, int n);
 void Derivatives_AB3(int nvar, int n1, int n2, int n3, derivs v);
-void F_of_v(const cGH* cctkGH, int nvar, int n1, int n2, int n3,
-            derivs v, CCTK_REAL *F, derivs u);
-void J_times_dv(int nvar, int n1, int n2, int n3, derivs dv, CCTK_REAL *Jdv,
-                derivs u);
-void JFD_times_dv(int i, int j, int k, int nvar, int n1, int n2, int n3,
-                  derivs dv, derivs u, CCTK_REAL *values);
-void SetMatrix_JFD(int nvar, int n1, int n2, int n3, derivs u, int *ncols,
-                   int **cols, CCTK_REAL **Matrix);
+void F_of_v(const cGH *cctkGH, const Placement &pl, int nvar, int n1, int n2,
+            int n3, derivs v, CCTK_REAL *F, derivs u);
+void J_times_dv(const SolverBinary &binary, int nvar, int n1, int n2, int n3,
+                derivs dv, CCTK_REAL *Jdv, derivs u);
+void JFD_times_dv(const SolverBinary &binary, int i, int j, int k, int nvar,
+                  int n1, int n2, int n3, derivs dv, derivs u,
+                  CCTK_REAL *values);
+void SetMatrix_JFD(const SolverBinary &binary, int nvar, int n1, int n2, int n3,
+                   derivs u, int *ncols, int **cols, CCTK_REAL **Matrix);
 CCTK_REAL PunctEvalAtArbitPosition(CCTK_REAL *v, int ivar, CCTK_REAL A,
                                    CCTK_REAL B, CCTK_REAL phi, int nvar, int n1,
                                    int n2, int n3);
-CCTK_REAL PunctIntPolAtArbitPosition(int ivar, int nvar, int n1, int n2, int n3,
-                                     derivs v, CCTK_REAL x, CCTK_REAL y,
-                                     CCTK_REAL z);
+CCTK_REAL PunctIntPolAtArbitPosition(const SolverBinary &binary, int ivar,
+                                     int nvar, int n1, int n2, int n3, derivs v,
+                                     CCTK_REAL x, CCTK_REAL y, CCTK_REAL z);
 void SpecCoef(int n1, int n2, int n3, int ivar, CCTK_REAL *v, CCTK_REAL *cf);
 
 /* Routines in  "CoordTransf.c"*/
 void AB_To_XR(int nvar, CCTK_REAL A, CCTK_REAL B, CCTK_REAL *X, CCTK_REAL *R,
               derivs U);
-void C_To_c(int nvar, CCTK_REAL X, CCTK_REAL R, CCTK_REAL *x, CCTK_REAL *r,
-            derivs U);
+void C_To_c(const SolverBinary &binary, int nvar, CCTK_REAL X, CCTK_REAL R,
+            CCTK_REAL *x, CCTK_REAL *r, derivs U);
 void rx3_To_xyz(int nvar, CCTK_REAL x, CCTK_REAL r, CCTK_REAL phi, CCTK_REAL *y,
                 CCTK_REAL *z, derivs U);
 
 /* Routines in  "Equations.c"*/
-CCTK_REAL BY_KKofxyz(CCTK_REAL x, CCTK_REAL y, CCTK_REAL z);
-void NonLinEquations(CCTK_REAL rho_adm, CCTK_REAL A, CCTK_REAL B, CCTK_REAL X,
-                     CCTK_REAL R, CCTK_REAL x, CCTK_REAL r, CCTK_REAL phi,
-                     CCTK_REAL y, CCTK_REAL z, derivs U, CCTK_REAL *values);
-void LinEquations(CCTK_REAL A, CCTK_REAL B, CCTK_REAL X, CCTK_REAL R,
-                  CCTK_REAL x, CCTK_REAL r, CCTK_REAL phi, CCTK_REAL y,
-                  CCTK_REAL z, derivs dU, derivs U, CCTK_REAL *values);
+CCTK_REAL BY_KKofxyz(const SolverBinary &binary, CCTK_REAL x, CCTK_REAL y,
+                     CCTK_REAL z);
+void NonLinEquations(const SolverBinary &binary, CCTK_REAL rho_adm, CCTK_REAL A,
+                     CCTK_REAL B, CCTK_REAL X, CCTK_REAL R, CCTK_REAL x,
+                     CCTK_REAL r, CCTK_REAL phi, CCTK_REAL y, CCTK_REAL z,
+                     derivs U, CCTK_REAL *values);
+void LinEquations(const SolverBinary &binary, CCTK_REAL A, CCTK_REAL B,
+                  CCTK_REAL X, CCTK_REAL R, CCTK_REAL x, CCTK_REAL r,
+                  CCTK_REAL phi, CCTK_REAL y, CCTK_REAL z, derivs dU, derivs U,
+                  CCTK_REAL *values);
 
 /* Routines in  "Newton.c"*/
-void TestRelax(const cGH* cctkGH, int nvar, int n1, int n2, int n3,
-               derivs v, CCTK_REAL *dv);
-void Newton(const cGH* cctkGH, int nvar, int n1, int n2, int n3,
-            derivs v, CCTK_REAL tol, int itmax);
+void TestRelax(const cGH *cctkGH, const Placement &pl, int nvar, int n1, int n2,
+               int n3, derivs v, CCTK_REAL *dv);
+void Newton(const cGH *cctkGH, const Placement &pl, int nvar, int n1, int n2,
+            int n3, derivs v, CCTK_REAL tol, int itmax);
 
 /*
  27: -1.325691774825335e-03

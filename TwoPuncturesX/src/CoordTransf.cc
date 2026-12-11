@@ -9,6 +9,9 @@
 #include <gsl/gsl_complex.h>
 #include <gsl/gsl_complex_math.h>
 #include "cctk_Parameters.h"
+/* Before TP_utilities.h, whose macros have short names (Pi, TINY, SWAP,
+   norm1 and others) that the headers of Loop and AMReX must not meet */
+#include "Placement.hh"
 #include "TP_utilities.h"
 #include "TwoPunctures.h"
 
@@ -48,8 +51,8 @@ void AB_To_XR(int nvar, CCTK_REAL A, CCTK_REAL B, CCTK_REAL *X, CCTK_REAL *R,
 }
 
 /*-----------------------------------------------------------*/
-void C_To_c(int nvar, CCTK_REAL X, CCTK_REAL R, CCTK_REAL *x, CCTK_REAL *r,
-            derivs U)
+void C_To_c(const SolverBinary &binary, int nvar, CCTK_REAL X, CCTK_REAL R,
+            CCTK_REAL *x, CCTK_REAL *r, derivs U)
 /* On Entrance: U.d0[]=U[]; U.d1[] =U[]_X;  U.d2[] =U[]_R;  U.d3[] =U[]_3;  */
 /*                          U.d11[]=U[]_XX; U.d12[]=U[]_XR; U.d13[]=U[]_X3; */
 /*                          U.d22[]=U[]_RR; U.d23[]=U[]_R3; U.d33[]=U[]_33; */
@@ -57,15 +60,14 @@ void C_To_c(int nvar, CCTK_REAL X, CCTK_REAL R, CCTK_REAL *x, CCTK_REAL *r,
 /*                          U.d11[]=U[]_xx; U.d12[]=U[]_xr; U.d13[]=U[]_x3; */
 /*                          U.d22[]=U[]_rr; U.d23[]=U[]_r3; U.d33[]=U[]_33; */
 {
-  DECLARE_CCTK_PARAMETERS;
   CCTK_REAL C_c2, U_cb, U_CB;
   gsl_complex C, C_c, C_cc, c, c_C, c_CC, U_c, U_cc, U_C, U_CC;
   int ivar;
 
   C = gsl_complex_rect(X, R);
 
-  c = gsl_complex_mul_real(gsl_complex_cosh(C), par_b); /* c=b*cosh(C)*/
-  c_C = gsl_complex_mul_real(gsl_complex_sinh(C), par_b);
+  c = gsl_complex_mul_real(gsl_complex_cosh(C), binary.b); /* c=b*cosh(C)*/
+  c_C = gsl_complex_mul_real(gsl_complex_sinh(C), binary.b);
   c_CC = c;
 
   C_c = gsl_complex_inverse(c_C);

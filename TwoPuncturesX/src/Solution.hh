@@ -7,11 +7,17 @@
 
 #include <AMReX_GpuContainers.H>
 
+#include "Placement.hh"
+
 namespace TwoPuncturesX {
 
-/* What the solve leaves behind: the fill reads the coefficients and the two
-   bare masses, and the metadata step the eight numbers. */
+/* What the solve leaves behind: the fill reads the placement, the
+   coefficients and the two bare masses, and the metadata step the eight
+   numbers. */
 struct Solution {
+  /* The placement the coefficients were solved in: they mean something in
+     its frame alone */
+  Placement placement;
   /* The spectral coefficients of the solution as SpecCoef stores them,
      cf[i + n1 * (j + n2 * k)]: the order in A runs fastest, then the order
      in B, then the Fourier slot in phi. On a GPU build they are memory of
