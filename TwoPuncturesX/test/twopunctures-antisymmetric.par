@@ -55,7 +55,7 @@ TwoPuncturesX::par_P_minus[1] = -0.3331917498
 # data there depend on it through the truncation error of the solution.
 # They are also moved a little along their axis. The y and z lines would
 # otherwise lie in the plane midway between them, where the asin of the
-# coordinate transformation (FuncAndJacobian.cc:861) is taken at 1 within
+# coordinate transformation (Fill.cc:130) is taken at 1 within
 # rounding and one unit in the last place moves the data by 1e-10.
 # They are at x = 0.003 +- 1.168642873.
 TwoPuncturesX::par_X_plus [0] = +1.171642873
