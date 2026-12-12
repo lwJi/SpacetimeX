@@ -78,6 +78,14 @@ SetEQN[HC[], trR[] - exAt[-k, -l] exAtUU[k, l] + 2/3 (exKh[] + 2 Theta[]) ^ 2 - 
 
 SetEQN[MtC[i_], trdexAtUU[i] + Gt[i, -j, -k] exAtUU[j, k] - 2/3 invgamt[i, j] (dexKh[-j] + 2 dTheta[-j]) - 3 exAtUU[i, j] dlnW[-j] - 8 cpi invgamt[i, j] Sm[-j]];
 
+(* a masked point holds zero *)
+
+SetEQN[{SuffixName -> "masked"}, ZtC[i_], 0];
+
+SetEQN[{SuffixName -> "masked"}, HC[], 0];
+
+SetEQN[{SuffixName -> "masked"}, MtC[i_], 0];
+
 (*******)
 
 (* EOM *)

@@ -6,8 +6,8 @@
 #include <array>
 #include <cmath>
 
-#include <finitediffx_derivsinline.hxx>
 #include <cformx.hxx>
+#include <finitediffx_derivsinline.hxx>
 
 namespace Z4cowGPU {
 using namespace Arith;
@@ -23,18 +23,20 @@ using namespace CFormX;
 // given at `rhs_live` (`rhs.cxx`).
 template <int ORD> void constraints(CCTK_ARGUMENTS) {
   DECLARE_CCTK_ARGUMENTS_Z4cowGPU_Constraints;
+  DECLARE_CCTK_PARAMETERS;
 
   const std::array<CCTK_REAL, 3> invDxyz{1. / CCTK_DELTA_SPACE(0),
-                                    1. / CCTK_DELTA_SPACE(1),
-                                    1. / CCTK_DELTA_SPACE(2)};
+                                         1. / CCTK_DELTA_SPACE(1),
+                                         1. / CCTK_DELTA_SPACE(2)};
 
   const GF3D2layout layout2(cctkGH, {0, 0, 0});
 
   // Input grid functions
   const std::array<const CCTK_REAL *, 6> gf_gamt{gammatxx, gammatxy, gammatxz,
-                                            gammatyy, gammatyz, gammatzz};
+                                                 gammatyy, gammatyz, gammatzz};
   const CCTK_REAL *gf_exKh = Kh;
-  const std::array<const CCTK_REAL *, 6> gf_exAt{Atxx, Atxy, Atxz, Atyy, Atyz, Atzz};
+  const std::array<const CCTK_REAL *, 6> gf_exAt{Atxx, Atxy, Atxz,
+                                                 Atyy, Atyz, Atzz};
   const std::array<const CCTK_REAL *, 3> gf_trGt{Gamtx, Gamty, Gamtz};
   const CCTK_REAL *gf_alpha = alphaG;
   const std::array<const CCTK_REAL *, 3> gf_beta{betaGx, betaGy, betaGz};
@@ -42,7 +44,8 @@ template <int ORD> void constraints(CCTK_ARGUMENTS) {
   // More input grid functions
   // const GF3D2<const CCTK_REAL> &gf_eTtt = eTtt;
   const std::array<const CCTK_REAL *, 3> gf_eTt{eTtx, eTty, eTtz};
-  const std::array<const CCTK_REAL *, 6> gf_eT{eTxx, eTxy, eTxz, eTyy, eTyz, eTzz};
+  const std::array<const CCTK_REAL *, 6> gf_eT{eTxx, eTxy, eTxz,
+                                               eTyy, eTyz, eTzz};
 
   // Output grid functions
   const std::array<CCTK_REAL *, 3> gf_ZtC{ZtCx, ZtCy, ZtCz};
@@ -51,6 +54,20 @@ template <int ORD> void constraints(CCTK_ARGUMENTS) {
 
   // Parameters
   const CCTK_REAL cpi = M_PI;
+
+  // The mask: a point whose lapse is below the cutoff, or which is farther
+  // from the origin than the radius, holds zero. The host squares the radius
+  // once.
+  const bool mask_on = use_lapse_mask;
+  const CCTK_REAL mask_cutoff = lapse_mask_cutoff;
+  const CCTK_REAL mask_radius2 =
+      lapse_mask_outer_radius * lapse_mask_outer_radius;
+  const auto ismasked =
+      [=] CCTK_DEVICE(const CCTK_REAL lapse, const vect<CCTK_REAL, 3> &X)
+          CCTK_ATTRIBUTE_ALWAYS_INLINE {
+            const CCTK_REAL r2 = X[0] * X[0] + X[1] * X[1] + X[2] * X[2];
+            return mask_on && (lapse < mask_cutoff || r2 > mask_radius2);
+          };
 
   // Derivs Lambdas
 #include "../wolfram/Z4cowGPU_derivs1st.hxx"

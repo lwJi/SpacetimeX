@@ -86,6 +86,12 @@ Generate["CarpetXGPU", "Z4cowGPU_set_constraint.hxx", {
   "const int ijk = layout2.linear(p.i, p.j, p.k);",
   "",
 
+  "if (ismasked(alpha[ijk], p.X)) {",
+  Store[ConstraintVarlist, "Out", SuffixName -> "masked"],
+  "return;",
+  "}",
+  "",
+
   Load[Drop[dEvolVarlist, -2], "Derivs"],
   Load[Drop[ddEvolVarlist, -2], "Derivs"],
   "",
