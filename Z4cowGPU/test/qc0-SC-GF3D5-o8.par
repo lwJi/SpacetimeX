@@ -96,6 +96,8 @@ Z4cowGPU::W_floor          = 1.0e-30
 Z4cowGPU::alphaG_floor     = 1.0e-30
 Z4cowGPU::epsdiss          = 0.32
 Z4cowGPU::boundary_conditions = "NewRadX"
+# The constraints of this test are not masked
+Z4cowGPU::use_lapse_mask = no
 
 IO::out_dir = $parfile
 IO::out_every = 2

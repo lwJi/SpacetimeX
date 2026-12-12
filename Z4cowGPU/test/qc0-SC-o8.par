@@ -95,6 +95,9 @@ Z4cowGPU::W_floor          = 1.0e-30
 Z4cowGPU::alphaG_floor     = 1.0e-30
 Z4cowGPU::epsdiss          = 0.32
 Z4cowGPU::boundary_conditions = "NewRadX"
+# The mask zeroes the constraints where the lapse is below 0.3, the default,
+# and beyond this radius. Both hold at points of the output
+Z4cowGPU::lapse_mask_outer_radius = 16.0
 
 IO::out_dir = $parfile
 IO::out_every = 2

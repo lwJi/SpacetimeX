@@ -45,6 +45,45 @@ grid.loop_int_device<0, 0, 0>(
   grid.nghostzones, [=] ARITH_DEVICE(const PointDesc &p) ARITH_INLINE {
 const int ijk = layout2.linear(p.i, p.j, p.k);
 
+if (ismasked(alpha[ijk], p.X)) {
+ZtC1[ijk]
+=
+0
+;
+
+ZtC2[ijk]
+=
+0
+;
+
+ZtC3[ijk]
+=
+0
+;
+
+HC[ijk]
+=
+0
+;
+
+MtC1[ijk]
+=
+0
+;
+
+MtC2[ijk]
+=
+0
+;
+
+MtC3[ijk]
+=
+0
+;
+
+return;
+}
+
 const auto dW1 = calcderivs1_1(W, p.i, p.j, p.k);
 const auto dW2 = calcderivs1_2(W, p.i, p.j, p.k);
 const auto dW3 = calcderivs1_3(W, p.i, p.j, p.k);

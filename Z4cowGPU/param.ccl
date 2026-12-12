@@ -12,6 +12,20 @@ BOOLEAN calc_constraints "Calculate constraints" STEERABLE=recover
 {
 } yes
 
+BOOLEAN use_lapse_mask "Set the constraints to zero where the lapse is small or the point is far out" STEERABLE=always
+{
+} yes
+
+CCTK_REAL lapse_mask_cutoff "Mask the points whose lapse is below the cutoff" STEERABLE=always
+{
+  *:* :: ""
+} 0.3
+
+CCTK_REAL lapse_mask_outer_radius "Mask the points farther from the origin than the radius" STEERABLE=always
+{
+  0:* :: ""
+} 30.0
+
 BOOLEAN set_Theta_zero "set Theta to zero, which converts Z4c to BSSN"
 {
 } no
