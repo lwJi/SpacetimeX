@@ -1,146 +1,85 @@
 #include <cctk.h>
 #include <cctk_Arguments.h>
 #include <cctk_Parameters.h>
-
-#ifdef __CUDACC__
-// Disable CCTK_DEBUG since the debug information takes too much
-// parameter space to launch the kernels
-#ifdef CCTK_DEBUG
-#undef CCTK_DEBUG
-#endif
-#endif
-
-#include <derivs.hxx>
 #include <loop_device.hxx>
-#include <simd.hxx>
 
-#ifdef __CUDACC__
-#include <nvtx3/nvToolsExt.h>
-#endif
-
+#include <array>
 #include <cmath>
+
+#include <cformx.hxx>
+#include <finitediffx_derivsinline.hxx>
 
 namespace ADMconstraints {
 using namespace Arith;
 using namespace Loop;
-
-template <typename T>
-CCTK_DEVICE CCTK_HOST CCTK_ATTRIBUTE_ALWAYS_INLINE inline T Power(T x, int y) {
-  return (y == 2) ? Arith::pow2(x) : Arith::pown(x, y);
-}
+using namespace FiniteDiffX;
+using namespace CFormX;
 
 extern "C" void ADMconstraints_Sync(CCTK_ARGUMENTS) {
   // do nothing
 }
 
+// The constraints: one kernel takes the derivatives where it uses them, and
+// holds the stencils of the one order ORD. `ADMconstraints_CalcConstraints`
+// chooses ORD on the host.
+//
+// The headers pasted below find these names here: invDxyz, layout2, grid and
+// cpi; gf_gam, gf_exK, gf_alpha, gf_beta, gf_eTt, gf_eT and gf_MC; and the
+// Cactus arguments eTtt and HC under their own names.
+//
+// This is a named function template and not a generic lambda: nvcc does not
+// allow an extended lambda inside a generic lambda.
+template <int ORD> void constraints(CCTK_ARGUMENTS) {
+  DECLARE_CCTK_ARGUMENTS_ADMconstraints_CalcConstraints;
+
+  const std::array<CCTK_REAL, 3> invDxyz{1. / CCTK_DELTA_SPACE(0),
+                                         1. / CCTK_DELTA_SPACE(1),
+                                         1. / CCTK_DELTA_SPACE(2)};
+  const GF3D2layout layout2(cctkGH, {0, 0, 0});
+
+  const std::array<const CCTK_REAL *, 6> gf_gam{gxx, gxy, gxz, gyy, gyz, gzz};
+  const std::array<const CCTK_REAL *, 6> gf_exK{kxx, kxy, kxz, kyy, kyz, kzz};
+  const CCTK_REAL *gf_alpha = alp;
+  const std::array<const CCTK_REAL *, 3> gf_beta{betax, betay, betaz};
+  const std::array<const CCTK_REAL *, 3> gf_eTt{eTtx, eTty, eTtz};
+  const std::array<const CCTK_REAL *, 6> gf_eT{eTxx, eTxy, eTxz,
+                                               eTyy, eTyz, eTzz};
+  const std::array<CCTK_REAL *, 3> gf_MC{MCx, MCy, MCz};
+
+  const CCTK_REAL cpi = M_PI;
+
+#include "../wolfram/ADM_derivs1st.hxx"
+#include "../wolfram/ADM_derivs2nd.hxx"
+
+  const Loop::GridDescBaseDevice grid(cctkGH);
+
+#include "../wolfram/ADM_set_constraint.hxx"
+}
+
 extern "C" void ADMconstraints_CalcConstraints(CCTK_ARGUMENTS) {
-  DECLARE_CCTK_ARGUMENTSX_ADMconstraints_CalcConstraints;
+  DECLARE_CCTK_ARGUMENTS_ADMconstraints_CalcConstraints;
   DECLARE_CCTK_PARAMETERS;
 
   for (int d = 0; d < 3; ++d)
     if (cctk_nghostzones[d] < deriv_order / 2)
       CCTK_VERROR("Need at least %d ghost zones", deriv_order / 2);
 
-  const vect<CCTK_REAL, dim> dx{
-      CCTK_DELTA_SPACE(0),
-      CCTK_DELTA_SPACE(1),
-      CCTK_DELTA_SPACE(2),
-  };
-
-  const std::array<int, dim> indextype = {0, 0, 0};
-  const std::array<int, dim> nghostzones = {
-      cctk_nghostzones[0], cctk_nghostzones[1], cctk_nghostzones[2]};
-  vect<int, dim> imin, imax;
-  GridDescBase(cctkGH).box_int<0, 0, 0>(nghostzones, imin, imax);
-  // suffix 2: with ghost zones, suffix 5: without ghost zones
-  const GF3D2layout layout2(cctkGH, indextype);
-  const GF3D5layout layout5(imin, imax);
-
-  // Input grid functions
-  const smat<GF3D2<const CCTK_REAL>, 3> gf_gam{gxx, gxy, gxz, gyy, gyz, gzz};
-  const smat<GF3D2<const CCTK_REAL>, 3> gf_exK{kxx, kxy, kxz, kyy, kyz, kzz};
-  const GF3D2<const CCTK_REAL> &gf_alpha = alp;
-  const vec<GF3D2<const CCTK_REAL>, 3> gf_beta{betax, betay, betaz};
-
-  // More input grid functions
-  const GF3D2<const CCTK_REAL> &gf_eTtt = eTtt;
-  const vec<GF3D2<const CCTK_REAL>, 3> gf_eTt{eTtx, eTty, eTtz};
-  const smat<GF3D2<const CCTK_REAL>, 3> gf_eT{eTxx, eTxy, eTxz,
-                                              eTyy, eTyz, eTzz};
-
-  // Output grid functions
-  const GF3D2<CCTK_REAL> &gf_HC = HC;
-  const vec<GF3D2<CCTK_REAL>, 3> gf_MC{MCx, MCy, MCz};
-
-  // Define derivs lambdas
-  const auto calccopy = [&](const auto &gf, const auto &gf0) {
-    Derivs::calc_copy<0, 0, 0>(gf, layout5, grid, gf0);
-  };
-  const auto calcderivs = [&](const auto &gf, const auto &dgf,
-                              const auto &gf0) {
-    Derivs::calc_derivs<0, 0, 0>(gf, dgf, layout5, grid, gf0, dx, deriv_order);
-  };
-  const auto calcderivs2 = [&](const auto &gf, const auto &dgf,
-                               const auto &ddgf, const auto &gf0) {
-    Derivs::calc_derivs2<0, 0, 0>(gf, dgf, ddgf, layout5, grid, gf0, dx,
-                                  deriv_order);
-  };
-
-  // Tile variables for derivatives and so on
-  const int ntmps = 88;
-  GF3D5vector<CCTK_REAL> tmps(layout5, ntmps);
-  int itmp = 0;
-
-  const auto make_gf = [&]() { return GF3D5<CCTK_REAL>(tmps(itmp++)); };
-  const auto make_vec = [&](const auto &f) {
-    return vec<std::result_of_t<decltype(f)()>, 3>([&](int) { return f(); });
-  };
-  const auto make_mat = [&](const auto &f) {
-    return smat<std::result_of_t<decltype(f)()>, 3>(
-        [&](int, int) { return f(); });
-  };
-  const auto make_vec_gf = [&]() { return make_vec(make_gf); };
-  const auto make_mat_gf = [&]() { return make_mat(make_gf); };
-  const auto make_mat_vec_gf = [&]() { return make_mat(make_vec_gf); };
-  const auto make_mat_mat_gf = [&]() { return make_mat(make_mat_gf); };
-
-  const smat<GF3D5<CCTK_REAL>, 3> tl_gam(make_mat_gf());
-  const smat<vec<GF3D5<CCTK_REAL>, 3>, 3> tl_dgam(make_mat_vec_gf());
-  const smat<smat<GF3D5<CCTK_REAL>, 3>, 3> tl_ddgam(make_mat_mat_gf());
-  calcderivs2(tl_gam, tl_dgam, tl_ddgam, gf_gam);
-
-  const smat<GF3D5<CCTK_REAL>, 3> tl_exK(make_mat_gf());
-  const smat<vec<GF3D5<CCTK_REAL>, 3>, 3> tl_dexK(make_mat_vec_gf());
-  calcderivs(tl_exK, tl_dexK, gf_exK);
-
-  const GF3D5<CCTK_REAL> tl_alpha(make_gf());
-  calccopy(tl_alpha, gf_alpha);
-
-  const vec<GF3D5<CCTK_REAL>, 3> tl_beta(make_vec_gf());
-  calccopy(tl_beta, gf_beta);
-
-  if (itmp != ntmps)
-    CCTK_VERROR("Wrong number of temporary variables: ntmps=%d itmp=%d", ntmps,
-                itmp);
-  itmp = -1;
-
-  // simd types
-  typedef simd<CCTK_REAL> vreal;
-  typedef simdl<CCTK_REAL> vbool;
-  constexpr size_t vsize = std::tuple_size_v<vreal>;
-
-  // parameters
-  const CCTK_REAL cpi = M_PI;
-
-#ifdef __CUDACC__
-  const nvtxRangeId_t range = nvtxRangeStartA("ADMconstraints::constraints");
-#endif
-
-#include "../wolfram/ADM_set_constraint.hxx"
-
-#ifdef __CUDACC__
-  nvtxRangeEnd(range);
-#endif
+  // The order is chosen here, on the host, once per call
+  switch (deriv_order) {
+  case 2:
+    constraints<2>(CCTK_PASS_CTOC);
+    break;
+  case 4:
+    constraints<4>(CCTK_PASS_CTOC);
+    break;
+  case 6:
+    constraints<6>(CCTK_PASS_CTOC);
+    break;
+  case 8:
+    constraints<8>(CCTK_PASS_CTOC);
+    break;
+  default:
+    CCTK_VERROR("Unsupported deriv_order %d", int(deriv_order));
+  }
 }
-
 } // namespace ADMconstraints
