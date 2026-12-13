@@ -733,58 +733,97 @@ Gt311*invgamt11 + 2*Gt312*invgamt12 + 2*Gt313*invgamt13 + Gt322*invgamt22 +
 const auto exAt11 = p_exAt11[ijk];
 const auto exAt12 = p_exAt12[ijk];
 const auto exAt13 = p_exAt13[ijk];
+const auto
+exAtUD11
+=
+invgamt11*exAt11 + invgamt12*exAt12 + invgamt13*exAt13
+;
+
 const auto exAt22 = p_exAt22[ijk];
 const auto exAt23 = p_exAt23[ijk];
+const auto
+exAtUD12
+=
+invgamt11*exAt12 + invgamt12*exAt22 + invgamt13*exAt23
+;
+
 const auto exAt33 = p_exAt33[ijk];
+const auto
+exAtUD13
+=
+invgamt11*exAt13 + invgamt12*exAt23 + invgamt13*exAt33
+;
+
+const auto
+exAtUD21
+=
+invgamt12*exAt11 + invgamt22*exAt12 + invgamt23*exAt13
+;
+
+const auto
+exAtUD22
+=
+invgamt12*exAt12 + invgamt22*exAt22 + invgamt23*exAt23
+;
+
+const auto
+exAtUD23
+=
+invgamt12*exAt13 + invgamt22*exAt23 + invgamt23*exAt33
+;
+
+const auto
+exAtUD31
+=
+invgamt13*exAt11 + invgamt23*exAt12 + invgamt33*exAt13
+;
+
+const auto
+exAtUD32
+=
+invgamt13*exAt12 + invgamt23*exAt22 + invgamt33*exAt23
+;
+
+const auto
+exAtUD33
+=
+invgamt13*exAt13 + invgamt23*exAt23 + invgamt33*exAt33
+;
+
 const auto
 exAtUU11
 =
-Power(invgamt11,2)*exAt11 + 2*invgamt11*invgamt12*exAt12 +
-  2*invgamt11*invgamt13*exAt13 + Power(invgamt12,2)*exAt22 +
-  2*invgamt12*invgamt13*exAt23 + Power(invgamt13,2)*exAt33
+exAtUD11*invgamt11 + exAtUD12*invgamt12 + exAtUD13*invgamt13
 ;
 
 const auto
 exAtUU12
 =
-invgamt11*invgamt12*exAt11 + (Power(invgamt12,2) + invgamt11*invgamt22)*
-   exAt12 + invgamt12*invgamt13*exAt13 + invgamt11*invgamt23*exAt13 +
-  invgamt12*invgamt22*exAt22 + invgamt13*invgamt22*exAt23 +
-  invgamt12*invgamt23*exAt23 + invgamt13*invgamt23*exAt33
+exAtUD11*invgamt12 + exAtUD12*invgamt22 + exAtUD13*invgamt23
 ;
 
 const auto
 exAtUU13
 =
-invgamt11*invgamt13*exAt11 + (invgamt12*invgamt13 + invgamt11*invgamt23)*
-   exAt12 + Power(invgamt13,2)*exAt13 + invgamt11*invgamt33*exAt13 +
-  invgamt12*invgamt23*exAt22 + invgamt13*invgamt23*exAt23 +
-  invgamt12*invgamt33*exAt23 + invgamt13*invgamt33*exAt33
+exAtUD11*invgamt13 + exAtUD12*invgamt23 + exAtUD13*invgamt33
 ;
 
 const auto
 exAtUU22
 =
-Power(invgamt12,2)*exAt11 + 2*invgamt12*invgamt22*exAt12 +
-  2*invgamt12*invgamt23*exAt13 + Power(invgamt22,2)*exAt22 +
-  2*invgamt22*invgamt23*exAt23 + Power(invgamt23,2)*exAt33
+exAtUD21*invgamt12 + exAtUD22*invgamt22 + exAtUD23*invgamt23
 ;
 
 const auto
 exAtUU23
 =
-invgamt12*invgamt13*exAt11 + (invgamt13*invgamt22 + invgamt12*invgamt23)*
-   exAt12 + invgamt13*invgamt23*exAt13 + invgamt12*invgamt33*exAt13 +
-  invgamt22*invgamt23*exAt22 + Power(invgamt23,2)*exAt23 +
-  invgamt22*invgamt33*exAt23 + invgamt23*invgamt33*exAt33
+exAtUD21*invgamt13 + exAtUD22*invgamt23 + exAtUD23*invgamt33
 ;
 
 const auto
 exAtUU33
 =
-Power(invgamt13,2)*exAt11 + 2*invgamt13*invgamt23*exAt12 +
-  2*invgamt13*invgamt33*exAt13 + Power(invgamt23,2)*exAt22 +
-  2*invgamt23*invgamt33*exAt23 + Power(invgamt33,2)*exAt33
+exAtUD31*invgamt13 + exAtUD32*invgamt23 + exAtUD33*invgamt33
 ;
 
 const auto ddW11 = p_ddW11[ijk5];
@@ -1353,13 +1392,11 @@ const auto dexAt211 = p_dexAt211[ijk5];
 const auto dexAt311 = p_dexAt311[ijk5];
 dtexAt11[ijk]
 =
-beta1*dexAt111 + beta2*dexAt211 + beta3*dexAt311 + 2*dbeta11*exAt11 -
-  0.6666666666666666*(dbeta11 + dbeta22 + dbeta33)*exAt11 -
-  2*invgamt11*alpha*Power(exAt11,2) + 2*dbeta12*exAt12 -
-  4*invgamt12*alpha*exAt11*exAt12 - 2*invgamt22*alpha*Power(exAt12,2) +
-  2*dbeta13*exAt13 - 4*invgamt13*alpha*exAt11*exAt13 -
-  4*invgamt23*alpha*exAt12*exAt13 - 2*invgamt33*alpha*Power(exAt13,2) +
-  alpha*exAt11*exKh + 2*alpha*exAt11*Theta + exAtSrc11*Power(W,2) -
+beta1*dexAt111 + beta2*dexAt211 + beta3*dexAt311 - 2*exAtUD11*alpha*exAt11 +
+  2*dbeta11*exAt11 - 0.6666666666666666*(dbeta11 + dbeta22 + dbeta33)*
+   exAt11 - 2*exAtUD21*alpha*exAt12 + 2*dbeta12*exAt12 -
+  2*exAtUD31*alpha*exAt13 + 2*dbeta13*exAt13 + alpha*exAt11*exKh +
+  2*alpha*exAt11*Theta + exAtSrc11*Power(W,2) -
   0.3333333333333333*trexAtSrc*gamt11*Power(W,2)
 ;
 
@@ -1368,15 +1405,11 @@ const auto dexAt212 = p_dexAt212[ijk5];
 const auto dexAt312 = p_dexAt312[ijk5];
 dtexAt12[ijk]
 =
-beta1*dexAt112 + beta2*dexAt212 + beta3*dexAt312 + dbeta21*exAt11 +
+beta1*dexAt112 + beta2*dexAt212 + beta3*dexAt312 - 2*exAtUD12*alpha*exAt11 +
+  dbeta21*exAt11 - 2*exAtUD22*alpha*exAt12 +
   0.3333333333333333*dbeta11*exAt12 + 0.3333333333333333*dbeta22*exAt12 -
-  0.6666666666666666*dbeta33*exAt12 - 2*invgamt11*alpha*exAt11*exAt12 -
-  2*invgamt12*alpha*Power(exAt12,2) + dbeta23*exAt13 -
-  2*invgamt13*alpha*exAt12*exAt13 + dbeta12*exAt22 -
-  2*invgamt12*alpha*exAt11*exAt22 - 2*invgamt22*alpha*exAt12*exAt22 -
-  2*invgamt23*alpha*exAt13*exAt22 + dbeta13*exAt23 -
-  2*invgamt13*alpha*exAt11*exAt23 - 2*invgamt23*alpha*exAt12*exAt23 -
-  2*invgamt33*alpha*exAt13*exAt23 + alpha*exAt12*exKh +
+  0.6666666666666666*dbeta33*exAt12 - 2*exAtUD32*alpha*exAt13 +
+  dbeta23*exAt13 + dbeta12*exAt22 + dbeta13*exAt23 + alpha*exAt12*exKh +
   2*alpha*exAt12*Theta + exAtSrc12*Power(W,2) -
   0.3333333333333333*trexAtSrc*gamt12*Power(W,2)
 ;
@@ -1386,15 +1419,11 @@ const auto dexAt213 = p_dexAt213[ijk5];
 const auto dexAt313 = p_dexAt313[ijk5];
 dtexAt13[ijk]
 =
-beta1*dexAt113 + beta2*dexAt213 + beta3*dexAt313 + dbeta31*exAt11 +
-  dbeta32*exAt12 + 0.3333333333333333*dbeta11*exAt13 -
-  0.6666666666666666*dbeta22*exAt13 + 0.3333333333333333*dbeta33*exAt13 -
-  2*invgamt11*alpha*exAt11*exAt13 - 2*invgamt12*alpha*exAt12*exAt13 -
-  2*invgamt13*alpha*Power(exAt13,2) + dbeta12*exAt23 -
-  2*invgamt12*alpha*exAt11*exAt23 - 2*invgamt22*alpha*exAt12*exAt23 -
-  2*invgamt23*alpha*exAt13*exAt23 + dbeta13*exAt33 -
-  2*invgamt13*alpha*exAt11*exAt33 - 2*invgamt23*alpha*exAt12*exAt33 -
-  2*invgamt33*alpha*exAt13*exAt33 + alpha*exAt13*exKh +
+beta1*dexAt113 + beta2*dexAt213 + beta3*dexAt313 - 2*exAtUD13*alpha*exAt11 +
+  dbeta31*exAt11 - 2*exAtUD23*alpha*exAt12 + dbeta32*exAt12 -
+  2*exAtUD33*alpha*exAt13 + 0.3333333333333333*dbeta11*exAt13 -
+  0.6666666666666666*dbeta22*exAt13 + 0.3333333333333333*dbeta33*exAt13 +
+  dbeta12*exAt23 + dbeta13*exAt33 + alpha*exAt13*exKh +
   2*alpha*exAt13*Theta + exAtSrc13*Power(W,2) -
   0.3333333333333333*trexAtSrc*gamt13*Power(W,2)
 ;
@@ -1404,13 +1433,11 @@ const auto dexAt222 = p_dexAt222[ijk5];
 const auto dexAt322 = p_dexAt322[ijk5];
 dtexAt22[ijk]
 =
-beta1*dexAt122 + beta2*dexAt222 + beta3*dexAt322 + 2*dbeta21*exAt12 -
-  2*invgamt11*alpha*Power(exAt12,2) + 2*dbeta22*exAt22 -
+beta1*dexAt122 + beta2*dexAt222 + beta3*dexAt322 - 2*exAtUD12*alpha*exAt12 +
+  2*dbeta21*exAt12 - 2*exAtUD22*alpha*exAt22 + 2*dbeta22*exAt22 -
   0.6666666666666666*(dbeta11 + dbeta22 + dbeta33)*exAt22 -
-  4*invgamt12*alpha*exAt12*exAt22 - 2*invgamt22*alpha*Power(exAt22,2) +
-  2*dbeta23*exAt23 - 4*invgamt13*alpha*exAt12*exAt23 -
-  4*invgamt23*alpha*exAt22*exAt23 - 2*invgamt33*alpha*Power(exAt23,2) +
-  alpha*exAt22*exKh + 2*alpha*exAt22*Theta + exAtSrc22*Power(W,2) -
+  2*exAtUD32*alpha*exAt23 + 2*dbeta23*exAt23 + alpha*exAt22*exKh +
+  2*alpha*exAt22*Theta + exAtSrc22*Power(W,2) -
   0.3333333333333333*trexAtSrc*gamt22*Power(W,2)
 ;
 
@@ -1419,15 +1446,12 @@ const auto dexAt223 = p_dexAt223[ijk5];
 const auto dexAt323 = p_dexAt323[ijk5];
 dtexAt23[ijk]
 =
-beta1*dexAt123 + beta2*dexAt223 + beta3*dexAt323 + dbeta31*exAt12 +
-  dbeta21*exAt13 - 2*invgamt11*alpha*exAt12*exAt13 + dbeta32*exAt22 -
-  2*invgamt12*alpha*exAt13*exAt22 - 0.6666666666666666*dbeta11*exAt23 +
-  0.3333333333333333*dbeta22*exAt23 + 0.3333333333333333*dbeta33*exAt23 -
-  2*invgamt12*alpha*exAt12*exAt23 - 2*invgamt13*alpha*exAt13*exAt23 -
-  2*invgamt22*alpha*exAt22*exAt23 - 2*invgamt23*alpha*Power(exAt23,2) +
-  dbeta23*exAt33 - 2*invgamt13*alpha*exAt12*exAt33 -
-  2*invgamt23*alpha*exAt22*exAt33 - 2*invgamt33*alpha*exAt23*exAt33 +
-  alpha*exAt23*exKh + 2*alpha*exAt23*Theta + exAtSrc23*Power(W,2) -
+beta1*dexAt123 + beta2*dexAt223 + beta3*dexAt323 - 2*exAtUD13*alpha*exAt12 +
+  dbeta31*exAt12 + dbeta21*exAt13 - 2*exAtUD23*alpha*exAt22 +
+  dbeta32*exAt22 - 2*exAtUD33*alpha*exAt23 -
+  0.6666666666666666*dbeta11*exAt23 + 0.3333333333333333*dbeta22*exAt23 +
+  0.3333333333333333*dbeta33*exAt23 + dbeta23*exAt33 + alpha*exAt23*exKh +
+  2*alpha*exAt23*Theta + exAtSrc23*Power(W,2) -
   0.3333333333333333*trexAtSrc*gamt23*Power(W,2)
 ;
 
@@ -1436,12 +1460,10 @@ const auto dexAt233 = p_dexAt233[ijk5];
 const auto dexAt333 = p_dexAt333[ijk5];
 dtexAt33[ijk]
 =
-beta1*dexAt133 + beta2*dexAt233 + beta3*dexAt333 + 2*dbeta31*exAt13 -
-  2*invgamt11*alpha*Power(exAt13,2) + 2*dbeta32*exAt23 -
-  4*invgamt12*alpha*exAt13*exAt23 - 2*invgamt22*alpha*Power(exAt23,2) +
-  2*dbeta33*exAt33 - 0.6666666666666666*(dbeta11 + dbeta22 + dbeta33)*
-   exAt33 - 4*invgamt13*alpha*exAt13*exAt33 -
-  4*invgamt23*alpha*exAt23*exAt33 - 2*invgamt33*alpha*Power(exAt33,2) +
+beta1*dexAt133 + beta2*dexAt233 + beta3*dexAt333 - 2*exAtUD13*alpha*exAt13 +
+  2*dbeta31*exAt13 - 2*exAtUD23*alpha*exAt23 + 2*dbeta32*exAt23 -
+  2*exAtUD33*alpha*exAt33 + 2*dbeta33*exAt33 -
+  0.6666666666666666*(dbeta11 + dbeta22 + dbeta33)*exAt33 +
   alpha*exAt33*exKh + 2*alpha*exAt33*Theta + exAtSrc33*Power(W,2) -
   0.3333333333333333*trexAtSrc*gamt33*Power(W,2)
 ;

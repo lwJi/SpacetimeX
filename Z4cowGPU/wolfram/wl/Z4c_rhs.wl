@@ -28,7 +28,9 @@ SetEQN[Gt[k_, i_, j_], invgamt[k, l] GtDDD[-l, i, j]];
 
 SetEQN[trGtd[i_], invgamt[k, l] Gt[i, -k, -l]];
 
-SetEQN[exAtUU[i_, j_], invgamt[i, k] invgamt[j, l] exAt[-k, -l]];
+SetEQN[exAtUD[i_, j_], invgamt[i, k] exAt[-k, j]];
+
+SetEQN[exAtUU[i_, j_], invgamt[j, l] exAtUD[i, -l]];
 
 SetEQN[tDtDW[i_, j_], ddW[i, j] - Gt[k, i, j] dW[-k]];
 
@@ -112,7 +114,7 @@ SetEQN[dtexKh[], beta[k] dexKh[-k] - invgam[k, l] DDalpha[-k, -l] + alpha[] (exA
 
 (* (4) *)
 
-SetEQN[dtexAt[i_, j_], beta[k] dexAt[-k, i, j] + W[] ^ 2 (exAtSrc[i, j] - 1/3 gamt[i, j] trexAtSrc[]) + alpha[] ((exKh[] + 2 Theta[]) exAt[i, j] - 2 invgamt[k, l] exAt[-k, i] exAt[-l, j]) + (exAt[-k, i] dbeta[j, k] + exAt[-k, j] dbeta[i, k]) - 2/3 exAt[i, j] dbeta[-k, k]];
+SetEQN[dtexAt[i_, j_], beta[k] dexAt[-k, i, j] + W[] ^ 2 (exAtSrc[i, j] - 1/3 gamt[i, j] trexAtSrc[]) + alpha[] ((exKh[] + 2 Theta[]) exAt[i, j] - 2 exAt[-k, i] exAtUD[k, j]) + (exAt[-k, i] dbeta[j, k] + exAt[-k, j] dbeta[i, k]) - 2/3 exAt[i, j] dbeta[-k, k]];
 
 (* (5) *)
 
