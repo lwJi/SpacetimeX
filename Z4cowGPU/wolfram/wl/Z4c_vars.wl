@@ -66,6 +66,17 @@ ddEvolVars =
     {ddbeta[-i, -j, k], Symmetric[{-i, -j}], DerivativeOf -> beta, PrintAs -> "\[PartialD]\[PartialD]\[Beta]"}
   ];
 
+(*
+    Contractions of a derivative that one statement reads. A script that
+    stores them binds them to tiles.
+*)
+
+ContractionVars =
+  DefTensors[
+    {trddgamt[-i, -j], Symmetric[{-i, -j}]},
+    {betadexAt[-i, -j], Symmetric[{-i, -j}]}
+  ];
+
 TmunuVars =
   DefTensors[
     {eTtt[], PrintAs -> "\!\(\*SubscriptBox[\(T\), \(tt\)]\)"},

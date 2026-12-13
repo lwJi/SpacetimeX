@@ -50,6 +50,10 @@ SetEQN[DDalpha[i_, j_], ddalpha[i, j] - Gt[k, i, j] dalpha[-k] + dlnW[i] dalpha[
 
 SetEQN[RtW[i_, j_], invW[] tDtDW[i, j] + invW[] gamt[i, j] invgamt[k, l] tDtDW[-k, -l] - 2 gamt[i, j] invgamt[k, l] dlnW[-k] dlnW[-l]];
 
+(* the second derivatives of gamt as Rt reads them *)
+
+SetEQN[trddgamt[i_, j_], invgamt[l, m] ddgamt[-l, -m, i, j]];
+
 (* (9) *)
 
 SetEQN[Rt[i_, j_], -(1/2) invgamt[l, m] ddgamt[-l, -m, i, j] + 1/2 (gamt[-k, i] dtrGt[j, k] + gamt[-k, j] dtrGt[i, k]) + 1/2 trGtd[k] (GtDDD[i, j, -k] + GtDDD[j, i, -k]) + ((Gt[k, -l, i] GtDDU[j, -k, l] + Gt[k, -l, j] GtDDU[i, -k, l]) + Gt[k, i, -m] GtDDU[-k, j, m])];
@@ -111,6 +115,10 @@ SetEQN[dtgamt[i_, j_], beta[k] dgamt[-k, i, j] - 2 alpha[] exAt[i, j] + (gamt[-k
 (* (3) *)
 
 SetEQN[dtexKh[], beta[k] dexKh[-k] - invgam[k, l] DDalpha[-k, -l] + alpha[] (exAt[-k, -l] exAtUU[k, l] + 1/3 (exKh[] + 2 Theta[]) ^ 2) + 4 cpi alpha[] (trSs[] + rho[]) + alpha[] ckappa1 (1 - ckappa2) Theta[]];
+
+(* the advection term of (4) *)
+
+SetEQN[betadexAt[i_, j_], beta[k] dexAt[-k, i, j]];
 
 (* (4) *)
 

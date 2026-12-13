@@ -43,7 +43,24 @@ class PhaseProfiler {
 public:
   // `temporaries` is both the allocation and the release of the temporaries.
   // The other phases are their kernels.
-  enum phase_t { temporaries, derivs, rhs, diss, num_phases };
+  //
+  // The five `probe_*` phases are the passes of the probe of the stored
+  // contractions, which run between `derivs` and `rhs` and change no value
+  // that is read. `whole` is the kernels of a family as `derivs` has them, a
+  // second time. `sum` and `contracted` are the same kernels storing the sum
+  // or the contraction of the derivatives where `whole` stores each of them.
+  enum phase_t {
+    temporaries,
+    derivs,
+    rhs,
+    diss,
+    probe_gamt_whole,
+    probe_gamt_sum,
+    probe_gamt_contracted,
+    probe_exAt_whole,
+    probe_exAt_contracted,
+    num_phases
+  };
 
 private:
   static std::mutex mutex;
@@ -63,6 +80,16 @@ private:
         handles1[derivs] = CCTK_TimerCreate("Z4cowGPU_RHS::derivs");
         handles1[rhs] = CCTK_TimerCreate("Z4cowGPU_RHS::rhs");
         handles1[diss] = CCTK_TimerCreate("Z4cowGPU_RHS::diss");
+        handles1[probe_gamt_whole] =
+            CCTK_TimerCreate("Z4cowGPU_RHS::probe_gamt_whole");
+        handles1[probe_gamt_sum] =
+            CCTK_TimerCreate("Z4cowGPU_RHS::probe_gamt_sum");
+        handles1[probe_gamt_contracted] =
+            CCTK_TimerCreate("Z4cowGPU_RHS::probe_gamt_contracted");
+        handles1[probe_exAt_whole] =
+            CCTK_TimerCreate("Z4cowGPU_RHS::probe_exAt_whole");
+        handles1[probe_exAt_contracted] =
+            CCTK_TimerCreate("Z4cowGPU_RHS::probe_exAt_contracted");
       }
       return handles1;
     }();
@@ -181,7 +208,9 @@ extern "C" void Z4cowGPU_RHS(CCTK_ARGUMENTS) {
     profiler.start(PhaseProfiler::temporaries);
 
     // Tile variables for derivatives and so on
-    const int ntmps = 132;
+    // 132 that the RHS kernel reads, and 18 that the probe writes and
+    // nothing reads
+    const int ntmps = 150;
     int itmp = 0;
     const GF3D5layout layout5 = FiniteDiffX::get_GF3D5layout<0, 0, 0>(cctkGH);
     FiniteDiffX::GF3D5Factory<CCTK_REAL> fct(layout5, ntmps, itmp);
@@ -199,6 +228,12 @@ extern "C" void Z4cowGPU_RHS(CCTK_ARGUMENTS) {
     const auto tl_dbeta = fct.make_vec_vec_gf();
     const auto tl_ddbeta = fct.make_vec_smat_gf();
 
+    // The arrays of the probe, after the 132 so that those are where they
+    // are without it
+    const auto tl_probe_sum = fct.make_smat_gf();
+    const auto tl_trddgamt = fct.make_smat_gf();
+    const auto tl_betadexAt = fct.make_smat_gf();
+
     if (itmp != ntmps)
       CCTK_VERROR("Wrong number of temporary variables: ntmps=%d itmp=%d",
                   ntmps, itmp);
@@ -215,6 +250,13 @@ extern "C" void Z4cowGPU_RHS(CCTK_ARGUMENTS) {
                               deriv_order);
     };
 
+    // What the launchers that hand the derivatives of one field to a sink
+    // take: the arrays of its first derivatives, and the field. The element
+    // count is written out, since `std::array{tl_dgamt[0]}` deduces a copy
+    // of the inner array.
+    using dgf1 = std::array<std::array<GF3D5<CCTK_REAL>, 3>, 1>;
+    using gf1 = std::array<const CCTK_REAL *, 1>;
+
     profiler.start(PhaseProfiler::derivs);
 
     calcderivs2nd(tl_dW, tl_ddW, gf_W);
@@ -225,6 +267,44 @@ extern "C" void Z4cowGPU_RHS(CCTK_ARGUMENTS) {
     calcderivs1st(tl_dTheta, gf_Theta);
     calcderivs2nd(tl_dalpha, tl_ddalpha, gf_alpha);
     calcderivs2nd(tl_dbeta, tl_ddbeta, gf_beta);
+
+    // The probe: five passes over `gamt` and `exAt`, each under a timer of
+    // its own. They store again the values that are there, or values that
+    // nothing reads, so the RHS kernel below reads what it reads without
+    // them.
+
+    // The six kernel pairs of `gamt`, as above
+    profiler.start(PhaseProfiler::probe_gamt_whole);
+    calcderivs2nd(tl_dgamt, tl_ddgamt, gf_gamt);
+
+    // The same six pairs, the second kernel storing `d_x` and the plain sum
+    // of its six second derivatives: two stores for seven. The sink is
+    // written here and not in a generic lambda, as nvcc requires of an
+    // extended lambda.
+    profiler.start(PhaseProfiler::probe_gamt_sum);
+    for (int a = 0; a < 6; ++a) {
+      const auto p_sum = tl_probe_sum[a].ptr;
+      calc_derivs2nd<0, 0, 0>(
+          grid, layout5, dgf1{tl_dgamt[a]}, layout2, gf1{gf_gamt[a]}, invDxyz,
+          deriv_order,
+          [=] CCTK_DEVICE(const PointDesc &p,
+                          const std::array<std::array<CCTK_REAL, 6>, 1> &dd)
+              CCTK_ATTRIBUTE_ALWAYS_INLINE {
+                const int ijk5 = layout5.linear(p.i, p.j, p.k);
+                p_sum[ijk5] = dd[0][0] + dd[0][1] + dd[0][2] + dd[0][3] +
+                              dd[0][4] + dd[0][5];
+              });
+    }
+
+    // The same six pairs storing `d_x` and `trddgamt`, then the six kernels
+    // of `exAt` as above under `probe_exAt_whole`, then the same six storing
+    // `betadexAt` under `probe_exAt_contracted`: the header starts those two
+    // timers itself. In a block, since the header names `gamt11` as a
+    // pointer and the RHS kernel names it as a value.
+    profiler.start(PhaseProfiler::probe_gamt_contracted);
+    {
+#include "../wolfram/Z4cowGPU_store_derivs_GF3D5.hxx"
+    }
 
     profiler.start(PhaseProfiler::rhs);
 
