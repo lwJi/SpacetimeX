@@ -698,57 +698,93 @@ Gt311*invgamt11 + 2*Gt312*invgamt12 + 2*Gt313*invgamt13 + Gt322*invgamt22 +
 ;
 
 const auto
+exAtUD11
+=
+invgamt11*exAt11[ijk] + invgamt12*exAt12[ijk] + invgamt13*exAt13[ijk]
+;
+
+const auto
+exAtUD12
+=
+invgamt11*exAt12[ijk] + invgamt12*exAt22[ijk] + invgamt13*exAt23[ijk]
+;
+
+const auto
+exAtUD13
+=
+invgamt11*exAt13[ijk] + invgamt12*exAt23[ijk] + invgamt13*exAt33[ijk]
+;
+
+const auto
+exAtUD21
+=
+invgamt12*exAt11[ijk] + invgamt22*exAt12[ijk] + invgamt23*exAt13[ijk]
+;
+
+const auto
+exAtUD22
+=
+invgamt12*exAt12[ijk] + invgamt22*exAt22[ijk] + invgamt23*exAt23[ijk]
+;
+
+const auto
+exAtUD23
+=
+invgamt12*exAt13[ijk] + invgamt22*exAt23[ijk] + invgamt23*exAt33[ijk]
+;
+
+const auto
+exAtUD31
+=
+invgamt13*exAt11[ijk] + invgamt23*exAt12[ijk] + invgamt33*exAt13[ijk]
+;
+
+const auto
+exAtUD32
+=
+invgamt13*exAt12[ijk] + invgamt23*exAt22[ijk] + invgamt33*exAt23[ijk]
+;
+
+const auto
+exAtUD33
+=
+invgamt13*exAt13[ijk] + invgamt23*exAt23[ijk] + invgamt33*exAt33[ijk]
+;
+
+const auto
 exAtUU11
 =
-Power(invgamt11,2)*exAt11[ijk] + 2*invgamt11*invgamt12*exAt12[ijk] +
-  2*invgamt11*invgamt13*exAt13[ijk] + Power(invgamt12,2)*exAt22[ijk] +
-  2*invgamt12*invgamt13*exAt23[ijk] + Power(invgamt13,2)*exAt33[ijk]
+exAtUD11*invgamt11 + exAtUD12*invgamt12 + exAtUD13*invgamt13
 ;
 
 const auto
 exAtUU12
 =
-invgamt11*invgamt12*exAt11[ijk] +
-  (Power(invgamt12,2) + invgamt11*invgamt22)*exAt12[ijk] +
-  invgamt12*invgamt13*exAt13[ijk] + invgamt11*invgamt23*exAt13[ijk] +
-  invgamt12*invgamt22*exAt22[ijk] + invgamt13*invgamt22*exAt23[ijk] +
-  invgamt12*invgamt23*exAt23[ijk] + invgamt13*invgamt23*exAt33[ijk]
+exAtUD11*invgamt12 + exAtUD12*invgamt22 + exAtUD13*invgamt23
 ;
 
 const auto
 exAtUU13
 =
-invgamt11*invgamt13*exAt11[ijk] +
-  (invgamt12*invgamt13 + invgamt11*invgamt23)*exAt12[ijk] +
-  Power(invgamt13,2)*exAt13[ijk] + invgamt11*invgamt33*exAt13[ijk] +
-  invgamt12*invgamt23*exAt22[ijk] + invgamt13*invgamt23*exAt23[ijk] +
-  invgamt12*invgamt33*exAt23[ijk] + invgamt13*invgamt33*exAt33[ijk]
+exAtUD11*invgamt13 + exAtUD12*invgamt23 + exAtUD13*invgamt33
 ;
 
 const auto
 exAtUU22
 =
-Power(invgamt12,2)*exAt11[ijk] + 2*invgamt12*invgamt22*exAt12[ijk] +
-  2*invgamt12*invgamt23*exAt13[ijk] + Power(invgamt22,2)*exAt22[ijk] +
-  2*invgamt22*invgamt23*exAt23[ijk] + Power(invgamt23,2)*exAt33[ijk]
+exAtUD21*invgamt12 + exAtUD22*invgamt22 + exAtUD23*invgamt23
 ;
 
 const auto
 exAtUU23
 =
-invgamt12*invgamt13*exAt11[ijk] +
-  (invgamt13*invgamt22 + invgamt12*invgamt23)*exAt12[ijk] +
-  invgamt13*invgamt23*exAt13[ijk] + invgamt12*invgamt33*exAt13[ijk] +
-  invgamt22*invgamt23*exAt22[ijk] + Power(invgamt23,2)*exAt23[ijk] +
-  invgamt22*invgamt33*exAt23[ijk] + invgamt23*invgamt33*exAt33[ijk]
+exAtUD21*invgamt13 + exAtUD22*invgamt23 + exAtUD23*invgamt33
 ;
 
 const auto
 exAtUU33
 =
-Power(invgamt13,2)*exAt11[ijk] + 2*invgamt13*invgamt23*exAt12[ijk] +
-  2*invgamt13*invgamt33*exAt13[ijk] + Power(invgamt23,2)*exAt22[ijk] +
-  2*invgamt23*invgamt33*exAt23[ijk] + Power(invgamt33,2)*exAt33[ijk]
+exAtUD31*invgamt13 + exAtUD32*invgamt23 + exAtUD33*invgamt33
 ;
 
 const auto
@@ -1245,84 +1281,58 @@ dtexAt11[ijk]
 =
 dexAt111*beta1[ijk] + dexAt211*beta2[ijk] + dexAt311*beta3[ijk] +
   2*dbeta11*exAt11[ijk] - 0.6666666666666666*(dbeta11 + dbeta22 + dbeta33)*
-   exAt11[ijk] - 2*invgamt11*alpha[ijk]*Power(exAt11[ijk],2) +
-  2*dbeta12*exAt12[ijk] - 4*invgamt12*alpha[ijk]*exAt11[ijk]*exAt12[ijk] -
-  2*invgamt22*alpha[ijk]*Power(exAt12[ijk],2) + 2*dbeta13*exAt13[ijk] -
-  4*invgamt13*alpha[ijk]*exAt11[ijk]*exAt13[ijk] -
-  4*invgamt23*alpha[ijk]*exAt12[ijk]*exAt13[ijk] -
-  2*invgamt33*alpha[ijk]*Power(exAt13[ijk],2) +
-  alpha[ijk]*exAt11[ijk]*exKh[ijk] + 2*alpha[ijk]*exAt11[ijk]*Theta[ijk] +
-  exAtSrc11*Power(W[ijk],2) - 0.3333333333333333*trexAtSrc*gamt11[ijk]*
-   Power(W[ijk],2)
+   exAt11[ijk] - 2*exAtUD11*alpha[ijk]*exAt11[ijk] + 2*dbeta12*exAt12[ijk] -
+  2*exAtUD21*alpha[ijk]*exAt12[ijk] + 2*dbeta13*exAt13[ijk] -
+  2*exAtUD31*alpha[ijk]*exAt13[ijk] + alpha[ijk]*exAt11[ijk]*exKh[ijk] +
+  2*alpha[ijk]*exAt11[ijk]*Theta[ijk] + exAtSrc11*Power(W[ijk],2) -
+  0.3333333333333333*trexAtSrc*gamt11[ijk]*Power(W[ijk],2)
 ;
 
 dtexAt12[ijk]
 =
 dexAt112*beta1[ijk] + dexAt212*beta2[ijk] + dexAt312*beta3[ijk] +
-  dbeta21*exAt11[ijk] + dbeta11*exAt12[ijk] + dbeta22*exAt12[ijk] -
+  dbeta21*exAt11[ijk] - 2*exAtUD12*alpha[ijk]*exAt11[ijk] +
+  dbeta11*exAt12[ijk] + dbeta22*exAt12[ijk] -
   0.6666666666666666*(dbeta11 + dbeta22 + dbeta33)*exAt12[ijk] -
-  2*invgamt11*alpha[ijk]*exAt11[ijk]*exAt12[ijk] -
-  2*invgamt12*alpha[ijk]*Power(exAt12[ijk],2) + dbeta23*exAt13[ijk] -
-  2*invgamt13*alpha[ijk]*exAt12[ijk]*exAt13[ijk] + dbeta12*exAt22[ijk] -
-  2*invgamt12*alpha[ijk]*exAt11[ijk]*exAt22[ijk] -
-  2*invgamt22*alpha[ijk]*exAt12[ijk]*exAt22[ijk] -
-  2*invgamt23*alpha[ijk]*exAt13[ijk]*exAt22[ijk] + dbeta13*exAt23[ijk] -
-  2*invgamt13*alpha[ijk]*exAt11[ijk]*exAt23[ijk] -
-  2*invgamt23*alpha[ijk]*exAt12[ijk]*exAt23[ijk] -
-  2*invgamt33*alpha[ijk]*exAt13[ijk]*exAt23[ijk] +
-  alpha[ijk]*exAt12[ijk]*exKh[ijk] + 2*alpha[ijk]*exAt12[ijk]*Theta[ijk] +
-  exAtSrc12*Power(W[ijk],2) - 0.3333333333333333*trexAtSrc*gamt12[ijk]*
-   Power(W[ijk],2)
+  2*exAtUD22*alpha[ijk]*exAt12[ijk] + dbeta23*exAt13[ijk] -
+  2*exAtUD32*alpha[ijk]*exAt13[ijk] + dbeta12*exAt22[ijk] +
+  dbeta13*exAt23[ijk] + alpha[ijk]*exAt12[ijk]*exKh[ijk] +
+  2*alpha[ijk]*exAt12[ijk]*Theta[ijk] + exAtSrc12*Power(W[ijk],2) -
+  0.3333333333333333*trexAtSrc*gamt12[ijk]*Power(W[ijk],2)
 ;
 
 dtexAt13[ijk]
 =
 dexAt113*beta1[ijk] + dexAt213*beta2[ijk] + dexAt313*beta3[ijk] +
-  dbeta31*exAt11[ijk] + dbeta32*exAt12[ijk] + dbeta11*exAt13[ijk] +
-  dbeta33*exAt13[ijk] - 0.6666666666666666*(dbeta11 + dbeta22 + dbeta33)*
-   exAt13[ijk] - 2*invgamt11*alpha[ijk]*exAt11[ijk]*exAt13[ijk] -
-  2*invgamt12*alpha[ijk]*exAt12[ijk]*exAt13[ijk] -
-  2*invgamt13*alpha[ijk]*Power(exAt13[ijk],2) + dbeta12*exAt23[ijk] -
-  2*invgamt12*alpha[ijk]*exAt11[ijk]*exAt23[ijk] -
-  2*invgamt22*alpha[ijk]*exAt12[ijk]*exAt23[ijk] -
-  2*invgamt23*alpha[ijk]*exAt13[ijk]*exAt23[ijk] + dbeta13*exAt33[ijk] -
-  2*invgamt13*alpha[ijk]*exAt11[ijk]*exAt33[ijk] -
-  2*invgamt23*alpha[ijk]*exAt12[ijk]*exAt33[ijk] -
-  2*invgamt33*alpha[ijk]*exAt13[ijk]*exAt33[ijk] +
-  alpha[ijk]*exAt13[ijk]*exKh[ijk] + 2*alpha[ijk]*exAt13[ijk]*Theta[ijk] +
-  exAtSrc13*Power(W[ijk],2) - 0.3333333333333333*trexAtSrc*gamt13[ijk]*
-   Power(W[ijk],2)
+  dbeta31*exAt11[ijk] - 2*exAtUD13*alpha[ijk]*exAt11[ijk] +
+  dbeta32*exAt12[ijk] - 2*exAtUD23*alpha[ijk]*exAt12[ijk] +
+  dbeta11*exAt13[ijk] + dbeta33*exAt13[ijk] -
+  0.6666666666666666*(dbeta11 + dbeta22 + dbeta33)*exAt13[ijk] -
+  2*exAtUD33*alpha[ijk]*exAt13[ijk] + dbeta12*exAt23[ijk] +
+  dbeta13*exAt33[ijk] + alpha[ijk]*exAt13[ijk]*exKh[ijk] +
+  2*alpha[ijk]*exAt13[ijk]*Theta[ijk] + exAtSrc13*Power(W[ijk],2) -
+  0.3333333333333333*trexAtSrc*gamt13[ijk]*Power(W[ijk],2)
 ;
 
 dtexAt22[ijk]
 =
 dexAt122*beta1[ijk] + dexAt222*beta2[ijk] + dexAt322*beta3[ijk] +
-  2*dbeta21*exAt12[ijk] - 2*invgamt11*alpha[ijk]*Power(exAt12[ijk],2) +
+  2*dbeta21*exAt12[ijk] - 2*exAtUD12*alpha[ijk]*exAt12[ijk] +
   2*dbeta22*exAt22[ijk] - 0.6666666666666666*(dbeta11 + dbeta22 + dbeta33)*
-   exAt22[ijk] - 4*invgamt12*alpha[ijk]*exAt12[ijk]*exAt22[ijk] -
-  2*invgamt22*alpha[ijk]*Power(exAt22[ijk],2) + 2*dbeta23*exAt23[ijk] -
-  4*invgamt13*alpha[ijk]*exAt12[ijk]*exAt23[ijk] -
-  4*invgamt23*alpha[ijk]*exAt22[ijk]*exAt23[ijk] -
-  2*invgamt33*alpha[ijk]*Power(exAt23[ijk],2) +
-  alpha[ijk]*exAt22[ijk]*exKh[ijk] + 2*alpha[ijk]*exAt22[ijk]*Theta[ijk] +
-  exAtSrc22*Power(W[ijk],2) - 0.3333333333333333*trexAtSrc*gamt22[ijk]*
-   Power(W[ijk],2)
+   exAt22[ijk] - 2*exAtUD22*alpha[ijk]*exAt22[ijk] + 2*dbeta23*exAt23[ijk] -
+  2*exAtUD32*alpha[ijk]*exAt23[ijk] + alpha[ijk]*exAt22[ijk]*exKh[ijk] +
+  2*alpha[ijk]*exAt22[ijk]*Theta[ijk] + exAtSrc22*Power(W[ijk],2) -
+  0.3333333333333333*trexAtSrc*gamt22[ijk]*Power(W[ijk],2)
 ;
 
 dtexAt23[ijk]
 =
 dexAt123*beta1[ijk] + dexAt223*beta2[ijk] + dexAt323*beta3[ijk] +
-  dbeta31*exAt12[ijk] + dbeta21*exAt13[ijk] -
-  2*invgamt11*alpha[ijk]*exAt12[ijk]*exAt13[ijk] + dbeta32*exAt22[ijk] -
-  2*invgamt12*alpha[ijk]*exAt13[ijk]*exAt22[ijk] + dbeta22*exAt23[ijk] +
+  dbeta31*exAt12[ijk] - 2*exAtUD13*alpha[ijk]*exAt12[ijk] +
+  dbeta21*exAt13[ijk] + dbeta32*exAt22[ijk] -
+  2*exAtUD23*alpha[ijk]*exAt22[ijk] + dbeta22*exAt23[ijk] +
   dbeta33*exAt23[ijk] - 0.6666666666666666*(dbeta11 + dbeta22 + dbeta33)*
-   exAt23[ijk] - 2*invgamt12*alpha[ijk]*exAt12[ijk]*exAt23[ijk] -
-  2*invgamt13*alpha[ijk]*exAt13[ijk]*exAt23[ijk] -
-  2*invgamt22*alpha[ijk]*exAt22[ijk]*exAt23[ijk] -
-  2*invgamt23*alpha[ijk]*Power(exAt23[ijk],2) + dbeta23*exAt33[ijk] -
-  2*invgamt13*alpha[ijk]*exAt12[ijk]*exAt33[ijk] -
-  2*invgamt23*alpha[ijk]*exAt22[ijk]*exAt33[ijk] -
-  2*invgamt33*alpha[ijk]*exAt23[ijk]*exAt33[ijk] +
+   exAt23[ijk] - 2*exAtUD33*alpha[ijk]*exAt23[ijk] + dbeta23*exAt33[ijk] +
   alpha[ijk]*exAt23[ijk]*exKh[ijk] + 2*alpha[ijk]*exAt23[ijk]*Theta[ijk] +
   exAtSrc23*Power(W[ijk],2) - 0.3333333333333333*trexAtSrc*gamt23[ijk]*
    Power(W[ijk],2)
@@ -1331,13 +1341,10 @@ dexAt123*beta1[ijk] + dexAt223*beta2[ijk] + dexAt323*beta3[ijk] +
 dtexAt33[ijk]
 =
 dexAt133*beta1[ijk] + dexAt233*beta2[ijk] + dexAt333*beta3[ijk] +
-  2*dbeta31*exAt13[ijk] - 2*invgamt11*alpha[ijk]*Power(exAt13[ijk],2) +
-  2*dbeta32*exAt23[ijk] - 4*invgamt12*alpha[ijk]*exAt13[ijk]*exAt23[ijk] -
-  2*invgamt22*alpha[ijk]*Power(exAt23[ijk],2) + 2*dbeta33*exAt33[ijk] -
-  0.6666666666666666*(dbeta11 + dbeta22 + dbeta33)*exAt33[ijk] -
-  4*invgamt13*alpha[ijk]*exAt13[ijk]*exAt33[ijk] -
-  4*invgamt23*alpha[ijk]*exAt23[ijk]*exAt33[ijk] -
-  2*invgamt33*alpha[ijk]*Power(exAt33[ijk],2) +
+  2*dbeta31*exAt13[ijk] - 2*exAtUD13*alpha[ijk]*exAt13[ijk] +
+  2*dbeta32*exAt23[ijk] - 2*exAtUD23*alpha[ijk]*exAt23[ijk] +
+  2*dbeta33*exAt33[ijk] - 0.6666666666666666*(dbeta11 + dbeta22 + dbeta33)*
+   exAt33[ijk] - 2*exAtUD33*alpha[ijk]*exAt33[ijk] +
   alpha[ijk]*exAt33[ijk]*exKh[ijk] + 2*alpha[ijk]*exAt33[ijk]*Theta[ijk] +
   exAtSrc33*Power(W[ijk],2) - 0.3333333333333333*trexAtSrc*gamt33[ijk]*
    Power(W[ijk],2)
