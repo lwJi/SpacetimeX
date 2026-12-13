@@ -97,7 +97,7 @@ Generate["CarpetXGPU", "Z4cowGPU_set_constraint.hxx", {
   "",
 
   Store[ReciprocalVarlist, "Temp"],
-  Store[Drop[Drop[IntermediateVarlist, {4}], {-4, -2}], "Temp"],
+  Store[Drop[IntermediateVarlist, {-4, -2}], "Temp"],
   Store[Drop[DDVarlist, -1], "Temp"],
   Store[RVarlist, "Temp"],
   Store[Drop[MatterVarlist, -2], "Temp"],

@@ -98,7 +98,6 @@ IntermediateVars =
     (* {detinvgamt[], PrintAs -> "1/\!\(\*OverscriptBox[\(\[Gamma]\), \(~\)]\)"}, *)
     {invgamt[i, j], Symmetric[{i, j}], PrintAs -> "\!\(\*OverscriptBox[\(\[Gamma]\), \(~\)]\)"},
     {invgam[i, j], Symmetric[{i, j}], PrintAs -> "\[Gamma]"},
-    {gam[-i, -j], Symmetric[{-i, -j}], PrintAs -> "\[Gamma]"},
     {GtDDD[-k, -i, -j], Symmetric[{-i, -j}], PrintAs -> "\!\(\*OverscriptBox[\(\[CapitalGamma]\), \(~\)]\)"},
     {GtDDU[-k, -i, j], PrintAs -> "\!\(\*OverscriptBox[\(\[CapitalGamma]\), \(~\)]\)"},
     {Gt[k, -i, -j], Symmetric[{-i, -j}], PrintAs -> "\!\(\*OverscriptBox[\(\[CapitalGamma]\), \(~\)]\)"},
@@ -131,6 +130,14 @@ MatterVars =
     {Sm[-i], PrintAs -> "S"},
     {Ss[-i, -j], Symmetric[{-i, -j}], PrintAs -> "S"},
     {trSs[], PrintAs -> "S"}
+  ];
+
+(* the bracket of (4) and its trace *)
+
+exAtSrcVars =
+  DefTensors[
+    {exAtSrc[-i, -j], Symmetric[{-i, -j}]},
+    {trexAtSrc[]}
   ];
 
 (* Constraints *)
