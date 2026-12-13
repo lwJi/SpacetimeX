@@ -7,8 +7,9 @@ These are directions that were taken to make a kernel of Z4cowGPU, WeylScalo or 
 - A verdict holds for what was measured. What it does not cover is listed with it, and a direction is taken again only with a measurement its entry does not have.
 - A direction that misses its prediction gets an entry, whether its code is kept or not. A later measurement extends an entry and does not remove it.
 - Code that is not merged is kept by a tag `tried/<name>`, so the commits an entry names stay reachable when the branch is deleted.
+- A run that changes no code and bounds a direction gets an entry too, with "Run" where the others have "Tried". It names the directions it bounds, and those were not tried.
 
-Every measurement below is of one set-up: a binary black hole at order 8 with 9 levels, subcycling and RK4, on 4 GPUs of Vista with one MPI process each. At the time of the entries the stored path is `calc_derivs_live = no` and the live path is `calc_derivs_live = yes`. The evidence is under `.tasks/`, which is not part of this repository.
+Every measurement below is of one set-up: a binary black hole at order 8 with 9 levels, subcycling and RK4, on 4 GPUs of Vista with one MPI process each. At the time of the entries the stored path is `calc_derivs_live = no` and the live path is `calc_derivs_live = yes`. The two entries of 2026-12-13 each change one thing of that set-up, and name it. The evidence is under `.tasks/`, which is not part of this repository.
 
 ## Every derivative inside the RHS kernel: the live path at order 8 (2026-12-06, `27980670`)
 
@@ -40,16 +41,42 @@ Every measurement below is of one set-up: a binary black hole at order 8 with 9 
 - Kept: nothing on `dev`. The launcher and the parameter of its width, with 32 rows as the default (`b2a0dc8b`), are under the same tag.
 - Evidence: the commit message of `b2a0dc8b`, and `.tasks/z4cowgpu-audit/run-on-gpu-hpc/slab-scan.md`.
 
+## The stencils of the derivative kernels: order 2 in place of order 8 (2026-12-13, `808274d3`, UtilForge `e62dabd`)
+
+- Run: the stored path with `deriv_order = 2` and `diss_order = 3`, in place of 8 and 5, on the binary of `dev`. Per point the 33 derivative kernels then have 0.44 of their instructions and 0.27 of their loads, none of their 132 reciprocals, and the same 132 stores. The 22 dissipation kernels have 0.86 of their instructions and 0.70 of their loads.
+- Idea: at order 8 the derivative kernels, the RHS kernel and the dissipation moved the bytes of their arrays at one rate. That was read either as one limit of memory traffic, or as chance, with the time of the small kernels following their instructions.
+- Predicted, if the time follows the instructions: the derivative kernels at 0.45 to 0.55 and the dissipation at about 0.86. If there is one limit: both at 1.0. The RHS kernel at 1.0 either way, as the control.
+- Measured: the derivative kernels at 0.875, the dissipation at 0.857 to 0.861 and the RHS kernel at 0.995 to 0.996, over five reports.
+- Verdict: neither reading holds for the derivative kernels. What the order changes, which is the width of every stencil, every reciprocal and more than half of the instructions, is an eighth of their time at order 8.
+- Bounds: a change that only makes the stencils of the derivative kernels cheaper leaves them at 0.875 or above. Writing the divisions by the stencil denominators as factors is such a change, and was not tried.
+- Not covered: orders 4 and 6. What the other seven eighths are. The RHS kernel, which the run did not change. The first kernel of each pair of `calc_derivs2nd` covers fewer points at order 2, and that is inside the 0.875. There was one job.
+- Kept: nothing, there is no code.
+- Evidence: `.tasks/z4cowgpu-audit-v3/run-on-gpu-hpc/order-and-box-scan.md`, "Order 2". The prediction was stated before the job was submitted, and is recorded there.
+
+## The launches of the derivative and dissipation kernels: boxes of half the size (2026-12-13, `808274d3`, UtilForge `e62dabd`)
+
+- Run: the same binary at order 8 with every `CarpetX::max_grid_sizes_*` halved. A process then has 7.3 to 7.9 times the box calls on the same points, and each box call launches 33 derivative kernels, 22 dissipation kernels and one RHS kernel.
+- Idea: the run above left most of the time of the derivative kernels unexplained, and 55 launches per box call was one candidate for it.
+- Predicted, if a launch costs nothing: the derivative kernels at 1.00 to 1.07, the dissipation at 1.00 to 1.15 and the RHS kernel at 1.00 to 1.05. Predicted, if a launch has the price a fit to the run above gave it: about 1.7, about 2.4, and 1.02 to 1.07.
+- Measured: 1.53, 1.91 and 1.14. Per extra box call that is 135 µs, 82 µs and 37 µs, the same to 1% in four reports.
+- Verdict: a launch costs between 2.2 and 4.1 µs. With the boxes of the set-up the launches are 4.5% to 8.4% of the time of the derivative kernels and 8.5% to 15.9% of that of the dissipation.
+- Bounds: merging the 33 derivative kernels into 3 leaves them at 0.92 or above by the launches alone. What merged kernels give besides, by loads they share and by fewer passes over the grid functions, was not measured, and the merge was not tried.
+- Not covered: what the 37 µs per box call of the RHS kernel is, which decides between the two ends of the range. The profiler waits for the device after each phase of each box, and no half-grid run was made without it. Other box sizes. There was one job.
+- Kept: nothing, there is no code.
+- Evidence: `.tasks/z4cowgpu-audit-v3/run-on-gpu-hpc/order-and-box-scan.md`, "Half grid".
+
 ## The reasoning that failed
 
-The last two entries came from one way of reasoning. A new direction is more likely to repeat the reasoning than the code, so it is recorded too.
+The entries of the 22 arrays and of the slabs came from one way of reasoning. A new direction is more likely to repeat the reasoning than the code, so it is recorded too.
 
 - **Reads and bytes were counted in the source and priced from other kernels.** The prices were fitted to kernels that move memory and take a few stencils: the derivative kernels, the dissipation and the linear combination of the integrator. For the kernel that stores `d_y` and `d_z` the fit was within 30%. For the RHS kernel it was low by a factor of 2.8, and a stencil read inside that kernel cost about 13 times the fitted price.
 - **The excess was then explained by the memory the kernel reaches.** This was arithmetic on planes and cache sizes, with no cache size measured. It predicted a factor of 2 to 3, and the slabs took 10% off.
 - **What decided the outcome had been listed as not known.** The ticket of the 22 arrays has "whether a kernel with the derivatives inside it is fast" under what is not known, and the one kernel of that kind that had been measured, the first entry, was the slower path. The arrangement was built and shown correct on the host before a device had timed it.
 - **A run that needed no code was passed over.** A smaller driver tile on the existing binary would have tested the reach before the slab launch was written. The slab launch was built first.
 
-For the RHS kernel a prediction from counted reads and bytes has been wrong by a factor of 2 to 3, twice. Such a prediction is a hypothesis: it is tested by the cheapest run that can tell it from its alternative, before code is designed on it.
+- **Instructions were counted in the device code and priced the same way.** This is from 2026-12-13. The derivative kernels ran about four times the instructions per second of the RHS kernel, which was read as the RHS kernel being held back and the small kernels being bound by their instructions. At order 2 their instructions fell to 0.44 and their time to 0.875. The run after it was priced from a fit to that one result, with as many unknowns as numbers, and missed in all three phases.
+
+For the RHS kernel a prediction from counted reads and bytes has been wrong by a factor of 2 to 3, twice. For the derivative kernels a prediction from counted instructions took half of their time off, and the run took an eighth. Such a prediction is a hypothesis: it is tested by the cheapest run that can tell it from its alternative, before code is designed on it. The two runs of 2026-12-13 were of that kind, and were made before any code.
 
 ## What was not measured
 
@@ -58,4 +85,5 @@ The verdicts above are by exclusion. None of the following was read, so none of 
 - The registers and the stack of the RHS kernels, and how many threads the device runs of each at one time. That the kernel is slow in itself, however its memory is arranged, is the reading the slab scan left standing.
 - A hardware counter, the cache size of the device, or its bandwidth on its own.
 - The live path at order 4, whose kernel reads about as many points as the RHS kernel of the 22 arrays.
-- Where inside the RHS kernel the time goes.
+- Where inside the RHS kernel the time goes. The two runs of 2026-12-13 had it as their control and say nothing about it.
+- What the derivative kernels pay for besides their stencils and their launches, about four fifths of their time at order 8. It has their 132 stores, and all that a kernel of order 2 still does. A price per value stored was fitted to the order-2 run and is not a measurement: the same fit prices a stencil load 2.4 times apart in the derivative kernels and in the dissipation.
