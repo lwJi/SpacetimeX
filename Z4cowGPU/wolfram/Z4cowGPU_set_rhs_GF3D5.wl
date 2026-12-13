@@ -53,6 +53,8 @@ IntermediateVarlist = TempTensors[IntermediateVars];
 
 DDVarlist = TempTensors[DDVars];
 
+LapseVarlist = TempTensors[LapseVars];
+
 RVarlist = TempTensors[RVars];
 
 MatterVarlist = TempTensors[MatterVars];
@@ -98,6 +100,7 @@ Generate["CarpetXGPU", "Z4cowGPU_set_rhs_GF3D5.hxx", {
   Store[ReciprocalVarlist, "Temp"],
   Store[IntermediateVarlist, "Temp"],
   Store[DDVarlist, "Temp"],
+  Store[LapseVarlist, "Temp"],
   Store[RVarlist, "Temp"],
   Store[MatterVarlist, "Temp"],
   Store[exAtSrcVarlist, "Temp"],

@@ -698,330 +698,6 @@ Gt311*invgamt11 + 2*Gt312*invgamt12 + 2*Gt313*invgamt13 + Gt322*invgamt22 +
 ;
 
 const auto
-dgam111
-=
-Power(invW,2)*(dgamt111 - 2*dlnW1*gamt11[ijk])
-;
-
-const auto
-dgam112
-=
-Power(invW,2)*(dgamt112 - 2*dlnW1*gamt12[ijk])
-;
-
-const auto
-dgam113
-=
-Power(invW,2)*(dgamt113 - 2*dlnW1*gamt13[ijk])
-;
-
-const auto
-dgam122
-=
-Power(invW,2)*(dgamt122 - 2*dlnW1*gamt22[ijk])
-;
-
-const auto
-dgam123
-=
-Power(invW,2)*(dgamt123 - 2*dlnW1*gamt23[ijk])
-;
-
-const auto
-dgam133
-=
-Power(invW,2)*(dgamt133 - 2*dlnW1*gamt33[ijk])
-;
-
-const auto
-dgam211
-=
-Power(invW,2)*(dgamt211 - 2*dlnW2*gamt11[ijk])
-;
-
-const auto
-dgam212
-=
-Power(invW,2)*(dgamt212 - 2*dlnW2*gamt12[ijk])
-;
-
-const auto
-dgam213
-=
-Power(invW,2)*(dgamt213 - 2*dlnW2*gamt13[ijk])
-;
-
-const auto
-dgam222
-=
-Power(invW,2)*(dgamt222 - 2*dlnW2*gamt22[ijk])
-;
-
-const auto
-dgam223
-=
-Power(invW,2)*(dgamt223 - 2*dlnW2*gamt23[ijk])
-;
-
-const auto
-dgam233
-=
-Power(invW,2)*(dgamt233 - 2*dlnW2*gamt33[ijk])
-;
-
-const auto
-dgam311
-=
-Power(invW,2)*(dgamt311 - 2*dlnW3*gamt11[ijk])
-;
-
-const auto
-dgam312
-=
-Power(invW,2)*(dgamt312 - 2*dlnW3*gamt12[ijk])
-;
-
-const auto
-dgam313
-=
-Power(invW,2)*(dgamt313 - 2*dlnW3*gamt13[ijk])
-;
-
-const auto
-dgam322
-=
-Power(invW,2)*(dgamt322 - 2*dlnW3*gamt22[ijk])
-;
-
-const auto
-dgam323
-=
-Power(invW,2)*(dgamt323 - 2*dlnW3*gamt23[ijk])
-;
-
-const auto
-dgam333
-=
-Power(invW,2)*(dgamt333 - 2*dlnW3*gamt33[ijk])
-;
-
-const auto
-GamDDD111
-=
-0.5*dgam111
-;
-
-const auto
-GamDDD112
-=
-0.5*dgam211
-;
-
-const auto
-GamDDD113
-=
-0.5*dgam311
-;
-
-const auto
-GamDDD122
-=
--0.5*dgam122 + dgam212
-;
-
-const auto
-GamDDD123
-=
-0.5*(-dgam123 + dgam213 + dgam312)
-;
-
-const auto
-GamDDD133
-=
--0.5*dgam133 + dgam313
-;
-
-const auto
-GamDDD211
-=
-dgam112 - 0.5*dgam211
-;
-
-const auto
-GamDDD212
-=
-0.5*dgam122
-;
-
-const auto
-GamDDD213
-=
-0.5*(dgam123 - dgam213 + dgam312)
-;
-
-const auto
-GamDDD222
-=
-0.5*dgam222
-;
-
-const auto
-GamDDD223
-=
-0.5*dgam322
-;
-
-const auto
-GamDDD233
-=
--0.5*dgam233 + dgam323
-;
-
-const auto
-GamDDD311
-=
-dgam113 - 0.5*dgam311
-;
-
-const auto
-GamDDD312
-=
-0.5*(dgam123 + dgam213 - dgam312)
-;
-
-const auto
-GamDDD313
-=
-0.5*dgam133
-;
-
-const auto
-GamDDD322
-=
-dgam223 - 0.5*dgam322
-;
-
-const auto
-GamDDD323
-=
-0.5*dgam233
-;
-
-const auto
-GamDDD333
-=
-0.5*dgam333
-;
-
-const auto
-Gam111
-=
-GamDDD111*invgam11 + GamDDD211*invgam12 + GamDDD311*invgam13
-;
-
-const auto
-Gam112
-=
-GamDDD112*invgam11 + GamDDD212*invgam12 + GamDDD312*invgam13
-;
-
-const auto
-Gam113
-=
-GamDDD113*invgam11 + GamDDD213*invgam12 + GamDDD313*invgam13
-;
-
-const auto
-Gam122
-=
-GamDDD122*invgam11 + GamDDD222*invgam12 + GamDDD322*invgam13
-;
-
-const auto
-Gam123
-=
-GamDDD123*invgam11 + GamDDD223*invgam12 + GamDDD323*invgam13
-;
-
-const auto
-Gam133
-=
-GamDDD133*invgam11 + GamDDD233*invgam12 + GamDDD333*invgam13
-;
-
-const auto
-Gam211
-=
-GamDDD111*invgam12 + GamDDD211*invgam22 + GamDDD311*invgam23
-;
-
-const auto
-Gam212
-=
-GamDDD112*invgam12 + GamDDD212*invgam22 + GamDDD312*invgam23
-;
-
-const auto
-Gam213
-=
-GamDDD113*invgam12 + GamDDD213*invgam22 + GamDDD313*invgam23
-;
-
-const auto
-Gam222
-=
-GamDDD122*invgam12 + GamDDD222*invgam22 + GamDDD322*invgam23
-;
-
-const auto
-Gam223
-=
-GamDDD123*invgam12 + GamDDD223*invgam22 + GamDDD323*invgam23
-;
-
-const auto
-Gam233
-=
-GamDDD133*invgam12 + GamDDD233*invgam22 + GamDDD333*invgam23
-;
-
-const auto
-Gam311
-=
-GamDDD111*invgam13 + GamDDD211*invgam23 + GamDDD311*invgam33
-;
-
-const auto
-Gam312
-=
-GamDDD112*invgam13 + GamDDD212*invgam23 + GamDDD312*invgam33
-;
-
-const auto
-Gam313
-=
-GamDDD113*invgam13 + GamDDD213*invgam23 + GamDDD313*invgam33
-;
-
-const auto
-Gam322
-=
-GamDDD122*invgam13 + GamDDD222*invgam23 + GamDDD322*invgam33
-;
-
-const auto
-Gam323
-=
-GamDDD123*invgam13 + GamDDD223*invgam23 + GamDDD323*invgam33
-;
-
-const auto
-Gam333
-=
-GamDDD133*invgam13 + GamDDD233*invgam23 + GamDDD333*invgam33
-;
-
-const auto
 exAtUU11
 =
 Power(invgamt11,2)*exAt11[ijk] + 2*invgamt11*invgamt12*exAt12[ijk] +
@@ -1112,39 +788,53 @@ ddW33 - dW1*Gt133 - dW2*Gt233 - dW3*Gt333
 ;
 
 const auto
+dlnWdalpha
+=
+dalpha1*(dlnW1*invgamt11 + dlnW2*invgamt12 + dlnW3*invgamt13) +
+  dalpha2*(dlnW1*invgamt12 + dlnW2*invgamt22 + dlnW3*invgamt23) +
+  dalpha3*(dlnW1*invgamt13 + dlnW2*invgamt23 + dlnW3*invgamt33)
+;
+
+const auto
 DDalpha11
 =
-ddalpha11 - dalpha1*Gam111 - dalpha2*Gam211 - dalpha3*Gam311
+ddalpha11 + 2*dalpha1*dlnW1 - dalpha1*Gt111 - dalpha2*Gt211 -
+  dalpha3*Gt311 - dlnWdalpha*gamt11[ijk]
 ;
 
 const auto
 DDalpha12
 =
-ddalpha12 - dalpha1*Gam112 - dalpha2*Gam212 - dalpha3*Gam312
+ddalpha12 + dalpha2*dlnW1 + dalpha1*dlnW2 - dalpha1*Gt112 - dalpha2*Gt212 -
+  dalpha3*Gt312 - dlnWdalpha*gamt12[ijk]
 ;
 
 const auto
 DDalpha13
 =
-ddalpha13 - dalpha1*Gam113 - dalpha2*Gam213 - dalpha3*Gam313
+ddalpha13 + dalpha3*dlnW1 + dalpha1*dlnW3 - dalpha1*Gt113 - dalpha2*Gt213 -
+  dalpha3*Gt313 - dlnWdalpha*gamt13[ijk]
 ;
 
 const auto
 DDalpha22
 =
-ddalpha22 - dalpha1*Gam122 - dalpha2*Gam222 - dalpha3*Gam322
+ddalpha22 + 2*dalpha2*dlnW2 - dalpha1*Gt122 - dalpha2*Gt222 -
+  dalpha3*Gt322 - dlnWdalpha*gamt22[ijk]
 ;
 
 const auto
 DDalpha23
 =
-ddalpha23 - dalpha1*Gam123 - dalpha2*Gam223 - dalpha3*Gam323
+ddalpha23 + dalpha3*dlnW2 + dalpha2*dlnW3 - dalpha1*Gt123 - dalpha2*Gt223 -
+  dalpha3*Gt323 - dlnWdalpha*gamt23[ijk]
 ;
 
 const auto
 DDalpha33
 =
-ddalpha33 - dalpha1*Gam133 - dalpha2*Gam233 - dalpha3*Gam333
+ddalpha33 + 2*dalpha3*dlnW3 - dalpha1*Gt133 - dalpha2*Gt233 -
+  dalpha3*Gt333 - dlnWdalpha*gamt33[ijk]
 ;
 
 const auto

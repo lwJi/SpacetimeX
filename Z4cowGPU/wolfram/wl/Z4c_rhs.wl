@@ -28,17 +28,21 @@ SetEQN[Gt[k_, i_, j_], invgamt[k, l] GtDDD[-l, i, j]];
 
 SetEQN[trGtd[i_], invgamt[k, l] Gt[i, -k, -l]];
 
-SetEQN[dgam[k_, i_, j_], invW[] ^ 2 (-2 dlnW[k] gamt[i, j] + dgamt[k, i, j])];
-
-SetEQN[GamDDD[k_, i_, j_], 1/2 (dgam[i, j, k] + dgam[j, k, i] - dgam[k, i, j])];
-
-SetEQN[Gam[k_, i_, j_], invgam[k, l] GamDDD[-l, i, j]];
-
 SetEQN[exAtUU[i_, j_], invgamt[i, k] invgamt[j, l] exAt[-k, -l]];
 
 SetEQN[tDtDW[i_, j_], ddW[i, j] - Gt[k, i, j] dW[-k]];
 
-SetEQN[DDalpha[i_, j_], ddalpha[i, j] - Gam[k, i, j] dalpha[-k]];
+SetEQN[dlnWdalpha[], invgamt[k, l] dlnW[-k] dalpha[-l]];
+
+(*
+    DDalpha is D_i D_j alpha of the physical metric W^-2 gamt, stated with
+    the conformal connection Gt and three terms in dlnW. It holds where
+    det(gamt) = 1: every script that prints it takes invgamt as the
+    adjugate of gamt, "Inverse[Mat] /. {1 / Det[Mat] -> 1}", so
+    invgamt[k, l] gamt[-l, j] is det(gamt) times the unit matrix.
+*)
+
+SetEQN[DDalpha[i_, j_], ddalpha[i, j] - Gt[k, i, j] dalpha[-k] + dlnW[i] dalpha[j] + dlnW[j] dalpha[i] - gamt[i, j] dlnWdalpha[]];
 
 (* (8) *)
 
