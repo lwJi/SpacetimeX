@@ -1,6 +1,6 @@
 # Tried directions
 
-These are directions that were taken to make a kernel of Z4cowGPU, WeylScalo or ADMconstraints faster on a device and did not give what was predicted. Read them before optimising one of these thorns.
+These are directions that were taken to make a kernel of Z4cowGPU, WeylScalo or ADMconstraints faster on a device and did not give what was predicted, and runs that bound a direction before it is taken. Read them before optimising one of these thorns.
 
 - An entry is an event: what was tried, at which commit, what was predicted and what was measured. It does not describe the code as it is now.
 - A size is a ratio. The seconds belong to one binary, one queue and one parameter file, and are in the evidence the entry names.
@@ -82,7 +82,7 @@ For the RHS kernel a prediction from counted reads and bytes has been wrong by a
 
 The verdicts above are by exclusion. None of the following was read, so none of it is a finding, and the list is not a list of what to try.
 
-- The registers and the stack of the RHS kernels, and how many threads the device runs of each at one time. That the kernel is slow in itself, however its memory is arranged, is the reading the slab scan left standing.
+- How many threads the device runs of an RHS kernel at one time. The registers and the stack of the RHS kernels were on this list and have been read since, at `fdf900b1` on 2026-12-09: every one of them, stored and live, has 254 registers and no stack frame, and the stored kernel reloads 47 values per point from local memory (`.tasks/z4cowgpu-rhs-reloads-and-divisions/compiler-read/step2-fdf900b1/` and `phase6-kernels.txt` beside it). What that count does to the threads at one time was not measured. That the kernel is slow in itself, however its memory is arranged, is the reading the slab scan left standing.
 - A hardware counter, the cache size of the device, or its bandwidth on its own.
 - The live path at order 4, whose kernel reads about as many points as the RHS kernel of the 22 arrays.
 - Where inside the RHS kernel the time goes. The two runs of 2026-12-13 had it as their control and say nothing about it.
