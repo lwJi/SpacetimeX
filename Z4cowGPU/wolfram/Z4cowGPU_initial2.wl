@@ -77,7 +77,7 @@ Generate["CarpetXGPU", "Z4cowGPU_initial2.hxx", {
   "",
 
   (* invgamt, GtDDD *)
-  Store[Extract[IntermediateVarlist, {{2}, {5}}], "Temp"],
+  Store[Extract[IntermediateVarlist, {{2}, {4}}], "Temp"],
   "",
 
   (* trGt *)

@@ -55,6 +55,8 @@ RVarlist = TempTensors[RVars];
 
 MatterVarlist = TempTensors[MatterVars];
 
+exAtSrcVarlist = TempTensors[exAtSrcVars];
+
 <<wl/Z4c_rhs.wl
 
 Module[{Mat, invMat},
@@ -96,6 +98,7 @@ Generate["CarpetXGPU", "Z4cowGPU_set_rhs.hxx", {
   Store[DDVarlist, "Temp"],
   Store[RVarlist, "Temp"],
   Store[MatterVarlist, "Temp"],
+  Store[exAtSrcVarlist, "Temp"],
   "",
 
   Store[dtEvolVarlist, "Out"],
