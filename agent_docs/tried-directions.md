@@ -9,7 +9,7 @@ These are directions that were taken to make a kernel of Z4cowGPU, WeylScalo or 
 - Code that is not merged is kept by a tag `tried/<name>`, so the commits an entry names stay reachable when the branch is deleted.
 - A run that changes no code and bounds a direction gets an entry too, with "Run" where the others have "Tried". It names the directions it bounds, and those were not tried.
 
-Every measurement below is of one set-up: a binary black hole at order 8 with 9 levels, subcycling and RK4, on 4 GPUs of Vista with one MPI process each. At the time of the entries the stored path is `calc_derivs_live = no` and the live path is `calc_derivs_live = yes`. The two entries of 2026-12-13 each change one thing of that set-up, and name it. The evidence is under `.tasks/`, which is not part of this repository.
+Every measurement below is of one set-up: a binary black hole at order 8 with 9 levels, subcycling and RK4, on 4 GPUs of Vista with one MPI process each. At the time of the entries the stored path is `calc_derivs_live = no` and the live path is `calc_derivs_live = yes`. The two runs of 2026-12-13 each change one thing of that set-up, and name it. The evidence is under `.tasks/`, which is not part of this repository.
 
 ## Every derivative inside the RHS kernel: the live path at order 8 (2026-12-06, `27980670`)
 
@@ -64,6 +64,16 @@ Every measurement below is of one set-up: a binary black hole at order 8 with 9 
 - Not covered: what the 37 µs per box call of the RHS kernel is, which decides between the two ends of the range. The profiler waits for the device after each phase of each box, and no half-grid run was made without it. Other box sizes. There was one job.
 - Kept: nothing, there is no code.
 - Evidence: `.tasks/z4cowgpu-audit-v3/run-on-gpu-hpc/order-and-box-scan.md`, "Half grid".
+
+## `DDalpha` and `exAtUU` restated in the stored RHS kernel, after the trace of `dtexAt` (2026-12-13, `f1943282` and `a2766340`)
+
+- Tried: three restatements of `wl/Z4c_rhs.wl`, each built on the one before it and timed against it. `07665fd0` states the bracket of `dtexAt` and its trace as tensors. `f1943282` states `DDalpha` with `Gt` and three terms in `dlnW`, and `dgam`, `GamDDD` and `Gam` go. `a2766340` makes `exAt` with one index raised a tensor, read by `exAtUU` and by the quadratic term of `dtexAt`.
+- Predicted, from the multiplications counted in the header and priced at the rate of this kernel's three earlier timings: `Z4cowGPU_RHS::rhs` at 0.80 to 0.88, then 0.94 to 0.98, then 0.94 to 0.98, each of the step before it.
+- Measured: 0.840, 0.996 and 0.994. The first met its range, and the other two missed. The device code had 0.798, 0.957 and 0.955 of the instructions of the step before it, and reloaded 14, 15 and 0 values per point from local memory, for 47 before the first.
+- Verdict: from 2216 instructions down, the time of this kernel did not follow its instructions or its reloads. The last two steps together took out 192 instructions and every reload, and the time was at 0.990. The three earlier timings, from 5120 to 2776 instructions, had shown no floor, and the rate fitted to them held for the first step and not after it.
+- Not covered: what the time of the kernel is made of at that point. Its 164 loads and 22 stores are the same in all four builds, and no step changed them. Whether the time of the first step went with its instructions or with its reloads. Either of the last two steps without the one before it. The live RHS kernel and the constraint kernel beyond one pair of guard jobs at order 8. Orders 2, 4 and 6, host builds and ROCm. There was one job per build; repeats of one executable have differed by 0.2%, and the timers no step changed differed by up to 0.3% between two of these jobs.
+- Kept: `f1943282`, as the simpler statement and not as a faster one: it takes three tensors out of the kernel and the selections by position out of the constraint script (SpacetimeX#73). `a2766340`, which is not shown to be faster: the stored kernel has fewer instructions and no reloads, and the statement is the same for any `gamt` (SpacetimeX#74). With all three, one pair of guard jobs has the live RHS kernel at 0.997 of the parent's and the constraint kernel at 0.999, for a limit of 1.02; the timers no step changed are within 0.2% in that pair, so neither is shown to be faster.
+- Evidence: under `.tasks/z4cowgpu-rhs-dtexat-restated/`, the files `run-on-gpu-hpc/step-A-prediction.txt`, `step-B-prediction.txt` and `step-C-prediction.txt`, each written before its job was submitted, the three `step-*-timers.txt` beside them, `run-on-gpu-hpc/phase4-timers.txt` for the guard jobs, and `compiler-read/step-A-kernels.txt`, `step-B-kernels.txt` and `step-C-kernels.txt`.
 
 ## The reasoning that failed
 
