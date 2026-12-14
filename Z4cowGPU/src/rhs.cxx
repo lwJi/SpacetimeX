@@ -140,6 +140,77 @@ template <int ORD> void rhs_live(CCTK_ARGUMENTS) {
 #include "../wolfram/Z4cowGPU_set_rhs.hxx"
 }
 
+// PROBE, not for merging. An output of the RHS kernel that is stored, or one
+// that is dropped. A kernel that drops an output does not compute it.
+struct ProbeDrop {
+  template <typename T>
+  CCTK_DEVICE CCTK_HOST const ProbeDrop &operator=(const T &) const {
+    return *this;
+  }
+};
+template <bool STORE> struct ProbeOut {
+  CCTK_REAL *ptr;
+  CCTK_DEVICE CCTK_HOST CCTK_REAL &operator[](const int i) const {
+    return ptr[i];
+  }
+};
+template <> struct ProbeOut<false> {
+  CCTK_REAL *ptr;
+  CCTK_DEVICE CCTK_HOST ProbeDrop operator[](const int) const { return {}; }
+};
+template <bool STORE, std::size_t N>
+std::array<ProbeOut<STORE>, N>
+probe_outs(const std::array<CCTK_REAL *, N> &ptrs) {
+  std::array<ProbeOut<STORE>, N> outs;
+  for (std::size_t n = 0; n < N; ++n)
+    outs[n].ptr = ptrs[n];
+  return outs;
+}
+
+// PROBE, not for merging. The stored RHS kernel with only the output groups
+// of MASK: bit 0 W, 1 gamt, 2 exKh, 3 exAt, 4 trGt, 5 Theta, 6 alpha, 7 beta.
+// It is the generated kernel of `Z4cowGPU_RHS`, pasted here with the other
+// outputs dropped. A function template, for the reason given at `rhs_live`.
+using ProbeTmps = FiniteDiffX::GF3D5Factory<CCTK_REAL>;
+template <unsigned MASK>
+void rhs_part(CCTK_ARGUMENTS, const GF3D5layout &layout5,
+              const ProbeTmps::VecGF &tl_dW, const ProbeTmps::SmatGF &tl_ddW,
+              const ProbeTmps::SmatVecGF &tl_dgamt,
+              const ProbeTmps::SmatSmatGF &tl_ddgamt,
+              const ProbeTmps::VecGF &tl_dexKh,
+              const ProbeTmps::SmatVecGF &tl_dexAt,
+              const ProbeTmps::VecVecGF &tl_dtrGt,
+              const ProbeTmps::VecGF &tl_dTheta,
+              const ProbeTmps::VecGF &tl_dalpha,
+              const ProbeTmps::SmatGF &tl_ddalpha,
+              const ProbeTmps::VecVecGF &tl_dbeta,
+              const ProbeTmps::VecSmatGF &tl_ddbeta) {
+  DECLARE_CCTK_ARGUMENTS_Z4cowGPU_RHS;
+  DECLARE_CCTK_PARAMETERS;
+
+#include "rhs_setup.hxx"
+
+  CCTK_REAL *const real_dtW = gf_dtW;
+  const auto &real_dtgamt = gf_dtgamt;
+  CCTK_REAL *const real_dtexKh = gf_dtexKh;
+  const auto &real_dtexAt = gf_dtexAt;
+  const auto &real_dttrGt = gf_dttrGt;
+  CCTK_REAL *const real_dtTheta = gf_dtTheta;
+  CCTK_REAL *const real_dtalpha = gf_dtalpha;
+  const auto &real_dtbeta = gf_dtbeta;
+  {
+    const ProbeOut<(MASK >> 0) & 1> gf_dtW{real_dtW};
+    const auto gf_dtgamt = probe_outs<(MASK >> 1) & 1, 6>(real_dtgamt);
+    const ProbeOut<(MASK >> 2) & 1> gf_dtexKh{real_dtexKh};
+    const auto gf_dtexAt = probe_outs<(MASK >> 3) & 1, 6>(real_dtexAt);
+    const auto gf_dttrGt = probe_outs<(MASK >> 4) & 1, 3>(real_dttrGt);
+    const ProbeOut<(MASK >> 5) & 1> gf_dtTheta{real_dtTheta};
+    const ProbeOut<(MASK >> 6) & 1> gf_dtalpha{real_dtalpha};
+    const auto gf_dtbeta = probe_outs<(MASK >> 7) & 1, 3>(real_dtbeta);
+#include "../wolfram/Z4cowGPU_set_rhs_GF3D5.hxx"
+  }
+}
+
 extern "C" void Z4cowGPU_RHS(CCTK_ARGUMENTS) {
   DECLARE_CCTK_ARGUMENTS_Z4cowGPU_RHS;
   DECLARE_CCTK_PARAMETERS;
@@ -228,6 +299,33 @@ extern "C" void Z4cowGPU_RHS(CCTK_ARGUMENTS) {
 
     profiler.start(PhaseProfiler::rhs);
 
+    // PROBE, not for merging. Thirteen launches before the real one, each the
+    // RHS kernel with some of its output groups only. The real launch, last,
+    // overwrites what they stored.
+    //   255: all eight groups, the control
+    //   44: exKh exAt Theta      211: W gamt trGt alpha beta
+    //   36: exKh Theta           195: W gamt alpha beta
+    //   1, 2, 4, 8, 16, 32, 64, 128: one group each
+#define PROBE_PART(MASK)                                                       \
+  rhs_part<MASK>(CCTK_PASS_CTOC, layout5, tl_dW, tl_ddW, tl_dgamt, tl_ddgamt,  \
+                 tl_dexKh, tl_dexAt, tl_dtrGt, tl_dTheta, tl_dalpha,           \
+                 tl_ddalpha, tl_dbeta, tl_ddbeta)
+    PROBE_PART(255);
+    PROBE_PART(44);
+    PROBE_PART(211);
+    PROBE_PART(36);
+    PROBE_PART(195);
+    PROBE_PART(1);
+    PROBE_PART(2);
+    PROBE_PART(4);
+    PROBE_PART(8);
+    PROBE_PART(16);
+    PROBE_PART(32);
+    PROBE_PART(64);
+    PROBE_PART(128);
+#undef PROBE_PART
+
+#undef Z4COWGPU_SET_RHS_GF3D5_HXX
 #include "../wolfram/Z4cowGPU_set_rhs_GF3D5.hxx"
 
     // The temporaries are released where this block ends. On a device the
