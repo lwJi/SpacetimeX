@@ -6,6 +6,7 @@
 
 #include <array>
 #include <cmath>
+#include <initializer_list>
 #include <mutex>
 
 #include <finitediffx_derivsGF3D5.hxx>
@@ -140,6 +141,18 @@ template <int ORD> void rhs_live(CCTK_ARGUMENTS) {
 #include "../wolfram/Z4cowGPU_set_rhs.hxx"
 }
 
+// PROBE, not for merging. Points every array of a nested std::array of
+// temporaries at one array.
+template <typename T>
+static void probe_alias(Loop::GF3D5<T> &a, const Loop::GF3D5<T> &b) {
+  a = b;
+}
+template <typename A, std::size_t N, typename T>
+static void probe_alias(std::array<A, N> &a, const Loop::GF3D5<T> &b) {
+  for (auto &x : a)
+    probe_alias(x, b);
+}
+
 extern "C" void Z4cowGPU_RHS(CCTK_ARGUMENTS) {
   DECLARE_CCTK_ARGUMENTS_Z4cowGPU_RHS;
   DECLARE_CCTK_PARAMETERS;
@@ -228,7 +241,81 @@ extern "C" void Z4cowGPU_RHS(CCTK_ARGUMENTS) {
 
     profiler.start(PhaseProfiler::rhs);
 
+    // PROBE, not for merging. The RHS kernel is launched four more times
+    // before the real launch, each with some of its 164 input arrays pointed
+    // at fewer distinct arrays. All five launches are of one kernel; only the
+    // number of distinct arrays a thread loads differs. The first four write
+    // to the RHS grid functions, which the last, real launch overwrites.
+    //   level 1: the 10 stress-energy arrays are one              155 distinct
+    //   level 2: ddgamt, ddbeta, dexAt keep one array a component  107 distinct
+    //   level 3: every component keeps only its x derivative        54 distinct
+    //   level 4: all derivatives are one, stress-energy is one      24 distinct
+    //   level 0: the real launch                                   164 distinct
+    const auto &gf_eTt_real = gf_eTt;
+    const auto &gf_eT_real = gf_eT;
+    const std::array<const CCTK_REAL *, 3> gf_eTt_one{gf_eTtt, gf_eTtt,
+                                                      gf_eTtt};
+    const std::array<const CCTK_REAL *, 6> gf_eT_one{
+        gf_eTtt, gf_eTtt, gf_eTtt, gf_eTtt, gf_eTtt, gf_eTtt};
+    for (const int level : {1, 2, 3, 4, 0}) {
+      auto al_dW = tl_dW;
+      auto al_ddW = tl_ddW;
+      auto al_dgamt = tl_dgamt;
+      auto al_ddgamt = tl_ddgamt;
+      auto al_dexKh = tl_dexKh;
+      auto al_dexAt = tl_dexAt;
+      auto al_dtrGt = tl_dtrGt;
+      auto al_dTheta = tl_dTheta;
+      auto al_dalpha = tl_dalpha;
+      auto al_ddalpha = tl_ddalpha;
+      auto al_dbeta = tl_dbeta;
+      auto al_ddbeta = tl_ddbeta;
+      if (level == 2) {
+        for (int c = 0; c < 6; ++c) {
+          probe_alias(al_ddgamt[c], tl_ddgamt[c][0]);
+          probe_alias(al_dexAt[c], tl_dexAt[c][0]);
+        }
+        for (int c = 0; c < 3; ++c)
+          probe_alias(al_ddbeta[c], tl_ddbeta[c][0]);
+      }
+      if (level == 3 || level == 4) {
+        const bool one = level == 4;
+        probe_alias(al_dW, tl_dW[0]);
+        probe_alias(al_ddW, tl_dW[0]);
+        for (int c = 0; c < 6; ++c) {
+          probe_alias(al_dgamt[c], one ? tl_dW[0] : tl_dgamt[c][0]);
+          probe_alias(al_ddgamt[c], one ? tl_dW[0] : tl_dgamt[c][0]);
+          probe_alias(al_dexAt[c], one ? tl_dW[0] : tl_dexAt[c][0]);
+        }
+        probe_alias(al_dexKh, one ? tl_dW[0] : tl_dexKh[0]);
+        probe_alias(al_dTheta, one ? tl_dW[0] : tl_dTheta[0]);
+        probe_alias(al_dalpha, one ? tl_dW[0] : tl_dalpha[0]);
+        probe_alias(al_ddalpha, one ? tl_dW[0] : tl_dalpha[0]);
+        for (int c = 0; c < 3; ++c) {
+          probe_alias(al_dtrGt[c], one ? tl_dW[0] : tl_dtrGt[c][0]);
+          probe_alias(al_dbeta[c], one ? tl_dW[0] : tl_dbeta[c][0]);
+          probe_alias(al_ddbeta[c], one ? tl_dW[0] : tl_dbeta[c][0]);
+        }
+      }
+      {
+        const auto &tl_dW = al_dW;
+        const auto &tl_ddW = al_ddW;
+        const auto &tl_dgamt = al_dgamt;
+        const auto &tl_ddgamt = al_ddgamt;
+        const auto &tl_dexKh = al_dexKh;
+        const auto &tl_dexAt = al_dexAt;
+        const auto &tl_dtrGt = al_dtrGt;
+        const auto &tl_dTheta = al_dTheta;
+        const auto &tl_dalpha = al_dalpha;
+        const auto &tl_ddalpha = al_ddalpha;
+        const auto &tl_dbeta = al_dbeta;
+        const auto &tl_ddbeta = al_ddbeta;
+        const bool one_eT = level == 1 || level == 4;
+        const auto &gf_eTt = one_eT ? gf_eTt_one : gf_eTt_real;
+        const auto &gf_eT = one_eT ? gf_eT_one : gf_eT_real;
 #include "../wolfram/Z4cowGPU_set_rhs_GF3D5.hxx"
+      }
+    }
 
     // The temporaries are released where this block ends. On a device the
     // release is only queued there (`The_Async_Arena`,
