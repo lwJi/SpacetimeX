@@ -106,4 +106,12 @@ extern "C" void Z4cowGPU_Constraints(CCTK_ARGUMENTS) {
   }
 }
 
+// Z4cowGPU_Constraints runs IF this flag is set (schedule.ccl). CarpetX
+// outputs at the same iterations: cctk_iteration % out_*_every == 0 (io.cxx)
+extern "C" void Z4cowGPU_ConstraintsDue(CCTK_ARGUMENTS) {
+  DECLARE_CCTK_ARGUMENTS_Z4cowGPU_ConstraintsDue;
+  DECLARE_CCTK_PARAMETERS;
+  *constraints_due = cctk_iteration % calc_constraints_every == 0;
+}
+
 } // namespace Z4cowGPU

@@ -6,6 +6,7 @@ STORAGE: ZtC
 STORAGE: HC
 STORAGE: MtC
 STORAGE: allC
+STORAGE: constraints_due
 
 STORAGE: state_rhs
 
@@ -135,7 +136,16 @@ if (calc_ADM_vars) {
 }
 
 if (calc_constraints) {
+  SCHEDULE Z4cowGPU_ConstraintsDue IN Z4cowGPU_AnalysisGroup
+  {
+    LANG: C
+    OPTIONS: global
+    WRITES: constraints_due
+  } "Decide whether to calculate the constraints at this iteration"
+
   SCHEDULE Z4cowGPU_Constraints IN Z4cowGPU_AnalysisGroup
+    AFTER Z4cowGPU_ConstraintsDue
+    IF Z4cowGPU::constraints_due
   {
     LANG: C
     READS: state(everywhere)
