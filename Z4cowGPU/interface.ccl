@@ -64,6 +64,10 @@ CCTK_REAL HC TYPE=gf TAGS='checkpoint="no"' "H"
 CCTK_REAL MtC TYPE=gf TAGS='parities={-1 +1 +1   +1 -1 +1   +1 +1 -1} checkpoint="no"' { MtCx MtCy MtCz } "M-tilde"
 CCTK_REAL allC TYPE=gf TAGS='checkpoint="no"' "constraint monitor"
 
+# Whether Z4cowGPU_Constraints runs at this iteration; the flesh reads it
+# through the IF of its schedule entry
+CCTK_INT constraints_due TYPE=scalar TAGS='checkpoint="no"' "Calculate the constraints at this iteration"
+
 
 
 CCTK_REAL state_rhs TYPE=gf TAGS='parities={ \

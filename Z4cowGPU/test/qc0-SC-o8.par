@@ -91,6 +91,8 @@ Z4cowGPU::deriv_order      = 8
 Z4cowGPU::calc_ADM_vars    = yes
 #Z4cowGPU::calc_ADMRHS_vars = yes
 #Z4cowGPU::calc_constraints = yes
+# Calculate the constraints at the output iterations only
+Z4cowGPU::calc_constraints_every = 2
 Z4cowGPU::W_floor          = 1.0e-30
 Z4cowGPU::alphaG_floor     = 1.0e-30
 Z4cowGPU::epsdiss          = 0.32

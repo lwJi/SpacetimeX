@@ -12,6 +12,11 @@ BOOLEAN calc_constraints "Calculate constraints" STEERABLE=recover
 {
 } yes
 
+CCTK_INT calc_constraints_every "Calculate the constraints at the iterations that are a multiple of this; set it to the output interval of the constraints. With subcycling, an interval that is not a power of two can leave a coarse level with values from an earlier step" STEERABLE=always
+{
+  1:* :: ""
+} 1
+
 BOOLEAN use_lapse_mask "Set the constraints to zero where the lapse is small or the point is far out" STEERABLE=always
 {
 } yes
