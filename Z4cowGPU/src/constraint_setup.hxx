@@ -1,10 +1,10 @@
-// The names that the constraint kernel finds in the function it is pasted
-// into: those of `state_setup.hxx`, the pointers to the constraints and the
-// mask. The function must have declared the Cactus arguments and parameters
-// of `Z4cowGPU_Constraints`.
+// The names that the constraint kernels and the stored derivatives find in
+// the function they are pasted into: those of `state_setup.hxx`, the pointers
+// to the constraints and the mask. The function must have declared the Cactus
+// arguments and parameters of `Z4cowGPU_Constraints`.
 //
-// There is no include guard: `constraint.cxx` pastes this into the body of
-// `constraints_live`.
+// There is no include guard: `constraint.cxx` pastes this into two functions,
+// `constraints_live` and `Z4cowGPU_Constraints`.
 
 // Grid spacing, layout, input grid functions, pi and loop
 #include "state_setup.hxx"
