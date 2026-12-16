@@ -17,6 +17,19 @@ using namespace Loop;
 using namespace FiniteDiffX;
 using namespace CFormX;
 
+namespace {
+
+// Waits for the kernels this thread has launched. The wait also carries out
+// the releases this thread has queued (`StreamManager::sync`,
+// `amrex/Src/Base/AMReX_GpuDevice.cpp`).
+void wait_for_device() {
+#ifdef AMREX_USE_GPU
+  amrex::Gpu::streamSynchronize();
+#endif
+}
+
+} // namespace
+
 // The live constraints: one kernel takes the derivatives where it uses them,
 // and holds the stencils of the one order ORD. `Z4cowGPU_Constraints` chooses
 // ORD on the host.
@@ -74,51 +87,59 @@ extern "C" void Z4cowGPU_Constraints(CCTK_ARGUMENTS) {
   // Grid spacing, layout, grid functions, pi, mask and loop
 #include "constraint_setup.hxx"
 
-  // Tile variables for the derivatives: the first 96 of the 132 of the RHS,
-  // which also takes the derivatives of the lapse and of the shift
-  const int ntmps = 96;
-  int itmp = 0;
-  const GF3D5layout layout5 = FiniteDiffX::get_GF3D5layout<0, 0, 0>(cctkGH);
-  FiniteDiffX::GF3D5Factory<CCTK_REAL> fct(layout5, ntmps, itmp);
+  {
+    // Tile variables for the derivatives: the first 96 of the 132 of the RHS,
+    // which also takes the derivatives of the lapse and of the shift
+    const int ntmps = 96;
+    int itmp = 0;
+    const GF3D5layout layout5 = FiniteDiffX::get_GF3D5layout<0, 0, 0>(cctkGH);
+    FiniteDiffX::GF3D5Factory<CCTK_REAL> fct(layout5, ntmps, itmp);
 
-  const auto tl_dW = fct.make_vec_gf();
-  const auto tl_ddW = fct.make_smat_gf();
-  const auto tl_dgamt = fct.make_smat_vec_gf();
-  const auto tl_ddgamt = fct.make_smat_smat_gf();
-  const auto tl_dexKh = fct.make_vec_gf();
-  const auto tl_dexAt = fct.make_smat_vec_gf();
-  const auto tl_dtrGt = fct.make_vec_vec_gf();
-  const auto tl_dTheta = fct.make_vec_gf();
+    const auto tl_dW = fct.make_vec_gf();
+    const auto tl_ddW = fct.make_smat_gf();
+    const auto tl_dgamt = fct.make_smat_vec_gf();
+    const auto tl_ddgamt = fct.make_smat_smat_gf();
+    const auto tl_dexKh = fct.make_vec_gf();
+    const auto tl_dexAt = fct.make_smat_vec_gf();
+    const auto tl_dtrGt = fct.make_vec_vec_gf();
+    const auto tl_dTheta = fct.make_vec_gf();
 
-  if (itmp != ntmps)
-    CCTK_VERROR("Wrong number of temporary variables: ntmps=%d itmp=%d", ntmps,
-                itmp);
-  itmp = -1;
+    if (itmp != ntmps)
+      CCTK_VERROR("Wrong number of temporary variables: ntmps=%d itmp=%d",
+                  ntmps, itmp);
+    itmp = -1;
 
-  // Define derivs lambdas. The order is an argument of the stored derivatives
-  const auto calcderivs1st = [&](const auto &dgf, const auto &gf_) {
-    calc_derivs1st<0, 0, 0>(grid, layout5, dgf, layout2, gf_, invDxyz,
-                            deriv_order);
-  };
-  const auto calcderivs2nd = [&](const auto &dgf, const auto &ddgf,
-                                 const auto &gf_) {
-    calc_derivs2nd<0, 0, 0>(grid, layout5, dgf, ddgf, layout2, gf_, invDxyz,
-                            deriv_order);
-  };
+    // Define derivs lambdas. The order is an argument of the stored derivatives
+    const auto calcderivs1st = [&](const auto &dgf, const auto &gf_) {
+      calc_derivs1st<0, 0, 0>(grid, layout5, dgf, layout2, gf_, invDxyz,
+                              deriv_order);
+    };
+    const auto calcderivs2nd = [&](const auto &dgf, const auto &ddgf,
+                                   const auto &gf_) {
+      calc_derivs2nd<0, 0, 0>(grid, layout5, dgf, ddgf, layout2, gf_, invDxyz,
+                              deriv_order);
+    };
 
-  // The derivative kernels know no mask and fill every point
-  calcderivs2nd(tl_dW, tl_ddW, gf_W);
-  calcderivs2nd(tl_dgamt, tl_ddgamt, gf_gamt);
-  calcderivs1st(tl_dexKh, gf_exKh);
-  calcderivs1st(tl_dexAt, gf_exAt);
-  calcderivs1st(tl_dtrGt, gf_trGt);
-  calcderivs1st(tl_dTheta, gf_Theta);
+    // The derivative kernels know no mask and fill every point
+    calcderivs2nd(tl_dW, tl_ddW, gf_W);
+    calcderivs2nd(tl_dgamt, tl_ddgamt, gf_gamt);
+    calcderivs1st(tl_dexKh, gf_exKh);
+    calcderivs1st(tl_dexAt, gf_exAt);
+    calcderivs1st(tl_dtrGt, gf_trGt);
+    calcderivs1st(tl_dTheta, gf_Theta);
 
 #include "../wolfram/Z4cowGPU_set_constraint_GF3D5.hxx"
 
-  // The temporaries are released where the function returns. On a device the
-  // release is only queued there, and is carried out by the next wait: see
-  // where the stored branch of `Z4cowGPU_RHS` ends (`rhs.cxx`).
+    // The temporaries are released where this block ends. On a device the
+    // release is only queued there, and is carried out by the next wait: see
+    // where the stored branch of `Z4cowGPU_RHS` ends (`rhs.cxx`).
+  }
+
+  // The driver waits once, after the last tile of the call
+  // (`CarpetX/src/schedule/callfunction.cxx`, the local mode), and until then
+  // the arrays of every tile would stay queued. Wait here, so that one tile's
+  // are queued at a time.
+  wait_for_device();
 }
 
 // Z4cowGPU_Constraints runs IF this flag is set (schedule.ccl). CarpetX
