@@ -106,14 +106,10 @@ Generate["CarpetXGPU", "Z4cowGPU_set_rhs_GF3D5.hxx", {
   Store[exAtSrcVarlist, "Temp"],
   "",
 
-  (* The kernels that store the first derivatives of exKh, exAt, trGt and
-     Theta have stored the dissipation of these fields in their dt arrays
-     (calcderivs1st in rhs.cxx), so their results are added. The dissipation
-     of the other fields is added afterwards, by applydiss. The three stores
-     keep the order of dtEvolVarlist. *)
-  Store[dtEvolVarlist[[1 ;; 2]], "Out"],   (* dtW, dtgamt *)
-  Store[dtEvolVarlist[[3 ;; 6]], "AddTo"], (* dtexKh, dtexAt, dttrGt, dtTheta *)
-  Store[dtEvolVarlist[[7 ;; 8]], "Out"],   (* dtalpha, dtbeta *)
+  (* The kernels that store the derivatives of a field have stored its
+     dissipation in its dt array (calcderivs1st and calcderivs2nd in
+     rhs.cxx), so every result is added. *)
+  Store[dtEvolVarlist, "AddTo"],
   "",
 
   "});",
