@@ -1,14 +1,28 @@
 # Tried directions
 
-These are directions that were taken to make a kernel of Z4cowGPU, WeylScalo or ADMconstraints faster on a device and did not give what was predicted, and runs that bound a direction before it is taken. Read them before optimising one of these thorns.
+This is a guide for a plan to make a kernel of Z4cowGPU, WeylScalo or ADMconstraints faster on a device. It has the directions that were timed and did not work, and the runs that bounded a direction before it was taken, so that the same mistake is not made twice. Read it before optimising one of these thorns.
 
-- An entry is an event: what was tried, at which commit, what was predicted and what was measured. It does not describe the code as it is now.
-- A size is a ratio. The seconds belong to one binary, one queue and one parameter file, and are in the evidence the entry names.
-- A verdict holds for what was measured. What it does not cover is listed with it, and a direction is taken again only with a measurement its entry does not have.
-- A direction that misses its prediction gets an entry, whether its code is kept or not. A later measurement extends an entry and does not remove it.
+What gets an entry:
+
+- A direction that was timed on a device and did not work. That is one of two facts: its code was dropped because of the timing, or its code is kept for a reason other than its timing.
+- A run that was made to bound a direction before it is taken, with "Run" where the others have "Tried". It names the directions it bounds, and those were not tried.
+- Nothing else. A direction that worked gets no entry, above its prediction or below it: what it measured is in its pull request. A measurement that bounds no direction is not an entry.
+- A direction that worked on a prediction that was wrong gets one line under "The reasoning that failed", and only when that way of predicting will be used again.
+
+What an entry holds:
+
+- What was tried and at which commit, the ratio predicted and the ratio measured, the verdict or what the run bounds, what that does not cover, and where the code and the evidence are.
+- A size is a ratio. The seconds belong to one binary, one queue and one parameter file, and are in the evidence.
+- A verdict holds for what was measured at the commit the entry names, and is not a statement about the code as it is now. A direction is taken again only with a measurement its entry does not have.
+- An entry has 250 words at most below its heading. What does not fit is in the evidence the entry names, and is checked to be there before it is cut from here.
 - Code that is not merged is kept by a tag `tried/<name>`, so the commits an entry names stay reachable when the branch is deleted.
-- A run that changes no code and bounds a direction gets an entry too, with "Run" where the others have "Tried". It names the directions it bounds, and those were not tried.
-- "What was not measured" is the state of today: it is rewritten when something on it is read, and what was read goes into an entry.
+
+How it stays a guide:
+
+- The entries are grouped by what was changed, not by date.
+- An entry is rewritten when a later measurement changes its verdict or its bounds, and two entries that say the same become one. What an entry said before is in the history of this file.
+- A pull request that takes away what a verdict rests on revises that entry.
+- The file has 3,500 words at most. A change that takes it over that makes room in the same change.
 
 Every measurement below is of one set-up: a binary black hole at order 8 with 9 levels, subcycling and RK4, on 4 GPUs of Vista with one MPI process each. At the time of the entries the stored path is `calc_derivs_live = no` and the live path is `calc_derivs_live = yes`. The runs of order 2 and of half boxes each change one thing of that set-up, and name it. The evidence is under `.tasks/`, which is not part of this repository.
 
