@@ -26,7 +26,9 @@ How it stays a guide:
 
 Every measurement below is of one set-up: a binary black hole at order 8 with 9 levels, subcycling and RK4, on 4 GPUs of Vista with one MPI process each. At the time of the entries the stored path is `calc_derivs_live = no` and the live path is `calc_derivs_live = yes`. The runs of order 2 and of half boxes each change one thing of that set-up, and name it. The evidence is under `.tasks/`, which is not part of this repository.
 
-## Every derivative inside the RHS kernel: the live path at order 8 (2026-12-06, `27980670`)
+## Derivatives taken inside the RHS kernel
+
+### Every derivative inside the RHS kernel: the live path at order 8 (2026-12-06, `27980670`)
 
 - What it was: one kernel took every first and second derivative as a stencil where it used it, with no derivative arrays. The stored path of the same commit filled 132 derivative arrays with 33 kernels, and its RHS kernel read them.
 - Predicted: nothing. This is the measured state of the two paths, and the first sign of what the next two entries found.
@@ -35,7 +37,7 @@ Every measurement below is of one set-up: a binary black hole at order 8 with 9 
 - Not covered: orders 2, 4 and 6, and host builds. No run has the live path at order 4, the default order, where its kernel reads a third of the points.
 - Evidence: `.tasks/archive/tried-directions/z4cowgpu-mixed-deriv-stencils/ticket.md`, "Why it matters". The log of the live run is no longer kept.
 
-## Storing 22 arrays in place of 132 (2026-12-07, `5a9881e2`, UtilForge `800d092`)
+### Storing 22 arrays in place of 132 (2026-12-07, `5a9881e2`, UtilForge `800d092`)
 
 - Tried: the stored path kept only `d_y` and `d_z` of the 11 fields that have second derivatives, filled by one kernel. The RHS kernel took the other 110 derivatives as line stencils, on the grid functions and on the 22 arrays.
 - Predicted, from a fit of the cost per byte moved and per stencil read: `Z4cowGPU_RHS` taking 29% less time.
@@ -45,7 +47,7 @@ Every measurement below is of one set-up: a binary black hole at order 8 with 9 
 - Kept: nothing on `dev`. The code is under the tag `tried/z4cowgpu-stored-22-arrays-slabs`, and what it needs of UtilForge is under the tag `tried/finitediffx-stored-fields` there.
 - Evidence: the prediction is in `.tasks/archive/tried-directions/z4cowgpu-rhs-temporaries/ticket.md`, "An estimate, from a fit and not from a measurement". The measurement is in `.tasks/archive/tried-directions/z4cowgpu-rhs-slab-launch/ticket.md`, "What is wrong", from the runs `dev-pr60-profile` and `dev-temp-profile` under `.tasks/archive/tried-directions/z4cowgpu-audit/run-on-gpu-hpc/`.
 
-## Launching the RHS kernel once per slab in y (2026-12-08, `107c8b91`)
+### Launching the RHS kernel once per slab in y (2026-12-08, `107c8b91`)
 
 - Tried: on top of the entry above, the RHS kernel was launched once per slab of so many rows in y, in place of once per box. Nothing a point computes changed.
 - Idea: the kernel reached 9 planes of 22 fields at one time, more than a device cache was thought to hold, and a narrow slab shrinks that.
@@ -56,7 +58,9 @@ Every measurement below is of one set-up: a binary black hole at order 8 with 9 
 - Kept: nothing on `dev`. The launcher and the parameter of its width, with 32 rows as the default (`b2a0dc8b`), are under the same tag.
 - Evidence: the commit message of `b2a0dc8b`, and `.tasks/archive/tried-directions/z4cowgpu-audit/run-on-gpu-hpc/slab-scan.md`.
 
-## The stencils of the derivative kernels: order 2 in place of order 8 (2026-12-13, `808274d3`, UtilForge `e62dabd`)
+## The derivative kernels of the stored path
+
+### The stencils of the derivative kernels: order 2 in place of order 8 (2026-12-13, `808274d3`, UtilForge `e62dabd`)
 
 - Run: the stored path with `deriv_order = 2` and `diss_order = 3`, in place of 8 and 5, on the binary of `dev`. Per point the 33 derivative kernels then have 0.44 of their instructions and 0.27 of their loads, none of their 132 reciprocals, and the same 132 stores. The 22 dissipation kernels have 0.86 of their instructions and 0.70 of their loads.
 - Idea: at order 8 the derivative kernels, the RHS kernel and the dissipation moved the bytes of their arrays at one rate. That was read either as one limit of memory traffic, or as chance, with the time of the small kernels following their instructions.
@@ -69,7 +73,7 @@ Every measurement below is of one set-up: a binary black hole at order 8 with 9 
 - Kept: nothing, there is no code.
 - Evidence: `.tasks/archive/tried-directions/z4cowgpu-audit-v3/run-on-gpu-hpc/order-and-box-scan.md`, "Order 2". The prediction was stated before the job was submitted, and is recorded there.
 
-## The launches of the derivative and dissipation kernels: boxes of half the size (2026-12-13, `808274d3`, UtilForge `e62dabd`)
+### The launches of the derivative and dissipation kernels: boxes of half the size (2026-12-13, `808274d3`, UtilForge `e62dabd`)
 
 - Run: the same binary at order 8 with every `CarpetX::max_grid_sizes_*` halved. A process then has 7.3 to 7.9 times the box calls on the same points, and each box call launches 33 derivative kernels, 22 dissipation kernels and one RHS kernel.
 - Idea: the run above left most of the time of the derivative kernels unexplained, and 55 launches per box call was one candidate for it.
@@ -81,7 +85,7 @@ Every measurement below is of one set-up: a binary black hole at order 8 with 9 
 - Kept: nothing, there is no code.
 - Evidence: `.tasks/archive/tried-directions/z4cowgpu-audit-v3/run-on-gpu-hpc/order-and-box-scan.md`, "Half grid".
 
-## The stores of the derivative kernels: three families stored contracted, probed on two (2026-12-13, `94f53721`, UtilForge `752b7f4`)
+### The stores of the derivative kernels: three families stored contracted, probed on two (2026-12-13, `94f53721`, UtilForge `752b7f4`)
 
 - Run: the stored path of `dev` at `6deff88f` with five passes more between its derivative kernels and its RHS kernel, each under a timer of its own. Two repeat what the phase has: the six kernel pairs of `gamt`, and the six kernels of `exAt`. One runs the pairs of `gamt` with the second kernel storing `d_x` and the plain sum of its six second derivatives, 24 stores per point where the repeat has 54. Two run the kernels the change would have shipped: the second kernel of `gamt` stores `d_x` and its second derivatives contracted with `invgamt`, 24 stores for 54 and six loads of `gamt` at the point more in each kernel, and the kernel of `exAt` stores its first derivatives contracted with `beta`, 6 stores for 18 and three loads of `beta` more. The passes write values that nothing reads, or the values that are there, and the RHS kernel is that of `dev`.
 - Idea: 72 of the 132 derivative arrays, `ddgamt`, `dexAt` and `ddbeta`, are each read by one statement and only contracted, to 18 values. The derivative kernels would store 78 arrays for 132 and the RHS kernel load 110 values for 164. About four fifths of the time of the derivative kernels was explained by neither their stencils nor their launches, and their 132 stores were in that.
@@ -94,7 +98,9 @@ Every measurement below is of one set-up: a binary black hole at order 8 with 9 
 - Kept: the tags `tried/z4cowgpu-stored-contractions-probe` in SpacetimeX and in UtilForge, on the two commits above. UtilForge's has a form of `calc_derivs1st` and of `calc_derivs2nd` that hands the derivatives of a point to a function of the caller, with a test; `nvcc` and the ROCm compiler take it, and the contracting kernels have 36 and 47 registers and no load from local memory. Nothing was merged.
 - Evidence: `.tasks/archive/tried-directions/z4cowgpu-stored-contractions/run-on-gpu-hpc/probe-prediction.txt`, written before the job, and `probe-timers.txt` beside it; `compiler-read/probe-kernels.txt`.
 
-## `DDalpha` and `exAtUU` restated in the stored RHS kernel, after the trace of `dtexAt` (2026-12-13, `f1943282` and `a2766340`)
+## The stored RHS kernel
+
+### `DDalpha` and `exAtUU` restated in the stored RHS kernel, after the trace of `dtexAt` (2026-12-13, `f1943282` and `a2766340`)
 
 - Tried: three restatements of `wl/Z4c_rhs.wl`, each built on the one before it and timed against it. `07665fd0` states the bracket of `dtexAt` and its trace as tensors. `f1943282` states `DDalpha` with `Gt` and three terms in `dlnW`, and `dgam`, `GamDDD` and `Gam` go. `a2766340` makes `exAt` with one index raised a tensor, read by `exAtUU` and by the quadratic term of `dtexAt`.
 - Predicted, from the multiplications counted in the header and priced at the rate of this kernel's three earlier timings: `Z4cowGPU_RHS::rhs` at 0.80 to 0.88, then 0.94 to 0.98, then 0.94 to 0.98, each of the step before it.
@@ -104,7 +110,7 @@ Every measurement below is of one set-up: a binary black hole at order 8 with 9 
 - Kept: `f1943282`, as the simpler statement and not as a faster one: it takes three tensors out of the kernel and the selections by position out of the constraint script (SpacetimeX#73). `a2766340`, which is not shown to be faster: the stored kernel has fewer instructions and no reloads, and the statement is the same for any `gamt` (SpacetimeX#74). With all three, one pair of guard jobs has the live RHS kernel at 0.997 of the parent's and the constraint kernel at 0.999, for a limit of 1.02; the timers no step changed are within 0.2% in that pair, so neither is shown to be faster.
 - Evidence: under `.tasks/archive/tried-directions/z4cowgpu-rhs-dtexat-restated/`, the files `run-on-gpu-hpc/step-A-prediction.txt`, `step-B-prediction.txt` and `step-C-prediction.txt`, each written before its job was submitted, the three `step-*-timers.txt` beside them, `run-on-gpu-hpc/phase4-timers.txt` for the guard jobs, and `compiler-read/step-A-kernels.txt`, `step-B-kernels.txt` and `step-C-kernels.txt`.
 
-## What the kernels of the stored path wait for: one box call under Nsight Compute (2026-12-14, `6deff88f`)
+### What the kernels of the stored path wait for: one box call under Nsight Compute (2026-12-14, `6deff88f`)
 
 - Run: the stored path of `dev` at `6deff88f` at order 8, with one of its four processes under Nsight Compute, in two jobs. One profiled the two launches of `TmunuBaseX_ZeroTmunu`, a kernel that stores 10 values per point and loads none. The other profiled the 40 launches of the first box call of `Z4cowGPU_RHS` after recovery: the 33 derivative kernels, the RHS kernel and 6 of the 22 dissipation kernels, in a box of 241 x 129 x 129 points on level 0. The profiler runs each kernel alone, with the caches flushed and the clocks at base. This is not a timing of a full run.
 - Idea: every phase of `Z4cowGPU_RHS` was read as within about 15% of one of two ceilings. The RHS kernel was at a ceiling of array traffic, held there by its 254 registers. The derivative and dissipation kernels were at a ceiling of instructions issued.
@@ -121,7 +127,7 @@ Every measurement below is of one set-up: a binary black hole at order 8 with 9 
 - Kept: nothing, there is no code.
 - Evidence: under `.tasks/archive/tried-directions/z4cowgpu-audit-v4/ncu/`, the file `job2-prediction.txt`, written before the second job was submitted, `job2-kernels.txt` for the 40 launches, `q1-N4-pr75-ncu-store/details.txt` for the kernel that only stores, and `job5-result.txt` for the arithmetic.
 
-## The arrays the stored RHS kernel loads: one kernel launched on fewer distinct arrays (2026-12-14, `00a12b42`)
+### The arrays the stored RHS kernel loads: one kernel launched on fewer distinct arrays (2026-12-14, `00a12b42`)
 
 - Run: the stored path of `dev` at `6deff88f` with its RHS kernel launched five times in a box call. It is one kernel, with the same instructions, the same 254 registers and the same 22 stores in every launch; before each launch the host points some of its 164 input arrays at fewer distinct arrays. One launch has the 10 stress-energy arrays as one array (155 distinct), one has `ddgamt`, `ddbeta` and `dexAt` with one array a component (107), one has every field component with only its `d_x` array (54), one has all derivatives as one array and the stress-energy as one (24), and the last is the real one (164). Each launch was measured alone by Nsight Compute on one process, in the first box call after recovery, a box of 241 x 129 x 129 points. This is not a timing of a full run.
 - Idea: a profile of the real kernel had it waiting on loads: 8 warps an SM, no warp eligible in 87% of cycles, 74% of a warp's cycles between two instructions spent waiting for a load, and device memory at 62% of its peak rate. If the wait goes with the arrays loaded, storing fewer arrays pays in this kernel whatever it does to the instructions.
@@ -134,7 +140,7 @@ Every measurement below is of one set-up: a binary black hole at order 8 with 9 
 - Kept: nothing on `dev`. The code is under the tag `tried/z4cowgpu-rhs-alias-probe`.
 - Evidence: `.tasks/archive/tried-directions/z4cowgpu-audit-v4/ncu/job3-prediction.txt`, written before the job was submitted, and `job3-result.txt` beside it. The profile of `dev` is `job2-kernels.txt` there.
 
-## The registers of the stored RHS kernel: the kernel split by output group (2026-12-14, `64179da0`)
+### The registers of the stored RHS kernel: the kernel split by output group (2026-12-14, `64179da0`)
 
 - Run: the stored path of `dev` at `6deff88f` with thirteen launches more before its RHS kernel in a box call. Each is the generated kernel with some of its eight output groups stored and the others dropped, so that it loads and computes only what those groups need: all eight as the control, one group each, and four unions of groups. A split of the kernel is a sum of such parts. Each launch was measured alone by Nsight Compute on one process, in the first box call after recovery, a box of 241 x 129 x 129 points. This is not a timing of a full run.
 - Idea: the kernel has 254 registers, which leaves 8 warps an SM, and its warps wait for loads. Parts with fewer registers run more warps. Against that, a part loads again what it shares with the others: two parts move 1.41 times the arrays of the one kernel, eight parts 2.66 times.
