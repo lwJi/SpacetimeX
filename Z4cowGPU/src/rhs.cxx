@@ -4,6 +4,7 @@
 #include <loop_device.hxx>
 #include <finitediffx_gf3d5factory.hxx>
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <mutex>
@@ -144,9 +145,13 @@ extern "C" void Z4cowGPU_RHS(CCTK_ARGUMENTS) {
   DECLARE_CCTK_ARGUMENTS_Z4cowGPU_RHS;
   DECLARE_CCTK_PARAMETERS;
 
+  // The wider of the derivative stencil and the dissipation stencil, which is
+  // `calc_diss<diss_order - 1>` and reaches `(diss_order + 1) / 2` points
+  // (`Z4cowGPU_applydiss.wl`, `finitediffx_dissinline.hxx`)
+  const int reach = std::max(deriv_order / 2, (diss_order + 1) / 2);
   for (int d = 0; d < 3; ++d)
-    if (cctk_nghostzones[d] < deriv_order / 2)
-      CCTK_VERROR("Need at least %d ghost zones", deriv_order / 2);
+    if (cctk_nghostzones[d] < reach)
+      CCTK_VERROR("Need at least %d ghost zones", reach);
 
   // Grid spacing, layout, grid functions, parameters and loop
 #include "rhs_setup.hxx"
@@ -205,9 +210,18 @@ extern "C" void Z4cowGPU_RHS(CCTK_ARGUMENTS) {
     itmp = -1;
 
     // Define derivs lambdas
-    const auto calcderivs1st = [&](const auto &dgf, const auto &gf_) {
-      calc_derivs1st<0, 0, 0>(grid, layout5, dgf, layout2, gf_, invDxyz,
-                              deriv_order);
+    //
+    // The kernel that stores the first derivatives of a field also stores
+    // `coeff` times its dissipation in the field's `dt` array, and the RHS
+    // kernel adds to it (`Z4cowGPU_set_rhs_GF3D5.wl`). This is the one way
+    // this branch takes a first derivative, so none of these fields can be
+    // left without its term: a `dt` array that was not stored here is poison
+    // when the RHS kernel adds to it. `diss_order - 1` is the argument of
+    // `calc_diss` that `Z4cowGPU_applydiss.wl` takes.
+    const auto calcderivs1st = [&](const auto &dgf, const auto &gf_,
+                                   const auto &gf_dt_, const CCTK_REAL coeff) {
+      calc_derivs1st_diss<0, 0, 0>(grid, layout5, dgf, layout2, gf_, gf_dt_,
+                                   coeff, invDxyz, deriv_order, diss_order - 1);
     };
     const auto calcderivs2nd = [&](const auto &dgf, const auto &ddgf,
                                    const auto &gf_) {
@@ -219,10 +233,12 @@ extern "C" void Z4cowGPU_RHS(CCTK_ARGUMENTS) {
 
     calcderivs2nd(tl_dW, tl_ddW, gf_W);
     calcderivs2nd(tl_dgamt, tl_ddgamt, gf_gamt);
-    calcderivs1st(tl_dexKh, gf_exKh);
-    calcderivs1st(tl_dexAt, gf_exAt);
-    calcderivs1st(tl_dtrGt, gf_trGt);
-    calcderivs1st(tl_dTheta, gf_Theta);
+    calcderivs1st(tl_dexKh, gf_exKh, gf_dtexKh, epsdiss);
+    calcderivs1st(tl_dexAt, gf_exAt, gf_dtexAt, epsdiss);
+    calcderivs1st(tl_dtrGt, gf_trGt, gf_dttrGt, epsdiss);
+    // `set_Theta_zero` leaves `Theta` without dissipation: a zero is stored
+    calcderivs1st(tl_dTheta, gf_Theta, gf_dtTheta,
+                  set_Theta_zero ? 0 : epsdiss);
     calcderivs2nd(tl_dalpha, tl_ddalpha, gf_alpha);
     calcderivs2nd(tl_dbeta, tl_ddbeta, gf_beta);
 
@@ -246,13 +262,17 @@ extern "C" void Z4cowGPU_RHS(CCTK_ARGUMENTS) {
   applydiss(gf_W, gf_dtW);
   for (int a = 0; a < 6; ++a)
     applydiss(gf_gamt[a], gf_dtgamt[a]);
-  applydiss(gf_exKh, gf_dtexKh);
-  for (int a = 0; a < 6; ++a)
-    applydiss(gf_exAt[a], gf_dtexAt[a]);
-  for (int a = 0; a < 3; ++a)
-    applydiss(gf_trGt[a], gf_dttrGt[a]);
-  if (!set_Theta_zero)
-    applydiss(gf_Theta, gf_dtTheta);
+  // On the stored path these 11 fields have their dissipation from
+  // `calcderivs1st`
+  if (calc_derivs_live) {
+    applydiss(gf_exKh, gf_dtexKh);
+    for (int a = 0; a < 6; ++a)
+      applydiss(gf_exAt[a], gf_dtexAt[a]);
+    for (int a = 0; a < 3; ++a)
+      applydiss(gf_trGt[a], gf_dttrGt[a]);
+    if (!set_Theta_zero)
+      applydiss(gf_Theta, gf_dtTheta);
+  }
   applydiss(gf_alpha, gf_dtalpha);
   for (int a = 0; a < 3; ++a)
     applydiss(gf_beta[a], gf_dtbeta[a]);
