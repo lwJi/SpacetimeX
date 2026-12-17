@@ -42,6 +42,11 @@ EvolVarlist = GridValues[EvolVars];
 
 TmunuVarlist = GridValues[TmunuVars];
 
+(* the dissipation of a field is read from the field's dt array, where the
+   kernels that store its derivatives stored it (calcderivs1st and
+   calcderivs2nd in rhs.cxx, which names the arrays gf_diss<field>) *)
+DissVarlist = GridValues[DissVars];
+
 (* derivatives are read from tiles *)
 dEvolVarlist = TileValues[dEvolVars];
 
@@ -63,6 +68,25 @@ exAtSrcVarlist = TempTensors[exAtSrcVars];
 
 <<wl/Z4c_rhs.wl
 
+(* On this path the dissipation is an input of the kernel, and a term of
+   each equation: the equations of Z4c_rhs.wl with it, under a name of
+   their own. *)
+SetEQN[{SuffixName -> "WithDiss"}, dtW[], RHSOf[dtW][] + dissW[]];
+
+SetEQN[{SuffixName -> "WithDiss"}, dtgamt[i_, j_], RHSOf[dtgamt][i, j] + dissgamt[i, j]];
+
+SetEQN[{SuffixName -> "WithDiss"}, dtexKh[], RHSOf[dtexKh][] + dissexKh[]];
+
+SetEQN[{SuffixName -> "WithDiss"}, dtexAt[i_, j_], RHSOf[dtexAt][i, j] + dissexAt[i, j]];
+
+SetEQN[{SuffixName -> "WithDiss"}, dttrGt[i_], RHSOf[dttrGt][i] + disstrGt[i]];
+
+SetEQN[{SuffixName -> "WithDiss"}, dtTheta[], RHSOf[dtTheta][] + dissTheta[]];
+
+SetEQN[{SuffixName -> "WithDiss"}, dtalpha[], RHSOf[dtalpha][] + dissalpha[]];
+
+SetEQN[{SuffixName -> "WithDiss"}, dtbeta[i_], RHSOf[dtbeta][i] + dissbeta[i]];
+
 Module[{Mat, invMat},
   Mat =
     Table[gamt[{ii, -cart}, {jj, -cart}] // ToValues, {ii, 1, 3}, {jj, 1, 3}];
@@ -81,6 +105,7 @@ Generate["CarpetXGPU", "Z4cowGPU_set_rhs_GF3D5.hxx", {
   Load[dtEvolVarlist, "Out"],
   Load[TmunuVarlist, "Pointer"],
   Load[EvolVarlist, "Pointer"],
+  Load[DissVarlist, "Pointer"],
   "",
   Load[dEvolVarlist, "Pointer"],
   Load[ddEvolVarlist, "Pointer"],
@@ -106,10 +131,15 @@ Generate["CarpetXGPU", "Z4cowGPU_set_rhs_GF3D5.hxx", {
   Store[exAtSrcVarlist, "Temp"],
   "",
 
-  (* The kernels that store the derivatives of a field have stored its
-     dissipation in its dt array (calcderivs1st and calcderivs2nd in
-     rhs.cxx), so every result is added. *)
-  Store[dtEvolVarlist, "AddTo"],
+  (* The 22 dissipations are loaded here, together and before the first
+     store. A dt array is read and then written, and the compiler cannot
+     tell the dt arrays apart: a read that stands after a store stays after
+     it. Read where each is first used, 7 of them stood alone between two
+     stores, and the kernel waited for each (step 2, timed 2026-12-16). *)
+  Load[DissVarlist, "In"],
+  "",
+
+  Store[dtEvolVarlist, "Out", SuffixName -> "WithDiss"],
   "",
 
   "});",

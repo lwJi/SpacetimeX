@@ -66,6 +66,23 @@ ddEvolVars =
     {ddbeta[-i, -j, k], Symmetric[{-i, -j}], DerivativeOf -> beta, PrintAs -> "\[PartialD]\[PartialD]\[Beta]"}
   ];
 
+(*
+    The dissipation of each evolved field, as a kernel that is handed it
+    reads it: a term of the field's time derivative.
+*)
+
+DissVars =
+  DefTensors[
+    {dissW[], PrintAs -> "diss W"},
+    {dissgamt[-i, -j], Symmetric[{-i, -j}], PrintAs -> "diss \!\(\*OverscriptBox[\(\[Gamma]\), \(~\)]\)"},
+    {dissexKh[], PrintAs -> "diss \!\(\*OverscriptBox[\(K\), \(^\)]\)"},
+    {dissexAt[-i, -j], Symmetric[{-i, -j}], PrintAs -> "diss \!\(\*OverscriptBox[\(A\), \(~\)]\)"},
+    {disstrGt[i], PrintAs -> "diss \!\(\*OverscriptBox[\(\[CapitalGamma]\), \(~\)]\)"},
+    {dissTheta[], PrintAs -> "diss \[CapitalTheta]"},
+    {dissalpha[], PrintAs -> "diss \[Alpha]"},
+    {dissbeta[i], PrintAs -> "diss \[Beta]"}
+  ];
+
 TmunuVars =
   DefTensors[
     {eTtt[], PrintAs -> "\!\(\*SubscriptBox[\(T\), \(tt\)]\)"},

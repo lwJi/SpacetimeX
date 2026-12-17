@@ -45,7 +45,7 @@ public:
   // `temporaries` is both the allocation and the release of the temporaries.
   // The other phases are their kernels. `diss` is a phase of the live path
   // only: on the stored path the kernels of `derivs` store the dissipation
-  // and the kernel of `rhs` adds to it, so the timer is not started there.
+  // and the kernel of `rhs` reads it, so the timer is not started there.
   enum phase_t { temporaries, derivs, rhs, diss, num_phases };
 
 private:
@@ -235,11 +235,11 @@ extern "C" void Z4cowGPU_RHS(CCTK_ARGUMENTS) {
     //
     // The kernel that stores the derivatives of a field also stores `coeff`
     // times its dissipation in the field's `dt` array, and the RHS kernel
-    // adds to it (`Z4cowGPU_set_rhs_GF3D5.wl`). These are the two ways this
-    // branch takes a derivative, so no field can be left without its term: a
-    // `dt` array that was not stored here is poison when the RHS kernel adds
-    // to it. `diss_order - 1` is the argument of `calc_diss` that
-    // `Z4cowGPU_applydiss.wl` takes.
+    // reads it there as an input (`Z4cowGPU_set_rhs_GF3D5.wl`). These are the
+    // two ways this branch takes a derivative, so no field can be left
+    // without its term: a `dt` array that was not stored here is poison when
+    // the RHS kernel reads it. `diss_order - 1` is the argument of
+    // `calc_diss` that `Z4cowGPU_applydiss.wl` takes.
     const auto calcderivs1st = [&](const auto &dgf, const auto &gf_,
                                    const auto &gf_dt_, const CCTK_REAL coeff) {
       calc_derivs1st_diss<0, 0, 0>(grid, layout5, dgf, layout2, gf_, gf_dt_,
@@ -267,6 +267,18 @@ extern "C" void Z4cowGPU_RHS(CCTK_ARGUMENTS) {
     calcderivs2nd(tl_dbeta, tl_ddbeta, gf_beta, gf_dtbeta, epsdiss);
 
     profiler.start(PhaseProfiler::rhs);
+
+    // Between the kernels of `derivs` and that of `rhs` a `dt` array holds
+    // the dissipation of its field. The RHS kernel reads it under this name
+    // and then stores the time derivative in the same array.
+    const auto gf_dissW = gf_dtW;
+    const auto gf_dissgamt = gf_dtgamt;
+    const auto gf_dissexKh = gf_dtexKh;
+    const auto gf_dissexAt = gf_dtexAt;
+    const auto gf_disstrGt = gf_dttrGt;
+    const auto gf_dissTheta = gf_dtTheta;
+    const auto gf_dissalpha = gf_dtalpha;
+    const auto gf_dissbeta = gf_dtbeta;
 
 #include "../wolfram/Z4cowGPU_set_rhs_GF3D5.hxx"
 
