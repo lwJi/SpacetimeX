@@ -2,6 +2,7 @@
 #include "io.hxx"
 #include "surface.hxx"
 
+#include <array>
 #include <assert.h>
 #include <iomanip>
 #include <sstream>
@@ -21,6 +22,31 @@ static Sphere *g_sphere = nullptr;
 static vector<VariableParse> g_vars;
 static vector<int> g_spin_weights;
 static std::unordered_map<std::string, std::ofstream> file_streams;
+
+// The three parts of an extraction. Each has a timer of the flesh, named
+// below, which holds one process's time summed over the variables, the radii
+// and all extractions. Multipole_Calc starts and stops them; it runs in
+// global mode on one thread, so they need no lock.
+//
+// The interpolator's call is collective, so every process waits in
+// `interpolate` for as long as process 0 does. Process 0 alone sums and
+// writes, so `project` and `output` are read from the maximum over the
+// processes: on the others they hold calls that return at once.
+//
+// The thorn TimerReport prints them with `n_top_timers` or one of its
+// `output_all_timers` parameters, and not in its schedule report: see the
+// comment of PhaseProfiler in `Z4cowGPU/src/rhs.cxx`.
+enum part_t { part_interpolate, part_project, part_output, num_parts };
+
+// The handle of a part's timer. The three timers are created at the first
+// call, which is in the first extraction.
+static int partTimer(const part_t part) {
+  static const std::array<int, num_parts> handles = {
+      CCTK_TimerCreate("Multipole_Calc::interpolate"),
+      CCTK_TimerCreate("Multipole_Calc::project"),
+      CCTK_TimerCreate("Multipole_Calc::output")};
+  return handles[part];
+}
 
 // Function to output modes
 static void outputModes(CCTK_ARGUMENTS, const VariableParse vars[],
@@ -189,12 +215,17 @@ extern "C" void Multipole_Calc(CCTK_ARGUMENTS) {
 
     for (int i = 0; i < nradii; i++) {
 
+      CCTK_TimerStartI(partTimer(part_interpolate));
+
       // Set radius of the sphere
       g_sphere->setRadius(radius[i]);
 
       // Interpolate to the sphere
       g_sphere->interpolate(CCTK_PASS_CTOC, g_vars[v].realIndex,
                             g_vars[v].imagIndex);
+
+      CCTK_TimerStopI(partTimer(part_interpolate));
+      CCTK_TimerStartI(partTimer(part_project));
 
       // Intergate of conj(sYlm)*F*sin(theta) over the sphere at radiusr[i]
       for (int l = 0; l <= l_max; l++) {
@@ -208,12 +239,21 @@ extern "C" void Multipole_Calc(CCTK_ARGUMENTS) {
         } // loop over m
       } // loop over l
 
+      CCTK_TimerStopI(partTimer(part_project));
+      CCTK_TimerStartI(partTimer(part_output));
+
       g_sphere->output1D(CCTK_PASS_CTOC, g_vars[v], radius[i]);
+
+      CCTK_TimerStopI(partTimer(part_output));
 
     } // loop over radii
   } // loop over variables
 
+  CCTK_TimerStartI(partTimer(part_output));
+
   outputModes(CCTK_PASS_CTOC, g_vars.data(), radius, modes);
+
+  CCTK_TimerStopI(partTimer(part_output));
 }
 
 } // namespace Multipole
