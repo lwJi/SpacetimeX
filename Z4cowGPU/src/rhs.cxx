@@ -43,7 +43,9 @@ namespace {
 class PhaseProfiler {
 public:
   // `temporaries` is both the allocation and the release of the temporaries.
-  // The other phases are their kernels.
+  // The other phases are their kernels. `diss` is a phase of the live path
+  // only: on the stored path the kernels of `derivs` store the dissipation
+  // and the kernel of `rhs` reads it, so the timer is not started there.
   enum phase_t { temporaries, derivs, rhs, diss, num_phases };
 
 private:
@@ -181,6 +183,26 @@ extern "C" void Z4cowGPU_RHS(CCTK_ARGUMENTS) {
       CCTK_VERROR("Unsupported deriv_order %d", int(deriv_order));
     }
 
+    // Dissipation: a kernel for each field, which adds to what the RHS kernel
+    // stored
+    profiler.start(PhaseProfiler::diss);
+
+#include "../wolfram/Z4cowGPU_applydiss.hxx"
+
+    applydiss(gf_W, gf_dtW);
+    for (int a = 0; a < 6; ++a)
+      applydiss(gf_gamt[a], gf_dtgamt[a]);
+    applydiss(gf_exKh, gf_dtexKh);
+    for (int a = 0; a < 6; ++a)
+      applydiss(gf_exAt[a], gf_dtexAt[a]);
+    for (int a = 0; a < 3; ++a)
+      applydiss(gf_trGt[a], gf_dttrGt[a]);
+    if (!set_Theta_zero)
+      applydiss(gf_Theta, gf_dtTheta);
+    applydiss(gf_alpha, gf_dtalpha);
+    for (int a = 0; a < 3; ++a)
+      applydiss(gf_beta[a], gf_dtbeta[a]);
+
   } else {
 
     profiler.start(PhaseProfiler::temporaries);
@@ -211,12 +233,12 @@ extern "C" void Z4cowGPU_RHS(CCTK_ARGUMENTS) {
 
     // Define derivs lambdas
     //
-    // The kernel that stores the first derivatives of a field also stores
-    // `coeff` times its dissipation in the field's `dt` array, and the RHS
-    // kernel adds to it (`Z4cowGPU_set_rhs_GF3D5.wl`). This is the one way
-    // this branch takes a first derivative, so none of these fields can be
-    // left without its term: a `dt` array that was not stored here is poison
-    // when the RHS kernel adds to it. `diss_order - 1` is the argument of
+    // The kernel that stores the derivatives of a field also stores `coeff`
+    // times its dissipation in the field's `dt` array, and the RHS kernel
+    // reads it there as an input (`Z4cowGPU_set_rhs_GF3D5.wl`). These are the
+    // two ways this branch takes a derivative, so no field can be left
+    // without its term: a `dt` array that was not stored here is poison when
+    // the RHS kernel reads it. `diss_order - 1` is the argument of
     // `calc_diss` that `Z4cowGPU_applydiss.wl` takes.
     const auto calcderivs1st = [&](const auto &dgf, const auto &gf_,
                                    const auto &gf_dt_, const CCTK_REAL coeff) {
@@ -224,25 +246,39 @@ extern "C" void Z4cowGPU_RHS(CCTK_ARGUMENTS) {
                                    coeff, invDxyz, deriv_order, diss_order - 1);
     };
     const auto calcderivs2nd = [&](const auto &dgf, const auto &ddgf,
-                                   const auto &gf_) {
-      calc_derivs2nd<0, 0, 0>(grid, layout5, dgf, ddgf, layout2, gf_, invDxyz,
-                              deriv_order);
+                                   const auto &gf_, const auto &gf_dt_,
+                                   const CCTK_REAL coeff) {
+      calc_derivs2nd_diss<0, 0, 0>(grid, layout5, dgf, ddgf, layout2, gf_,
+                                   gf_dt_, coeff, invDxyz, deriv_order,
+                                   diss_order - 1);
     };
 
     profiler.start(PhaseProfiler::derivs);
 
-    calcderivs2nd(tl_dW, tl_ddW, gf_W);
-    calcderivs2nd(tl_dgamt, tl_ddgamt, gf_gamt);
+    calcderivs2nd(tl_dW, tl_ddW, gf_W, gf_dtW, epsdiss);
+    calcderivs2nd(tl_dgamt, tl_ddgamt, gf_gamt, gf_dtgamt, epsdiss);
     calcderivs1st(tl_dexKh, gf_exKh, gf_dtexKh, epsdiss);
     calcderivs1st(tl_dexAt, gf_exAt, gf_dtexAt, epsdiss);
     calcderivs1st(tl_dtrGt, gf_trGt, gf_dttrGt, epsdiss);
     // `set_Theta_zero` leaves `Theta` without dissipation: a zero is stored
     calcderivs1st(tl_dTheta, gf_Theta, gf_dtTheta,
                   set_Theta_zero ? 0 : epsdiss);
-    calcderivs2nd(tl_dalpha, tl_ddalpha, gf_alpha);
-    calcderivs2nd(tl_dbeta, tl_ddbeta, gf_beta);
+    calcderivs2nd(tl_dalpha, tl_ddalpha, gf_alpha, gf_dtalpha, epsdiss);
+    calcderivs2nd(tl_dbeta, tl_ddbeta, gf_beta, gf_dtbeta, epsdiss);
 
     profiler.start(PhaseProfiler::rhs);
+
+    // Between the kernels of `derivs` and that of `rhs` a `dt` array holds
+    // the dissipation of its field. The RHS kernel reads it under this name
+    // and then stores the time derivative in the same array.
+    const auto gf_dissW = gf_dtW;
+    const auto gf_dissgamt = gf_dtgamt;
+    const auto gf_dissexKh = gf_dtexKh;
+    const auto gf_dissexAt = gf_dtexAt;
+    const auto gf_disstrGt = gf_dttrGt;
+    const auto gf_dissTheta = gf_dtTheta;
+    const auto gf_dissalpha = gf_dtalpha;
+    const auto gf_dissbeta = gf_dtbeta;
 
 #include "../wolfram/Z4cowGPU_set_rhs_GF3D5.hxx"
 
@@ -253,29 +289,6 @@ extern "C" void Z4cowGPU_RHS(CCTK_ARGUMENTS) {
     // RHS phase first, so that neither is charged to the RHS kernel.
     profiler.start(PhaseProfiler::temporaries);
   }
-
-  // Dissipation
-  profiler.start(PhaseProfiler::diss);
-
-#include "../wolfram/Z4cowGPU_applydiss.hxx"
-
-  applydiss(gf_W, gf_dtW);
-  for (int a = 0; a < 6; ++a)
-    applydiss(gf_gamt[a], gf_dtgamt[a]);
-  // On the stored path these 11 fields have their dissipation from
-  // `calcderivs1st`
-  if (calc_derivs_live) {
-    applydiss(gf_exKh, gf_dtexKh);
-    for (int a = 0; a < 6; ++a)
-      applydiss(gf_exAt[a], gf_dtexAt[a]);
-    for (int a = 0; a < 3; ++a)
-      applydiss(gf_trGt[a], gf_dttrGt[a]);
-    if (!set_Theta_zero)
-      applydiss(gf_Theta, gf_dtTheta);
-  }
-  applydiss(gf_alpha, gf_dtalpha);
-  for (int a = 0; a < 3; ++a)
-    applydiss(gf_beta[a], gf_dtbeta[a]);
 
   profiler.stop();
 }
