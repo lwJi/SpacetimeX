@@ -57,7 +57,7 @@ Every measurement below is of one set-up: a binary black hole at order 8 with 9 
 - Predicted, if the time follows the instructions: the derivative kernels at 0.45 to 0.55 and the dissipation at about 0.86. If one limit of memory traffic holds every phase, as their equal rates of bytes moved at order 8 had been read: both at 1.0. The RHS kernel at 1.0 either way, as the control.
 - Measured: 0.875, 0.857 to 0.861, and 0.995 to 0.996.
 - Bounds: a change that only makes the stencils of the derivative kernels cheaper leaves them at 0.875 or above. Writing the divisions by the stencil denominators as factors is such a change, and was not tried.
-- Not covered: what the derivative kernels pay for besides their stencils, their launches and their stores, about two thirds of their time at order 8 if every family of arrays has the price of the one whose stores were measured. One box under Nsight Compute had 0.74 where the timers of the run have 0.875.
+- Not covered: what the derivative kernels pay for besides their stencils, their launches and their stores, about two thirds of their time at order 8 if every family of arrays has the price of the one whose stores were measured. One box under Nsight Compute had 0.74 where the timers of the run have 0.875. The derivative kernels since SpacetimeX#83, which take the dissipation as well: the 22 dissipation kernels of this run are gone from the stored path.
 - Evidence: `z4cowgpu-audit-v3/run-on-gpu-hpc/order-and-box-scan.md`, "Order 2"; for the box, `z4cowgpu-audit-v4/ncu/job5-result.txt`.
 
 ### Their launches: boxes of half the size (2026-12-13, `808274d3`, UtilForge `e62dabd`)
@@ -67,6 +67,7 @@ Every measurement below is of one set-up: a binary black hole at order 8 with 9 
 - Measured: 1.53, 1.91 and 1.14, which is 135, 82 and 37 µs per extra box call.
 - Verdict: a launch costs 2.2 to 4.1 µs. With the boxes of the set-up that is 4.5% to 8.4% of the time of the derivative kernels and 8.5% to 15.9% of the dissipation.
 - Bounds: merging the 33 derivative kernels into 3 leaves them at 0.92 or above by the launches alone. What merged kernels give besides, by loads they share and by fewer passes over the grid functions, was not measured, and the merge was not tried.
+- Since: SpacetimeX#83 took the 22 launches of the dissipation away: the derivative kernels store it. A box call launches 34 kernels, and the dissipation's share above is of kernels that are gone.
 - Not covered: what the 37 µs of the RHS kernel is, which decides between the two ends of the range. A half-grid run without the profiler's waits. Other box sizes.
 - Evidence: `z4cowgpu-audit-v3/run-on-gpu-hpc/order-and-box-scan.md`, "Half grid".
 
@@ -106,6 +107,17 @@ The entries of its loads and of its registers are of launches measured alone by 
 - Code: the tag `tried/z4cowgpu-rhs-alias-probe`.
 - Evidence: `z4cowgpu-audit-v4/ncu/job3-prediction.txt` and `job3-result.txt`.
 
+### Its `dt` arrays: the dissipation added at each store (2026-12-16, `d492422c`, UtilForge `ef05596`)
+
+- Tried: the derivative kernels of `W`, `gamt`, `alpha` and `beta` stored each field's dissipation in its `dt` array, and the RHS kernel added to it where it stores, `dt += ...`, as for the other 11 fields since `afa866a6`. The stored path then launched no dissipation kernel.
+- Predicted, with each load the RHS kernel gains priced from the entry of its loads or from its bytes: `derivs` + `rhs` + `diss` at 0.87 to 0.94 of `dev` (`598663db`).
+- Measured: 0.997, and 1.034 of `afa866a6`, which had 0.964. The RHS kernel took 1.187 of its time for 11 loads more; for its first 11 it had taken 1.053.
+- Verdict: the header loads an input where it is first used, so a `dt` array was loaded just before its store, and the compiler, which cannot tell the `dt` arrays apart, left it there. 7 of the 11 loads stood alone between two stores. With the 22 loaded together before the first store (`8bdc1d35`) the RHS kernel was at 0.845 of this one and the sum at 0.923 of `dev`.
+- Bounds: a load of the RHS kernel that stands alone between two stores cost about 2.3% of the kernel, and one in a batch about 0.25%.
+- Not covered: why, since no profile was taken. The derivative kernels, at 1.135 and 1.136 of `dev`'s.
+- Code: both commits are in SpacetimeX#83.
+- Evidence: under `z4cowgpu-dissipation-kernel-perf/`, `run-on-gpu-hpc/step-2-timers.txt`, `probe-2b-prediction.txt` and `probe-2b-timers.txt`, and `compiler-read/step-2-d492422c/sass_ord_3_rhs_stored.txt`.
+
 ### Its registers: the kernel split by output group (2026-12-14, `64179da0`)
 
 - Run: thirteen launches more of the generated RHS kernel of `dev` (`6deff88f`), each with some of its eight output groups stored and the others dropped: one group each, four unions, and all eight as the control.
@@ -128,4 +140,4 @@ The entries of the 22 arrays and of the slabs came from one way of reasoning. A 
 - **Instructions were counted in the device code and priced the same way.** This is from 2026-12-13. The derivative kernels ran about four times the instructions per second of the RHS kernel, which was read as the RHS kernel being held back and the small kernels being bound by their instructions. At order 2 their instructions fell to 0.44 and their time to 0.875. The run after it was priced from a fit to that one result, with as many unknowns as numbers, and missed in all three phases.
 - **A rate measured on one kernel was taken as the most any kernel moves.** This is from 2026-12-14. Every phase of `Z4cowGPU_RHS` had been read as near one of two ceilings, of array traffic or of instructions issued. A profile of one box under Nsight Compute had the derivative and dissipation kernels not at a ceiling of instructions, with a cache as their busiest level and not device memory. Two readings were then made from that profile: that its 254 registers hold the rate of the RHS kernel down, and that the rate of a kernel that only stores is the most a kernel moves. The split by output group was priced on the second, and had parts with 254 registers that moved their arrays faster than either. The profile is written up in `z4cowgpu-audit-v4/ncu/tried-directions-entry-profile.md`.
 
-For the RHS kernel a prediction from counted reads and bytes has been wrong by a factor of 2 to 3, twice. For the derivative kernels a prediction from counted instructions took half of their time off, and the run took an eighth. Such a prediction is a hypothesis: it is tested by the cheapest run that can tell it from its alternative, before code is designed on it. The two runs of 2026-12-13 were of that kind, and were made before any code.
+For the RHS kernel a prediction from counted reads and bytes has been wrong by a factor of 2 to 3, twice, and by more than 3 a third time, when a load was priced without where it stands. For the derivative kernels a prediction from counted instructions took half of their time off, and the run took an eighth. Such a prediction is a hypothesis: it is tested by the cheapest run that can tell it from its alternative, before code is designed on it. The two runs of 2026-12-13 were of that kind, and were made before any code.
