@@ -15,11 +15,14 @@
    norm1 and others) that the headers of AMReX must not meet */
 #include "Placement.hh"
 #include "Solution.hh"
+#include "SolutionFile.hh"
 #include "SolveInputs.hh"
 #include "TP_utilities.h"
 #include "TwoPunctures.h"
 #include <optional>
+#include <string>
 #include <utility>
+#include <vector>
 
 namespace TwoPuncturesX {
 
@@ -417,17 +420,62 @@ static Solution make_solution(const SolveInputs &inputs,
 }
 
 /* -------------------------------------------------------------------*/
+/* What the solve gives for the inputs, from the solver or from the solution
+   file. With no file named the run solves. A file that is there is read and
+   the run does not solve; it is used only when it was solved for these
+   inputs, and otherwise the run stops. When the file is not there the run
+   solves and process 0 writes it. Every process reads or solves for
+   itself. */
+static SolveResult read_or_solve(const cGH *cctkGH, const SolveInputs &inputs) {
+  DECLARE_CCTK_PARAMETERS;
+
+  const std::string name = solution_file;
+  if (name.empty())
+    return solve(cctkGH, inputs);
+
+  if (solution_file_exists(name)) {
+    StoredSolution stored = read_solution_file(name);
+    const std::vector<std::string> differing =
+        differing_inputs(stored.inputs, inputs);
+    if (!differing.empty()) {
+      std::string lines;
+      for (const std::string &line : differing)
+        lines += line + "\n";
+      CCTK_VERROR("%s was solved for other inputs:\n%sName another file in "
+                  "TwoPuncturesX::solution_file, or remove this one to solve "
+                  "again.",
+                  name.c_str(), lines.c_str());
+    }
+    CCTK_VINFO("Read the solution from %s", name.c_str());
+    return std::move(stored.result);
+  }
+
+  CCTK_VINFO("No file %s: solving the puncture equation", name.c_str());
+  /* Made before the solve, so that a directory that cannot be written stops
+     the run now and not after the solve */
+  std::optional<PendingSolutionFile> pending;
+  if (CCTK_MyProc(cctkGH) == 0)
+    pending.emplace(name);
+  SolveResult result = solve(cctkGH, inputs);
+  if (pending) {
+    pending->write(inputs, result);
+    CCTK_VINFO("Wrote the solution to %s", name.c_str());
+  }
+  return result;
+}
+
+/* -------------------------------------------------------------------*/
 extern "C"
 void TwoPuncturesX_Solve(CCTK_ARGUMENTS);
 void TwoPuncturesX_Solve(CCTK_ARGUMENTS) {
   DECLARE_CCTK_ARGUMENTS_TwoPuncturesX_Solve;
 
-  /* Solve only when called for the first time */
+  /* Read or solve only when called for the first time */
   if (the_solution)
     return;
 
   const SolveInputs inputs = read_inputs();
-  const SolveResult result = solve(cctkGH, inputs);
+  const SolveResult result = read_or_solve(cctkGH, inputs);
   the_solution.emplace(make_solution(inputs, result));
 }
 

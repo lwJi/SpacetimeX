@@ -1,0 +1,104 @@
+# twopunctures-tilted.par with a solution file named: the reference file
+# TwoPuncturesX.sol of twopunctures-solution-write.par, as it is checked in.
+# The run reads it and does not solve. Its fields and its metadata file are
+# those of the run that wrote the file, made from the coefficients and the
+# masses of the file and from a frame made again from the positions below.
+#
+# The testsuite compares the output and not the log, so it cannot tell a run
+# that read from one that solved: the log of a run that read has the line
+# "Read the solution from" and no line that starts with "Newton:". When the
+# reference TwoPuncturesX.sol is made anew, the references of this test are
+# made anew after it.
+#
+# Every other line is that of twopunctures-tilted.par, whose comments say why
+# its values are what they are.
+
+ActiveThorns = "
+  ADMBaseX
+  CarpetX
+  CoordinatesX
+  IOUtil
+  ODESolvers
+  TwoPuncturesX
+"
+
+# Driver
+Cactus::cctk_show_schedule       = yes
+Cactus::presync_mode             = "mixed-error"
+CarpetX::verbose                 = yes
+CarpetX::poison_undefined_values = yes
+
+# Run Termination
+Cactus::terminate   = "iteration"
+Cactus::cctk_itlast = 0
+
+# Grid setup
+CarpetX::xmin = -2.0
+CarpetX::ymin = -2.0
+CarpetX::zmin = -2.0
+
+CarpetX::xmax = +2.0
+CarpetX::ymax = +2.0
+CarpetX::zmax = +2.0
+
+CarpetX::ncells_x = 40
+CarpetX::ncells_y = 40
+CarpetX::ncells_z = 40
+
+CarpetX::ghost_size = 0
+
+# Initial data
+ADMBaseX::initial_data  = "TwoPunctures"
+ADMBaseX::initial_lapse = "psi^n"
+
+TwoPuncturesX::verbose        = yes
+
+TwoPuncturesX::par_m_plus     =  0.453
+TwoPuncturesX::par_m_minus    =  0.453
+
+TwoPuncturesX::par_X_plus [0] = -0.998693891142857
+TwoPuncturesX::par_X_plus [1] = +0.3538979637142857
+TwoPuncturesX::par_X_plus [2] = +0.5108469455714285
+TwoPuncturesX::par_X_minus[0] = +1.004693891142857
+TwoPuncturesX::par_X_minus[1] = -0.3138979637142857
+TwoPuncturesX::par_X_minus[2] = -0.4908469455714285
+TwoPuncturesX::par_P_plus [0] = -0.0951976428
+TwoPuncturesX::par_P_plus [1] = +0.14279646419999997
+TwoPuncturesX::par_P_plus [2] = -0.2855929284
+TwoPuncturesX::par_P_minus[0] = +0.0951976428
+TwoPuncturesX::par_P_minus[1] = -0.14279646419999997
+TwoPuncturesX::par_P_minus[2] = +0.2855929284
+TwoPuncturesX::par_S_plus [0] = -0.06857142857142857
+TwoPuncturesX::par_S_plus [1] = -0.08714285714285713
+TwoPuncturesX::par_S_plus [2] = +0.014285714285714273
+TwoPuncturesX::par_S_minus[0] = -0.03142857142857143
+TwoPuncturesX::par_S_minus[1] = -0.052857142857142866
+TwoPuncturesX::par_S_minus[2] = -0.07428571428571429
+
+TwoPuncturesX::initial_lapse_psi_exponent = -4.0
+
+# Low accuracy initial data for fast execution
+TwoPuncturesX::grid_setup_method         = "evaluation"
+TwoPuncturesX::npoints_A                 = 16
+TwoPuncturesX::npoints_B                 = 16
+TwoPuncturesX::npoints_phi               = 8
+
+# The solution file: the reference of twopunctures-solution-write.par. The
+# testsuite runs in <Cactus>/TEST/<configuration>/TwoPuncturesX.
+TwoPuncturesX::solution_file = "../../../arrangements/SpacetimeX/TwoPuncturesX/test/twopunctures-solution-write/TwoPuncturesX.sol"
+
+# Checkpoint and recovery
+IO::out_dir       = $parfile
+IO::out_every     = 1
+IO::parfile_write = no
+
+# Output
+CarpetX::out_performance = no
+CarpetX::out_metadata    = no
+
+CarpetX::out_tsv_vars = "
+  ADMBaseX::metric
+  ADMBaseX::curv
+  ADMBaseX::lapse
+  TwoPuncturesX::puncture_u
+"

@@ -46,7 +46,8 @@ struct SolveInputs {
 
 /* What the solve computes, on the host: the spectral coefficients in the
    order of Solution::coeffs, the two bare masses the equations were solved
-   with at the end, the two ADM masses and the energy. The solver makes it. */
+   with at the end, the two ADM masses and the energy. The solver makes it,
+   or the reader of a solution file. */
 struct SolveResult {
   std::vector<CCTK_REAL> coeffs;
   CCTK_REAL mp, mm, mp_adm, mm_adm, E;

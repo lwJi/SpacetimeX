@@ -171,3 +171,11 @@ BOOLEAN do_initial_debug_output "Output debug information about initial guess"
 BOOLEAN solve_momentum_constraint "Solve for momentum constraint?"
 {
 } "no"
+
+
+
+STRING solution_file "File that keeps the solution of the puncture equation: a run reads it if it exists, and solves and writes it if not"
+{
+  ""   :: "solve in every run and keep no file"
+  ".+" :: "a file name, absolute or relative to the working directory"
+} ""
