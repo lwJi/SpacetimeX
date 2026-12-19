@@ -1,0 +1,100 @@
+# twopunctures.par with target masses and a solution file named. With
+# give_bare_mass = no the solve searches for the bare masses that give the
+# ADM masses target_M_plus and target_M_minus, and par_m_plus and par_m_minus
+# are where the search starts. No solution file is there when the test
+# starts: the testsuite empties the output directory. So the run searches,
+# solves and writes the solution to TwoPuncturesX.sol there, and that file is
+# reference data like the others. It has the first guesses under [inputs] and
+# the bare masses found under [masses]. Its reference is also the input of
+# twopunctures-target-read.par, which reads it and does not solve.
+#
+# This test and that one are the tests of the search for bare masses: no
+# other test sets give_bare_mass = no. Every other line is that of
+# twopunctures.par.
+
+ActiveThorns = "
+  ADMBaseX
+  CarpetX
+  CoordinatesX
+  IOUtil
+  ODESolvers
+  TwoPuncturesX
+"
+
+# Driver
+Cactus::cctk_show_schedule       = yes
+Cactus::presync_mode             = "mixed-error"
+CarpetX::verbose                 = yes
+CarpetX::poison_undefined_values = yes
+
+# Run Termination
+Cactus::terminate   = "iteration"
+Cactus::cctk_itlast = 0
+
+# Grid setup
+CarpetX::xmin = -2.0
+CarpetX::ymin = -2.0
+CarpetX::zmin = -2.0
+
+CarpetX::xmax = +2.0
+CarpetX::ymax = +2.0
+CarpetX::zmax = +2.0
+
+CarpetX::ncells_x = 40
+CarpetX::ncells_y = 40
+CarpetX::ncells_z = 40
+
+CarpetX::ghost_size = 0
+
+# Initial data
+ADMBaseX::initial_data  = "TwoPunctures"
+ADMBaseX::initial_lapse = "TwoPunctures-averaged"
+
+TwoPuncturesX::verbose        = yes
+
+# The ADM masses the punctures are to have, and the bare masses the search
+# for them starts from. The bare masses found are smaller than the first
+# guesses, by 0.015.
+TwoPuncturesX::give_bare_mass = no
+TwoPuncturesX::target_M_plus  =  0.5
+TwoPuncturesX::target_M_minus =  0.5
+TwoPuncturesX::par_m_plus     =  0.453
+TwoPuncturesX::par_m_minus    =  0.453
+TwoPuncturesX::par_P_plus [1] = +0.3331917498
+TwoPuncturesX::par_P_minus[1] = -0.3331917498
+
+# The punctures are moved off the output lines, by a little and by unequal
+# amounts in the two directions across their axis. On the axis the angle
+# about it is the atan2 of two rounding errors of the coordinates, and the
+# data there depend on it through the truncation error of the solution.
+TwoPuncturesX::par_X_plus [0] = +1.168642873
+TwoPuncturesX::par_X_plus [1] = +0.02
+TwoPuncturesX::par_X_plus [2] = +0.01
+TwoPuncturesX::par_X_minus[0] = -1.168642873
+TwoPuncturesX::par_X_minus[1] = +0.02
+TwoPuncturesX::par_X_minus[2] = +0.01
+
+# Low accuracy initial data for fast execution
+TwoPuncturesX::grid_setup_method         = "evaluation"
+TwoPuncturesX::npoints_A                 = 16
+TwoPuncturesX::npoints_B                 = 16
+TwoPuncturesX::npoints_phi               = 8
+
+# The solution file, in the output directory
+TwoPuncturesX::solution_file = $parfile + "/TwoPuncturesX.sol"
+
+# Checkpoint and recovery
+IO::out_dir       = $parfile
+IO::out_every     = 1
+IO::parfile_write = no
+
+# Output
+CarpetX::out_performance = no
+CarpetX::out_metadata    = no
+
+CarpetX::out_tsv_vars = "
+  ADMBaseX::metric
+  ADMBaseX::curv
+  ADMBaseX::lapse
+  TwoPuncturesX::puncture_u
+"
