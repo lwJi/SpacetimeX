@@ -16,6 +16,8 @@ typedef struct DERIVS {
 struct Frame;
 struct SolverBinary;
 struct Placement;
+/* Defined in SolveInputs.hh, which is included the same way */
+struct BareMasses;
 
 /*
 Files of "TwoPuncturesX":
@@ -39,15 +41,16 @@ int Index(int ivar, int i, int j, int k, int nvar, int n1, int n2, int n3);
 void allocate_derivs(derivs *v, int n);
 void free_derivs(derivs *v, int n);
 void Derivatives_AB3(int nvar, int n1, int n2, int n3, derivs v);
-void F_of_v(const cGH *cctkGH, const Placement &pl, int nvar, int n1, int n2,
-            int n3, derivs v, CCTK_REAL *F, derivs u);
-void J_times_dv(const SolverBinary &binary, int nvar, int n1, int n2, int n3,
-                derivs dv, CCTK_REAL *Jdv, derivs u);
-void JFD_times_dv(const SolverBinary &binary, int i, int j, int k, int nvar,
-                  int n1, int n2, int n3, derivs dv, derivs u,
+void F_of_v(const cGH *cctkGH, const Placement &pl, const BareMasses &m,
+            int nvar, int n1, int n2, int n3, derivs v, CCTK_REAL *F, derivs u);
+void J_times_dv(const SolverBinary &binary, const BareMasses &m, int nvar,
+                int n1, int n2, int n3, derivs dv, CCTK_REAL *Jdv, derivs u);
+void JFD_times_dv(const SolverBinary &binary, const BareMasses &m, int i, int j,
+                  int k, int nvar, int n1, int n2, int n3, derivs dv, derivs u,
                   CCTK_REAL *values);
-void SetMatrix_JFD(const SolverBinary &binary, int nvar, int n1, int n2, int n3,
-                   derivs u, int *ncols, int **cols, CCTK_REAL **Matrix);
+void SetMatrix_JFD(const SolverBinary &binary, const BareMasses &m, int nvar,
+                   int n1, int n2, int n3, derivs u, int *ncols, int **cols,
+                   CCTK_REAL **Matrix);
 CCTK_REAL PunctEvalAtArbitPosition(CCTK_REAL *v, int ivar, CCTK_REAL A,
                                    CCTK_REAL B, CCTK_REAL phi, int nvar, int n1,
                                    int n2, int n3);
@@ -67,20 +70,21 @@ void rx3_To_xyz(int nvar, CCTK_REAL x, CCTK_REAL r, CCTK_REAL phi, CCTK_REAL *y,
 /* Routines in  "Equations.c"*/
 CCTK_REAL BY_KKofxyz(const SolverBinary &binary, CCTK_REAL x, CCTK_REAL y,
                      CCTK_REAL z);
-void NonLinEquations(const SolverBinary &binary, CCTK_REAL rho_adm, CCTK_REAL A,
-                     CCTK_REAL B, CCTK_REAL X, CCTK_REAL R, CCTK_REAL x,
-                     CCTK_REAL r, CCTK_REAL phi, CCTK_REAL y, CCTK_REAL z,
-                     derivs U, CCTK_REAL *values);
-void LinEquations(const SolverBinary &binary, CCTK_REAL A, CCTK_REAL B,
-                  CCTK_REAL X, CCTK_REAL R, CCTK_REAL x, CCTK_REAL r,
-                  CCTK_REAL phi, CCTK_REAL y, CCTK_REAL z, derivs dU, derivs U,
-                  CCTK_REAL *values);
+void NonLinEquations(const SolverBinary &binary, const BareMasses &m,
+                     CCTK_REAL rho_adm, CCTK_REAL A, CCTK_REAL B, CCTK_REAL X,
+                     CCTK_REAL R, CCTK_REAL x, CCTK_REAL r, CCTK_REAL phi,
+                     CCTK_REAL y, CCTK_REAL z, derivs U, CCTK_REAL *values);
+void LinEquations(const SolverBinary &binary, const BareMasses &m, CCTK_REAL A,
+                  CCTK_REAL B, CCTK_REAL X, CCTK_REAL R, CCTK_REAL x,
+                  CCTK_REAL r, CCTK_REAL phi, CCTK_REAL y, CCTK_REAL z,
+                  derivs dU, derivs U, CCTK_REAL *values);
 
 /* Routines in  "Newton.c"*/
-void TestRelax(const cGH *cctkGH, const Placement &pl, int nvar, int n1, int n2,
-               int n3, derivs v, CCTK_REAL *dv);
-void Newton(const cGH *cctkGH, const Placement &pl, int nvar, int n1, int n2,
-            int n3, derivs v, CCTK_REAL tol, int itmax);
+void TestRelax(const cGH *cctkGH, const Placement &pl, const BareMasses &m,
+               int nvar, int n1, int n2, int n3, derivs v, CCTK_REAL *dv);
+void Newton(const cGH *cctkGH, const Placement &pl, const BareMasses &m,
+            int nvar, int n1, int n2, int n3, derivs v, CCTK_REAL tol,
+            int itmax);
 
 /*
  27: -1.325691774825335e-03

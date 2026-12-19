@@ -15,6 +15,7 @@
    norm1 and others) that the headers of AMReX must not meet */
 #include "Placement.hh"
 #include "Solution.hh"
+#include "SolveInputs.hh"
 #include "TP_utilities.h"
 #include "TwoPunctures.h"
 #include <optional>
@@ -35,10 +36,11 @@ const Solution &solution() {
 }
 
 static void set_initial_guess(const cGH *cctkGH, const Frame &frame,
-                              const SolverBinary &binary, derivs v) {
+                              const SolverBinary &binary, int n1, int n2,
+                              int n3, derivs v) {
   DECLARE_CCTK_PARAMETERS;
 
-  int nvar = 1, n1 = npoints_A, n2 = npoints_B, n3 = npoints_phi;
+  int nvar = 1;
 
   CCTK_REAL *s_x, *s_y, *s_z;
   CCTK_REAL al, A, Am1, be, B, phi, R, r, X;
@@ -185,16 +187,58 @@ static void set_initial_guess(const cGH *cctkGH, const Frame &frame,
 }
 
 /* -------------------------------------------------------------------*/
-extern "C"
-void TwoPuncturesX_Solve(CCTK_ARGUMENTS);
-void TwoPuncturesX_Solve(CCTK_ARGUMENTS) {
-  DECLARE_CCTK_ARGUMENTS_TwoPuncturesX_Solve;
+/* The inputs of the parameter file. The only code that reads them from the
+   parameters; the 18 numbers of the binary come through read_binary. */
+SolveInputs read_inputs() {
   DECLARE_CCTK_PARAMETERS;
 
-  CCTK_REAL mp = par_m_plus;
-  CCTK_REAL mm = par_m_minus;
+  SolveInputs inputs;
+  inputs.n1 = npoints_A;
+  inputs.n2 = npoints_B;
+  inputs.n3 = npoints_phi;
+  inputs.binary = read_binary();
+  if (give_bare_mass)
+    inputs.masses = GivenBareMasses{par_m_plus, par_m_minus};
+  else
+    inputs.masses = TargetAdmMasses{par_m_plus, par_m_minus, target_M_plus,
+                                    target_M_minus, adm_tol};
+  inputs.Newton_tol = Newton_tol;
+  inputs.Newton_maxit = Newton_maxit;
+  return inputs;
+}
 
-  int const nvar = 1, n1 = npoints_A, n2 = npoints_B, n3 = npoints_phi;
+/* The bare masses the solve starts with: those given, or the two guesses
+   the search starts from */
+static BareMasses first_masses(const GivenBareMasses &given) {
+  return {given.mp, given.mm};
+}
+static BareMasses first_masses(const TargetAdmMasses &target) {
+  return {target.mp_guess, target.mm_guess};
+}
+
+/* Sets par_m_plus and par_m_minus to the bare masses, at 17 digits, which
+   give the same numbers back. The solver does not read them: they are set
+   for the record of the parameters that a checkpoint keeps. */
+static void set_bare_mass_parameters(const BareMasses &m) {
+  char valbuf[100];
+
+  sprintf(valbuf, "%.17g", (double)m.mp);
+  CCTK_ParameterSet("par_m_plus", "TwoPuncturesX", valbuf);
+
+  sprintf(valbuf, "%.17g", (double)m.mm);
+  CCTK_ParameterSet("par_m_minus", "TwoPuncturesX", valbuf);
+}
+
+/* -------------------------------------------------------------------*/
+/* The solution for the inputs. The equations take the bare masses from m,
+   as they take the binary from the placement. */
+static SolveResult solve(const cGH *cctkGH, const SolveInputs &inputs) {
+  DECLARE_CCTK_PARAMETERS;
+
+  BareMasses m = std::visit(
+      [](const auto &masses) { return first_masses(masses); }, inputs.masses);
+
+  int const nvar = 1, n1 = inputs.n1, n2 = inputs.n2, n3 = inputs.n3;
 
   int const ntotal = n1 * n2 * n3 * nvar;
 #if 0
@@ -206,13 +250,10 @@ void TwoPuncturesX_Solve(CCTK_ARGUMENTS) {
   CCTK_REAL admMass;
 
   CCTK_REAL up, um;
-  /* Solve only when called for the first time */
-  if (the_solution)
-    return;
 
-  /* Where the punctures are. The solve hands it down as an argument and
-     keeps it in the solution, beside the coefficients it gives a meaning. */
-  const Placement pl = place(read_binary());
+  /* Where the punctures are. The solve hands it down as an argument;
+     make_solution places the binary again for the solution. */
+  const Placement pl = place(inputs.binary);
 
   F = dvector(0, ntotal - 1);
   allocate_derivs(&u, ntotal);
@@ -251,31 +292,30 @@ void TwoPuncturesX_Solve(CCTK_ARGUMENTS) {
   }
   /* call for external initial guess */
   if (use_external_initial_guess) {
-    set_initial_guess(cctkGH, pl.frame, pl.solver, v);
+    set_initial_guess(cctkGH, pl.frame, pl.solver, n1, n2, n3, v);
   }
 
   /* If bare masses are not given, iteratively solve for them given the
      target ADM masses target_M_plus and target_M_minus and with initial
      guesses given by par_m_plus and par_m_minus. */
-  if (!(give_bare_mass)) {
+  if (const TargetAdmMasses *const target =
+          std::get_if<TargetAdmMasses>(&inputs.masses)) {
     CCTK_REAL tmp, mp_adm_err, mm_adm_err;
-    char valbuf[100];
 
-    CCTK_REAL M_p = target_M_plus;
-    CCTK_REAL M_m = target_M_minus;
+    CCTK_REAL M_p = target->M_plus;
+    CCTK_REAL M_m = target->M_minus;
 
     CCTK_VINFO("Attempting to find bare masses.");
     CCTK_VINFO("Target ADM masses: M_p=%g and M_m=%g", (double)M_p,
                (double)M_m);
-    CCTK_VINFO("ADM mass tolerance: %g", (double)adm_tol);
+    CCTK_VINFO("ADM mass tolerance: %g", (double)target->adm_tol);
 
     /* Loop until both ADM masses are within adm_tol of their target */
     do {
-      CCTK_VINFO("Bare masses: mp=%.15g, mm=%.15g", (double)mp,
-                 (double)mm);
-      Newton(cctkGH, pl, nvar, n1, n2, n3, v, Newton_tol, 1);
+      CCTK_VINFO("Bare masses: mp=%.15g, mm=%.15g", (double)m.mp, (double)m.mm);
+      Newton(cctkGH, pl, m, nvar, n1, n2, n3, v, inputs.Newton_tol, 1);
 
-      F_of_v(cctkGH, pl, nvar, n1, n2, n3, v, F, u);
+      F_of_v(cctkGH, pl, m, nvar, n1, n2, n3, v, F, u);
 
       up = PunctIntPolAtArbitPosition(pl.solver, 0, nvar, n1, n2, n3, v,
                                       pl.solver.b, 0., 0.);
@@ -283,8 +323,8 @@ void TwoPuncturesX_Solve(CCTK_ARGUMENTS) {
                                       -pl.solver.b, 0., 0.);
 
       /* Calculate the ADM masses from the current bare mass guess */
-      mp_adm = (1 + up) * mp + mp * mm / (4. * pl.solver.b);
-      mm_adm = (1 + um) * mm + mp * mm / (4. * pl.solver.b);
+      mp_adm = (1 + up) * m.mp + m.mp * m.mm / (4. * pl.solver.b);
+      mm_adm = (1 + um) * m.mm + m.mp * m.mm / (4. * pl.solver.b);
 
       /* Check how far the current ADM masses are from the target */
       mp_adm_err = fabs(M_p - mp_adm);
@@ -297,29 +337,26 @@ void TwoPuncturesX_Solve(CCTK_ARGUMENTS) {
       tmp = -4 * pl.solver.b * (1 + um + up + um * up) +
             sqrt(16 * pl.solver.b * M_m * (1 + um) * (1 + up) +
                  pow(-M_m + M_p + 4 * pl.solver.b * (1 + um) * (1 + up), 2));
-      mp = (tmp + M_p - M_m) / (2. * (1 + up));
-      mm = (tmp - M_p + M_m) / (2. * (1 + um));
+      m.mp = (tmp + M_p - M_m) / (2. * (1 + up));
+      m.mm = (tmp - M_p + M_m) / (2. * (1 + um));
 
       /* Set the par_m_plus and par_m_minus parameters */
-      sprintf(valbuf, "%.17g", (double)mp);
-      CCTK_ParameterSet("par_m_plus", "TwoPuncturesX", valbuf);
+      set_bare_mass_parameters(m);
 
-      sprintf(valbuf, "%.17g", (double)mm);
-      CCTK_ParameterSet("par_m_minus", "TwoPuncturesX", valbuf);
-
-    } while ((mp_adm_err > adm_tol) || (mm_adm_err > adm_tol));
+    } while ((mp_adm_err > target->adm_tol) || (mm_adm_err > target->adm_tol));
 
     CCTK_VINFO("Found bare masses.");
   }
 
-  Newton(cctkGH, pl, nvar, n1, n2, n3, v, Newton_tol, Newton_maxit);
+  Newton(cctkGH, pl, m, nvar, n1, n2, n3, v, inputs.Newton_tol,
+         inputs.Newton_maxit);
 
-  F_of_v(cctkGH, pl, nvar, n1, n2, n3, v, F, u);
+  F_of_v(cctkGH, pl, m, nvar, n1, n2, n3, v, F, u);
 
   SpecCoef(n1, n2, n3, 0, v.d0, cf_v.d0);
 
-  CCTK_VINFO("The two puncture masses are mp=%.17g and mm=%.17g",
-             (double)mp, (double)mm);
+  CCTK_VINFO("The two puncture masses are mp=%.17g and mm=%.17g", (double)m.mp,
+             (double)m.mm);
 
   up = PunctIntPolAtArbitPosition(pl.solver, 0, nvar, n1, n2, n3, v,
                                   pl.solver.b, 0., 0.);
@@ -327,33 +364,26 @@ void TwoPuncturesX_Solve(CCTK_ARGUMENTS) {
                                   -pl.solver.b, 0., 0.);
 
   /* Calculate the ADM masses from the current bare mass guess */
-  mp_adm = (1 + up) * mp + mp * mm / (4. * pl.solver.b);
-  mm_adm = (1 + um) * mm + mp * mm / (4. * pl.solver.b);
+  mp_adm = (1 + up) * m.mp + m.mp * m.mm / (4. * pl.solver.b);
+  mm_adm = (1 + um) * m.mm + m.mp * m.mm / (4. * pl.solver.b);
 
   CCTK_VINFO("Puncture 1 ADM mass is %g", (double)mp_adm);
   CCTK_VINFO("Puncture 2 ADM mass is %g", (double)mm_adm);
 
   /* print out ADM mass, eq.: \Delta M_ADM=2*r*u=4*b*V for A=1,B=0,phi=0 */
-  admMass = (mp + mm -
+  admMass = (m.mp + m.mm -
              4 * pl.solver.b *
                  PunctEvalAtArbitPosition(v.d0, 0, 1, 0, 0, nvar, n1, n2, n3));
   CCTK_VINFO("The total ADM mass is %g", (double)admMass);
   E = admMass;
 
-  Solution s;
-  s.placement = pl;
-  /* The one write of the coefficients: a copy from the host to the device */
-  s.coeffs.resize(ntotal);
-  amrex::Gpu::copy(amrex::Gpu::hostToDevice, cf_v.d0, cf_v.d0 + ntotal,
-                   s.coeffs.begin());
-  s.n1 = n1;
-  s.n2 = n2;
-  s.n3 = n3;
-  s.mp = mp;
-  s.mm = mm;
-  s.mp_adm = mp_adm;
-  s.mm_adm = mm_adm;
-  s.E = E;
+  SolveResult result;
+  result.coeffs.assign(cf_v.d0, cf_v.d0 + ntotal);
+  result.mp = m.mp;
+  result.mm = m.mm;
+  result.mp_adm = mp_adm;
+  result.mm_adm = mm_adm;
+  result.E = E;
 
   /* The work arrays are needed for the solve alone */
   free_dvector(F, 0, ntotal - 1);
@@ -361,7 +391,44 @@ void TwoPuncturesX_Solve(CCTK_ARGUMENTS) {
   free_derivs(&v, ntotal);
   free_derivs(&cf_v, ntotal);
 
-  the_solution.emplace(std::move(s));
+  return result;
+}
+
+/* -------------------------------------------------------------------*/
+/* The solution the fill and the metadata step read, from the inputs and
+   what the solve gave for them */
+static Solution make_solution(const SolveInputs &inputs,
+                              const SolveResult &result) {
+  Solution s;
+  s.placement = place(inputs.binary);
+  /* The one write of the coefficients: a copy from the host to the device */
+  s.coeffs.resize(result.coeffs.size());
+  amrex::Gpu::copy(amrex::Gpu::hostToDevice, result.coeffs.begin(),
+                   result.coeffs.end(), s.coeffs.begin());
+  s.n1 = inputs.n1;
+  s.n2 = inputs.n2;
+  s.n3 = inputs.n3;
+  s.mp = result.mp;
+  s.mm = result.mm;
+  s.mp_adm = result.mp_adm;
+  s.mm_adm = result.mm_adm;
+  s.E = result.E;
+  return s;
+}
+
+/* -------------------------------------------------------------------*/
+extern "C"
+void TwoPuncturesX_Solve(CCTK_ARGUMENTS);
+void TwoPuncturesX_Solve(CCTK_ARGUMENTS) {
+  DECLARE_CCTK_ARGUMENTS_TwoPuncturesX_Solve;
+
+  /* Solve only when called for the first time */
+  if (the_solution)
+    return;
+
+  const SolveInputs inputs = read_inputs();
+  const SolveResult result = solve(cctkGH, inputs);
+  the_solution.emplace(make_solution(inputs, result));
 }
 
 /* -------------------------------------------------------------------*/

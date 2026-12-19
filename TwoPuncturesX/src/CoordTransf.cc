@@ -8,7 +8,6 @@
 #include <time.h>
 #include <gsl/gsl_complex.h>
 #include <gsl/gsl_complex_math.h>
-#include "cctk_Parameters.h"
 /* Before TP_utilities.h, whose macros have short names (Pi, TINY, SWAP,
    norm1 and others) that the headers of Loop and AMReX must not meet */
 #include "Placement.hh"
@@ -27,7 +26,6 @@ void AB_To_XR(int nvar, CCTK_REAL A, CCTK_REAL B, CCTK_REAL *X, CCTK_REAL *R,
 /*                          U.d11[]=U[]_XX; U.d12[]=U[]_XR; U.d13[]=U[]_X3; */
 /*                          U.d22[]=U[]_RR; U.d23[]=U[]_R3; U.d33[]=U[]_33; */
 {
-  DECLARE_CCTK_PARAMETERS;
   CCTK_REAL At = 0.5 * (A + 1), A_X, A_XX, B_R, B_RR;
   int ivar;
 
