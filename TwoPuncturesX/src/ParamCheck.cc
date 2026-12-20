@@ -48,11 +48,6 @@ void TwoPuncturesX_ParamCheck(CCTK_ARGUMENTS) {
                  "function Set_Initial_Guess_for_u of another thorn, which a "
                  "file cannot name, so no solution file is kept. "
                  "Leave TwoPuncturesX::solution_file unset.");
-    if (!give_bare_mass)
-      CCTK_ERROR("TwoPuncturesX::solution_file is set with "
-                 "give_bare_mass = no, which is not supported yet. "
-                 "Leave TwoPuncturesX::solution_file unset, or give the bare "
-                 "masses.");
   }
 
   if (use_sources) {

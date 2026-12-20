@@ -138,28 +138,47 @@ positions \texttt{par\_X\_plus} and \texttt{par\_X\_minus}, the momenta
 \texttt{par\_P\_plus} and \texttt{par\_P\_minus}, the spins
 \texttt{par\_S\_plus} and \texttt{par\_S\_minus}, \texttt{give\_bare\_mass},
 \texttt{par\_m\_plus}, \texttt{par\_m\_minus}, \texttt{Newton\_tol} and
-\texttt{Newton\_maxit}. A run that reads compares each of them with its own
-value, and they must be the same number in every digit. When one differs the
-run stops and lists each such input with the file's value and its own; name
-another file then, or remove the file to solve again.
+\texttt{Newton\_maxit}, and with \texttt{give\_bare\_mass = no} also
+\texttt{target\_M\_plus}, \texttt{target\_M\_minus} and \texttt{adm\_tol}. A
+run that reads compares each of them with its own value, and they must be the
+same number in every digit. When one differs the run stops and lists each
+such input with the file's value and its own; name another file then, or
+remove the file to solve again.
 
 \begin{sloppypar}
 The parameters that only the filling of the grid reads are not compared:
 \texttt{TP\_epsilon}, \texttt{TP\_Tiny}, \texttt{TP\_Extend\_Radius},
 \texttt{initial\_lapse\_psi\_exponent} and \texttt{ADMBaseX::initial\_lapse}.
-Neither are \texttt{target\_M\_plus}, \texttt{target\_M\_minus} and
-\texttt{adm\_tol}, which a solve with bare masses given does not read. Runs
-that differ in these, in the grid or in what follows the initial data share
-one file. The frame the coefficients are in is not in the file; it is made
-again from the two positions.
+With bare masses given, neither are \texttt{target\_M\_plus},
+\texttt{target\_M\_minus} and \texttt{adm\_tol}, which that solve does not
+read, and the file does not have them. Runs that differ in these, in the grid
+or in what follows the initial data share one file. The frame the
+coefficients are in is not in the file; it is made again from the two
+positions.
 \end{sloppypar}
+
+\paragraph{Target masses.}
+With \texttt{give\_bare\_mass = no} the solve searches for the bare masses
+that give the ADM masses \texttt{target\_M\_plus} and
+\texttt{target\_M\_minus} to within \texttt{adm\_tol}, and
+\texttt{par\_m\_plus} and \texttt{par\_m\_minus} are the bare masses the
+search starts from. The file then holds the bare masses found, and a run that
+reads takes them from it: its \texttt{TwoPuncturesX.bbh} has them, as that of
+the run that solved has. Neither run sets \texttt{par\_m\_plus} and
+\texttt{par\_m\_minus}, which stay the first guesses. The two first guesses
+are among the inputs the file was solved for and are compared like the
+others, so the parameter file of a run that reads keeps them as they were and
+does not name the masses found.
+A file solved with bare masses given is not read by a run with target masses,
+nor a file solved with target masses by a run with bare masses given: the two
+differ in \texttt{give\_bare\_mass}, and the run stops as for any other
+input.
 
 \paragraph{Where no file is kept.}
 With \texttt{use\_sources = yes} or \texttt{use\_external\_initial\_guess =
 yes} the solution also depends on a function of another thorn, which a file
-cannot name. With \texttt{give\_bare\_mass = no} a file is not supported yet.
-Setting \texttt{solution\_file} together with one of the three stops the run
-at the parameter check.
+cannot name. Setting \texttt{solution\_file} together with either stops the
+run at the parameter check.
 
 \paragraph{Which code wrote the file.}
 The file does not say, and any build reads any file. A run that reads has the
