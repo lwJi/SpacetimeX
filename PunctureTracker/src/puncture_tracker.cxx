@@ -16,8 +16,6 @@ namespace PunctureTracker {
 
 static PunctureContainer *g_punctures = nullptr;
 
-static int previous_iteration = 0;
-
 const int max_num_tracked = 10;
 
 // `BoxInBox::positions` is a vector grid scalar with one element per
@@ -172,14 +170,7 @@ extern "C" void PunctureTracker_Track(CCTK_ARGUMENTS) {
   assert(!omp_in_parallel());
 #endif
 
-  // we can remove this segment when global mode works
-  if (cctk_iteration == previous_iteration) {
-    return;
-  } else {
-    previous_iteration = cctk_iteration;
-  }
-
-  // Do not track while setting up initial data; time interpolation may fail
+  // CCTK_POSTSTEP is also traversed after initial data, where no step was taken
   if (cctk_iteration == 0) {
     return;
   }
