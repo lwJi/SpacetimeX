@@ -3,8 +3,8 @@
 #ifndef TWOPUNCTURESX_SOLUTIONFILE_HH
 #define TWOPUNCTURESX_SOLUTIONFILE_HH
 
+#include <optional>
 #include <string>
-#include <vector>
 
 /* It brings in the headers of AMReX, so this file comes before
    TP_utilities.h, as SolveInputs.hh does */
@@ -18,26 +18,16 @@ namespace TwoPuncturesX {
    Solve.cc may do with one. The format is in SolutionFile.cc and nowhere
    else. */
 
-/* A solution file as read: the inputs it was solved for, and what the solve
-   gave */
-struct StoredSolution {
-  SolveInputs inputs;
-  SolveResult result;
-};
-
-/* Whether the file is there. A name that is there and cannot be read as a
-   file stops the run. */
-bool solution_file_exists(const std::string &name);
-
-/* The whole file, or the run stops: at a line that is not the one the format
-   has next, and at an end before the last coefficient */
-StoredSolution read_solution_file(const std::string &name);
-
-/* One line for each input that differs, with the file's value and the run's.
-   Empty when the file was solved for the run's inputs. Values are compared
-   exactly. */
-std::vector<std::string> differing_inputs(const SolveInputs &file,
-                                          const SolveInputs &run);
+/* What the file keeps for a run with these inputs, and none when the file is
+   not there. There is no other way to read a solution file, so no result
+   comes out of one that was not compared with the run. The run stops when
+   the name is there and cannot be read as a file, at a line that is not the
+   one the format has next, at an end before the last coefficient, and when
+   the file was solved for other inputs: the message then has one line for
+   each input that differs, with the file's value and the run's. Values are
+   compared exactly. */
+std::optional<SolveResult> read_solution_file(const std::string &name,
+                                              const SolveInputs &run);
 
 /* The file a run is about to solve for, on process 0. Making it creates a
    temporary file beside the name, or stops the run. write puts the solution

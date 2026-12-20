@@ -22,7 +22,6 @@
 #include <optional>
 #include <string>
 #include <utility>
-#include <vector>
 
 namespace TwoPuncturesX {
 
@@ -415,21 +414,9 @@ static SolveResult read_or_solve(const cGH *cctkGH, const SolveInputs &inputs) {
   if (name.empty())
     return solve(cctkGH, inputs);
 
-  if (solution_file_exists(name)) {
-    StoredSolution stored = read_solution_file(name);
-    const std::vector<std::string> differing =
-        differing_inputs(stored.inputs, inputs);
-    if (!differing.empty()) {
-      std::string lines;
-      for (const std::string &line : differing)
-        lines += line + "\n";
-      CCTK_VERROR("%s was solved for other inputs:\n%sName another file in "
-                  "TwoPuncturesX::solution_file, or remove this one to solve "
-                  "again.",
-                  name.c_str(), lines.c_str());
-    }
+  if (std::optional<SolveResult> stored = read_solution_file(name, inputs)) {
     CCTK_VINFO("Read the solution from %s", name.c_str());
-    return std::move(stored.result);
+    return std::move(*stored);
   }
 
   CCTK_VINFO("No file %s: solving the puncture equation", name.c_str());

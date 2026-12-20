@@ -32,6 +32,7 @@
 #include <iomanip>
 #include <limits>
 #include <locale>
+#include <optional>
 #include <sstream>
 #include <string>
 #include <type_traits>
@@ -324,9 +325,9 @@ private:
   int number = 0;
 };
 
-} // namespace
-
 /* -------------------------------------------------------------------*/
+/* Whether the file is there. A name that is there and cannot be read as a
+   file stops the run. */
 bool solution_file_exists(const std::string &name) {
   struct stat status;
   if (stat(name.c_str(), &status) != 0) {
@@ -343,36 +344,11 @@ bool solution_file_exists(const std::string &name) {
   return true;
 }
 
-StoredSolution read_solution_file(const std::string &name) {
-  Reader reader(name);
-  StoredSolution stored{};
-
-  reader.header(first_line);
-  reader.header(inputs_line);
-  each_input(stored.inputs, [&reader](const std::string &line, auto &value) {
-    reader.entry(line, value);
-  });
-  reader.header(masses_line);
-  each_mass(stored.result, [&reader](const std::string &line, auto &value) {
-    reader.entry(line, value);
-  });
-  reader.header(coefficients_line);
-  /* n1 * n2 * n3 of them, in the order of Solution::coeffs. They are counted
-     by three loops, so no product is made of sizes that the file gives and
-     nothing has checked. */
-  const SolveInputs &in = stored.inputs;
-  for (int k = 0; k < in.n3; k++)
-    for (int j = 0; j < in.n2; j++)
-      for (int i = 0; i < in.n1; i++)
-        stored.result.coeffs.push_back(reader.coefficient());
-  reader.end();
-
-  return stored;
-}
-
-/* An input that one of the two has and the other has not is a member of an
-   alternative of the masses. The two then differ in give_bare_mass, which
-   both have, so the list is not empty. */
+/* One line for each input that differs, with the file's value and the run's.
+   Empty when the file was solved for the run's inputs. An input that one of
+   the two has and the other has not is a member of an alternative of the
+   masses. The two then differ in give_bare_mass, which both have, so the
+   list is not empty. */
 std::vector<std::string> differing_inputs(const SolveInputs &file,
                                           const SolveInputs &run) {
   /* Wide enough for a real at 17 digits with its sign and exponent */
@@ -389,6 +365,51 @@ std::vector<std::string> differing_inputs(const SolveInputs &file,
         differing.push_back(o.str());
       }
   return differing;
+}
+
+} // namespace
+
+/* -------------------------------------------------------------------*/
+std::optional<SolveResult> read_solution_file(const std::string &name,
+                                              const SolveInputs &run) {
+  if (!solution_file_exists(name))
+    return std::nullopt;
+
+  Reader reader(name);
+  /* The inputs the file was solved for, and what the solve gave */
+  SolveInputs inputs{};
+  SolveResult result{};
+
+  reader.header(first_line);
+  reader.header(inputs_line);
+  each_input(inputs, [&reader](const std::string &line, auto &value) {
+    reader.entry(line, value);
+  });
+  reader.header(masses_line);
+  each_mass(result, [&reader](const std::string &line, auto &value) {
+    reader.entry(line, value);
+  });
+  reader.header(coefficients_line);
+  /* n1 * n2 * n3 of them, in the order of Solution::coeffs. They are counted
+     by three loops, so no product is made of sizes that the file gives and
+     nothing has checked. */
+  for (int k = 0; k < inputs.n3; k++)
+    for (int j = 0; j < inputs.n2; j++)
+      for (int i = 0; i < inputs.n1; i++)
+        result.coeffs.push_back(reader.coefficient());
+  reader.end();
+
+  /* The file is whole. Its result is the run's only when it was solved for
+     the run's inputs; this is the one place a result leaves a file. */
+  const std::vector<std::string> differing = differing_inputs(inputs, run);
+  if (!differing.empty()) {
+    std::string lines;
+    for (const std::string &line : differing)
+      lines += line + "\n";
+    CCTK_VERROR("%s was solved for other inputs:\n%s%s", name.c_str(),
+                lines.c_str(), remedy);
+  }
+  return result;
 }
 
 /* -------------------------------------------------------------------*/
