@@ -216,20 +216,6 @@ static BareMasses first_masses(const TargetAdmMasses &target) {
   return {target.mp_guess, target.mm_guess};
 }
 
-/* Sets par_m_plus and par_m_minus to the bare masses, at 17 digits, which
-   give the same numbers back. The solver does not read or set them:
-   TwoPuncturesX_Solve sets them to the masses a search found, for the
-   record of the parameters that a checkpoint keeps. */
-static void set_bare_mass_parameters(const BareMasses &m) {
-  char valbuf[100];
-
-  sprintf(valbuf, "%.17g", (double)m.mp);
-  CCTK_ParameterSet("par_m_plus", "TwoPuncturesX", valbuf);
-
-  sprintf(valbuf, "%.17g", (double)m.mm);
-  CCTK_ParameterSet("par_m_minus", "TwoPuncturesX", valbuf);
-}
-
 /* -------------------------------------------------------------------*/
 /* The solution for the inputs. The equations take the bare masses from m,
    as they take the binary from the placement. */
@@ -425,10 +411,6 @@ void TwoPuncturesX_Solve(CCTK_ARGUMENTS) {
 
   const SolveInputs inputs = read_inputs();
   const SolveResult result = solve(cctkGH, inputs);
-  /* With a search the two parameters held the guesses it started from, and
-     from here on they hold the bare masses it found */
-  if (std::holds_alternative<TargetAdmMasses>(inputs.masses))
-    set_bare_mass_parameters(BareMasses{result.mp, result.mm});
   the_solution.emplace(make_solution(inputs, result));
 }
 

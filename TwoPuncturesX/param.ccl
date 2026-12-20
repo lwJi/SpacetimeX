@@ -101,6 +101,13 @@ REAL par_X_minus[3] "Position of the m- puncture: its x, y and z in grid coordin
   (*:*) :: ""
 } 0.0
 
+# The thorn reads par_m_plus and par_m_minus and never sets them: with
+# give_bare_mass = no they stay the guesses the search starts from, and the
+# masses it finds are in the log and in TwoPuncturesX.bbh. The two are
+# steerable for the checkpoints of earlier versions, in which the search set
+# them to the masses it found. Such a checkpoint is recovered with a
+# parameter file that has the guesses, and for a parameter that is not
+# steerable the flesh refuses a checkpoint whose value is not the file's.
 REAL par_m_plus "mass of the m+ puncture" STEERABLE = ALWAYS
 {
   0.0:*) :: ""
