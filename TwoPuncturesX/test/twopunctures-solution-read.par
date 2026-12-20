@@ -1,8 +1,9 @@
 # twopunctures-tilted.par with a solution file named: the reference file
-# TwoPuncturesX.sol of twopunctures-solution-write.par, as it is checked in.
-# The run reads it and does not solve. Its fields and its metadata file are
-# those of the run that wrote the file, made from the coefficients and the
-# masses of the file and from a frame made again from the positions below.
+# solution/TwoPuncturesX.sol of twopunctures-solution-write.par, as it is
+# checked in. The run reads it and does not solve. Its fields and its
+# metadata file are those of the run that wrote the file, made from the
+# coefficients and the masses of the file and from a frame made again from
+# the positions below.
 #
 # The testsuite compares the output and not the log, so it cannot tell a run
 # that read from one that solved: the log of a run that read has the line
@@ -85,7 +86,7 @@ TwoPuncturesX::npoints_phi               = 8
 
 # The solution file: the reference of twopunctures-solution-write.par. The
 # testsuite runs in <Cactus>/TEST/<configuration>/TwoPuncturesX.
-TwoPuncturesX::solution_file = "../../../arrangements/SpacetimeX/TwoPuncturesX/test/twopunctures-solution-write/TwoPuncturesX.sol"
+TwoPuncturesX::solution_file = "../../../arrangements/SpacetimeX/TwoPuncturesX/test/twopunctures-solution-write/solution/TwoPuncturesX.sol"
 
 # Checkpoint and recovery
 IO::out_dir       = $parfile

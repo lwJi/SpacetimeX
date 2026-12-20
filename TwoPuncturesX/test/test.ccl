@@ -9,8 +9,9 @@ RELTOL 1.e-9
 # having created one extra file, which is not a failure.
 #
 # The solution file TwoPuncturesX.sol is reference data of the tests that
-# write one, twopunctures-solution-write and twopunctures-target-write, and
-# its numbers are compared the same way. Each of the two reference files is
+# write one, twopunctures-solution-write, which has it in the directory
+# solution that the run makes, and twopunctures-target-write, and its numbers
+# are compared the same way. Each of the two reference files is
 # also what a test reads, twopunctures-solution-read the first and
 # twopunctures-target-read the second: when a reference file is made anew, so
 # are the references of the test that reads it.

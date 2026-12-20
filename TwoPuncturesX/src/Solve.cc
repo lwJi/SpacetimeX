@@ -405,8 +405,8 @@ static Solution make_solution(const SolveInputs &inputs,
    file. With no file named the run solves. A file that is there is read and
    the run does not solve; it is used only when it was solved for these
    inputs, and otherwise the run stops. When the file is not there the run
-   solves and process 0 writes it. Every process reads or solves for
-   itself. */
+   solves and process 0 writes it, in a directory it makes if that is not
+   there either. Every process reads or solves for itself. */
 static SolveResult read_or_solve(const cGH *cctkGH, const SolveInputs &inputs) {
   DECLARE_CCTK_PARAMETERS;
 
@@ -420,8 +420,8 @@ static SolveResult read_or_solve(const cGH *cctkGH, const SolveInputs &inputs) {
   }
 
   CCTK_VINFO("No file %s: solving the puncture equation", name.c_str());
-  /* Made before the solve, so that a directory that cannot be written stops
-     the run now and not after the solve */
+  /* Made before the solve, so that a directory that cannot be made or
+     written stops the run now and not after the solve */
   std::optional<PendingSolutionFile> pending;
   if (CCTK_MyProc(cctkGH) == 0)
     pending.emplace(name);

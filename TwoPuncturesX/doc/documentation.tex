@@ -190,12 +190,16 @@ start from the same data. A change to the solver itself is tested without
 the parameter.
 
 \paragraph{Writing and reading.}
-The directory of the file must be there and the run must be able to write to
-it. A run that is to write tries this before the solve, by creating a
-temporary file beside the name, \texttt{<name>.tmp.XXXXXX} with six
-characters of its own, and stops if it cannot. After the solve it writes the
-solution there and renames the file, so no run reads half a file. A run that
-dies in the solve leaves its empty temporary file behind. The thorn does not
+The run must be able to write to the directory of the file. A run that is to
+write makes that directory when it is not there, with the directories above
+it, and says so in its log. A name whose directory is mistyped is therefore
+no error: it gives a new directory and a solve, as a mistyped file name
+gives a solve. The run then tries the directory, by creating a temporary
+file beside the name, \texttt{<name>.tmp.XXXXXX} with six characters of its
+own. Both are done before the solve, and the run stops if it cannot do
+either. After the solve it writes the solution there and renames the file,
+so no run reads half a file. A run that dies in the solve leaves its empty
+temporary file behind, and the directory it made. The thorn does not
 change a file that is there, with one exception: two first runs that start
 together both solve and both write, and the file is that of the run that
 renames last, solved for the same inputs.

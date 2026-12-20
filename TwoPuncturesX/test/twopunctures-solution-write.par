@@ -1,9 +1,13 @@
-# twopunctures-tilted.par with a solution file named. No such file is there
-# when the test starts: the testsuite empties the output directory. So the
-# run solves the puncture equation and writes the solution to
-# TwoPuncturesX.sol there, and that file is reference data like the others.
-# Its reference is also the input of twopunctures-solution-read.par, which
-# reads it and does not solve.
+# twopunctures-tilted.par with a solution file named, in a directory
+# "solution" of the output directory. Neither the file nor that directory is
+# there when the test starts: the testsuite empties the output directory. So
+# the run makes the directory, solves the puncture equation and writes the
+# solution to solution/TwoPuncturesX.sol, and that file is reference data
+# like the others. Its reference is also the input of
+# twopunctures-solution-read.par, which reads it and does not solve.
+#
+# This is the test of a solution file whose directory is not there;
+# twopunctures-target-write.par names one in a directory that is.
 #
 # Every other line is that of twopunctures-tilted.par, whose comments say why
 # its values are what they are. That binary has 18 numbers that differ and
@@ -79,8 +83,8 @@ TwoPuncturesX::npoints_A                 = 16
 TwoPuncturesX::npoints_B                 = 16
 TwoPuncturesX::npoints_phi               = 8
 
-# The solution file, in the output directory
-TwoPuncturesX::solution_file = $parfile + "/TwoPuncturesX.sol"
+# The solution file, in a directory that the run makes
+TwoPuncturesX::solution_file = $parfile + "/solution/TwoPuncturesX.sol"
 
 # Checkpoint and recovery
 IO::out_dir       = $parfile
