@@ -14,8 +14,9 @@ if (CCTK_Equals(initial_data, "twopunctures"))
   {
   } "TwoPuncturesX initial data group"
 
-  # The driver calls this once for each pass of the initial data; it solves
-  # in the first call of a process and returns at once in the later ones
+  # The driver calls this once for each pass of the initial data; it solves,
+  # or reads the solution file, in the first call of a process and returns at
+  # once in the later ones
   SCHEDULE TwoPuncturesX_Solve IN TwoPuncturesX_Group
   {
     LANG: C

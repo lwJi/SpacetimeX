@@ -113,6 +113,86 @@
 
 \subsection{Special Behaviour}
 
+\paragraph{The solution file.}
+Solving the puncture equation is the expensive step of this thorn, and its
+time grows fast with \texttt{npoints\_A}, \texttt{npoints\_B} and
+\texttt{npoints\_phi}. Its result depends on parameters of this thorn alone:
+the grid, the resolution, what is evolved and the number of processes do not
+enter. The parameter \texttt{solution\_file} names a file that keeps the
+result:
+\begin{verbatim}
+TwoPuncturesX::solution_file = "/scratch/bbh/q1-80-80-40.sol"
+\end{verbatim}
+A run that finds no such file solves as usual, and process 0 then writes the
+file. A run that finds the file reads it, on every process, and does not
+solve. The same line therefore goes into every parameter file of a series of
+runs with the same initial data, and whichever run comes first pays for the
+solve. With the default, the empty string, every run solves and no file is
+kept. A name that is not absolute is taken from the working directory.
+
+\paragraph{What is compared.}
+The file holds the spectral coefficients, the two bare masses, the two ADM
+masses and the ADM energy, and with them the inputs they were solved for:
+\texttt{npoints\_A}, \texttt{npoints\_B}, \texttt{npoints\_phi}, the
+positions \texttt{par\_X\_plus} and \texttt{par\_X\_minus}, the momenta
+\texttt{par\_P\_plus} and \texttt{par\_P\_minus}, the spins
+\texttt{par\_S\_plus} and \texttt{par\_S\_minus}, \texttt{give\_bare\_mass},
+\texttt{par\_m\_plus}, \texttt{par\_m\_minus}, \texttt{Newton\_tol} and
+\texttt{Newton\_maxit}. A run that reads compares each of them with its own
+value, and they must be the same number in every digit. When one differs the
+run stops and lists each such input with the file's value and its own; name
+another file then, or remove the file to solve again.
+
+\begin{sloppypar}
+The parameters that only the filling of the grid reads are not compared:
+\texttt{TP\_epsilon}, \texttt{TP\_Tiny}, \texttt{TP\_Extend\_Radius},
+\texttt{initial\_lapse\_psi\_exponent} and \texttt{ADMBaseX::initial\_lapse}.
+Neither are \texttt{target\_M\_plus}, \texttt{target\_M\_minus} and
+\texttt{adm\_tol}, which a solve with bare masses given does not read. Runs
+that differ in these, in the grid or in what follows the initial data share
+one file. The frame the coefficients are in is not in the file; it is made
+again from the two positions.
+\end{sloppypar}
+
+\paragraph{Where no file is kept.}
+With \texttt{use\_sources = yes} or \texttt{use\_external\_initial\_guess =
+yes} the solution also depends on a function of another thorn, which a file
+cannot name. With \texttt{give\_bare\_mass = no} a file is not supported yet.
+Setting \texttt{solution\_file} together with one of the three stops the run
+at the parameter check.
+
+\paragraph{Which code wrote the file.}
+The file does not say, and any build reads any file. A run that reads has the
+initial data of the build that wrote, which can differ from those of its own
+solve in the last digits, or by about \texttt{Newton\_tol} when the two
+builds stop after different numbers of iterations. For two runs that are to
+be compared, such as a change and its parent, this is what one wants: both
+start from the same data. A change to the solver itself is tested without
+the parameter.
+
+\paragraph{Writing and reading.}
+The directory of the file must be there and the run must be able to write to
+it. A run that is to write tries this before the solve, by creating a
+temporary file beside the name, \texttt{<name>.tmp.XXXXXX} with six
+characters of its own, and stops if it cannot. After the solve it writes the
+solution there and renames the file, so no run reads half a file. A run that
+dies in the solve leaves its empty temporary file behind. The thorn does not
+change a file that is there, with one exception: two first runs that start
+together both solve and both write, and the file is that of the run that
+renames last, solved for the same inputs.
+
+The file is text, with one line for each input and each mass and one for
+each coefficient, and every number has the 17 digits that give it back. That
+is about 23 bytes for each coefficient: 6.0 MB at 80/80/40, where reading the
+file took 0.03 s on a host on which the solve took 11 minutes. A file that
+ends early, or that has a line the format does not have at that place, stops
+the run that reads it, and the message has the number of the line.
+
+\paragraph{Recovery.}
+A run that is recovered from a checkpoint with the default
+\texttt{Cactus::recovery\_mode = "strict"} computes no initial data, so it
+neither solves nor reads the file.
+
 \subsection{Interaction With Other Thorns}
 
 \subsection{Examples}
