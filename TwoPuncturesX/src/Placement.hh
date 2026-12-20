@@ -28,8 +28,10 @@ struct SolverBinary {
 /* Where the two punctures are, said twice: the binary as it was written,
    and the binary the solver solves with the frame that carries it to the
    grid. place makes the second from the first, which is why they agree.
-   TwoPuncturesX_Solve makes the placement once, solves with it and keeps it
-   in the solution, which is where the fill and the metadata step read it. */
+   The placement is a function of the binary alone, so the solver places the
+   binary to solve with it and make_solution places it again for the
+   solution, and the two are the same placement. The fill and the metadata
+   step read the one in the solution. */
 struct Placement {
   GridBinary written;
   Frame frame;

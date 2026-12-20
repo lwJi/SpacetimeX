@@ -12,6 +12,7 @@
 /* Before TP_utilities.h, whose macros have short names (Pi, TINY, SWAP,
    norm1 and others) that the headers of Loop and AMReX must not meet */
 #include "Placement.hh"
+#include "SolveInputs.hh"
 #include "TP_utilities.h"
 #include "TwoPunctures.h"
 
@@ -172,8 +173,9 @@ void Derivatives_AB3(int nvar, int n1, int n2, int n3, derivs v) {
 }
 
 /* --------------------------------------------------------------------------*/
-void F_of_v(const cGH *cctkGH, const Placement &pl, int nvar, int n1, int n2,
-            int n3, derivs v, CCTK_REAL *F, derivs u) {
+void F_of_v(const cGH *cctkGH, const Placement &pl, const BareMasses &m,
+            int nvar, int n1, int n2, int n3, derivs v, CCTK_REAL *F,
+            derivs u) {
   /*      Calculates the left hand sides of the non-linear equations
    * F_m(v_n)=0*/
   /*      and the function u (u.d0[]) as well as its derivatives*/
@@ -288,8 +290,8 @@ void F_of_v(const cGH *cctkGH, const Placement &pl, int nvar, int n1, int n2,
         /* Calculation of (y,z) and*/
         /* (U, U_x, U_y, U_z, U_xx, U_xy, U_xz, U_yy, U_yz, U_zz)*/
         rx3_To_xyz(nvar, x, r, phi, &y, &z, U);
-        NonLinEquations(pl.solver, sources[Index(0, i, j, k, 1, n1, n2, n3)], A,
-                        B, X, R, x, r, phi, y, z, U, values);
+        NonLinEquations(pl.solver, m, sources[Index(0, i, j, k, 1, n1, n2, n3)],
+                        A, B, X, R, x, r, phi, y, z, U, values);
         for (ivar = 0; ivar < nvar; ivar++) {
           indx = Index(ivar, i, j, k, nvar, n1, n2, n3);
           F[indx] = values[ivar] * FAC;
@@ -309,8 +311,7 @@ void F_of_v(const cGH *cctkGH, const Placement &pl, int nvar, int n1, int n2,
         if (debugfile && (k == 0)) {
           r_plus = sqrt((x - pl.solver.b) * (x - pl.solver.b) + y * y + z * z);
           r_minus = sqrt((x + pl.solver.b) * (x + pl.solver.b) + y * y + z * z);
-          psi = 1. + 0.5 * par_m_plus / r_plus + 0.5 * par_m_minus / r_minus +
-                U.d0[0];
+          psi = 1. + 0.5 * m.mp / r_plus + 0.5 * m.mm / r_minus + U.d0[0];
           psi2 = psi * psi;
           psi4 = psi2 * psi2;
           psi7 = psi * psi2 * psi4;
@@ -339,15 +340,14 @@ void F_of_v(const cGH *cctkGH, const Placement &pl, int nvar, int n1, int n2,
 }
 
 /* --------------------------------------------------------------------------*/
-void J_times_dv(const SolverBinary &binary, int nvar, int n1, int n2, int n3,
-                derivs dv, CCTK_REAL *Jdv,
+void J_times_dv(const SolverBinary &binary, const BareMasses &m, int nvar,
+                int n1, int n2, int n3, derivs dv, CCTK_REAL *Jdv,
                 derivs u) { /*      Calculates the left hand sides of the
                                non-linear equations F_m(v_n)=0*/
   /*      and the function u (u.d0[]) as well as its derivatives*/
   /*      (u.d1[], u.d2[], u.d3[], u.d11[], u.d12[], u.d13[], u.d22[], u.d23[],
    * u.d33[])*/
   /*      at interior points and at the boundaries "+/-"*/
-  DECLARE_CCTK_PARAMETERS;
   int i, j, k, ivar, indx;
   CCTK_REAL al, be, A, B, X, R, x, r, phi, y, z, Am1, *values;
   derivs dU, U;
@@ -403,7 +403,7 @@ void J_times_dv(const SolverBinary &binary, int nvar, int n1, int n2, int n3,
         /* Calculation of (y,z) and*/
         /* (dU, dU_x, dU_y, dU_z, dU_xx, dU_xy, dU_xz, dU_yy, dU_yz, dU_zz)*/
         rx3_To_xyz(nvar, x, r, phi, &y, &z, dU);
-        LinEquations(binary, A, B, X, R, x, r, phi, y, z, dU, U, values);
+        LinEquations(binary, m, A, B, X, R, x, r, phi, y, z, dU, U, values);
         for (ivar = 0; ivar < nvar; ivar++) {
           indx = Index(ivar, i, j, k, nvar, n1, n2, n3);
           Jdv[indx] = values[ivar] * FAC;
@@ -418,15 +418,14 @@ void J_times_dv(const SolverBinary &binary, int nvar, int n1, int n2, int n3,
 
 /* --------------------------------------------------------------------------*/
 void JFD_times_dv(
-    const SolverBinary &binary, int i, int j, int k, int nvar, int n1, int n2,
-    int n3, derivs dv, derivs u,
+    const SolverBinary &binary, const BareMasses &m, int i, int j, int k,
+    int nvar, int n1, int n2, int n3, derivs dv, derivs u,
     CCTK_REAL *values) { /* Calculates rows of the vector 'J(FD)*dv'.*/
   /* First row to be calculated: row = Index(0,      i, j, k; nvar, n1, n2,
    * n3)*/
   /* Last  row to be calculated: row = Index(nvar-1, i, j, k; nvar, n1, n2,
    * n3)*/
   /* These rows are stored in the vector JFDdv[0] ... JFDdv[nvar-1].*/
-  DECLARE_CCTK_PARAMETERS;
   int ivar, indx;
   CCTK_REAL al, be, A, B, X, R, x, r, phi, y, z, Am1;
   CCTK_REAL sin_al, sin_al_i1, sin_al_i2, sin_al_i3, cos_al;
@@ -550,7 +549,7 @@ void JFD_times_dv(
   /* Calculation of (y,z) and*/
   /* (dU, dU_x, dU_y, dU_z, dU_xx, dU_xy, dU_xz, dU_yy, dU_yz, dU_zz)*/
   rx3_To_xyz(nvar, x, r, phi, &y, &z, dU);
-  LinEquations(binary, A, B, X, R, x, r, phi, y, z, dU, U, values);
+  LinEquations(binary, m, A, B, X, R, x, r, phi, y, z, dU, U, values);
   for (ivar = 0; ivar < nvar; ivar++)
     values[ivar] *= FAC;
 
@@ -559,9 +558,9 @@ void JFD_times_dv(
 }
 
 /* --------------------------------------------------------------------------*/
-void SetMatrix_JFD(const SolverBinary &binary, int nvar, int n1, int n2, int n3,
-                   derivs u, int *ncols, int **cols, CCTK_REAL **Matrix) {
-  DECLARE_CCTK_PARAMETERS;
+void SetMatrix_JFD(const SolverBinary &binary, const BareMasses &m, int nvar,
+                   int n1, int n2, int n3, derivs u, int *ncols, int **cols,
+                   CCTK_REAL **Matrix) {
   int column, row, mcol;
   int i, i1, i_0, i_1, j, j1, j_0, j_1, k, k1, k_0, k_1, N1, N2, N3, ivar,
       ivar1, ntotal = nvar * n1 * n2 * n3;
@@ -610,7 +609,7 @@ void SetMatrix_JFD(const SolverBinary &binary, int nvar, int n1, int n2, int n3,
           for (i1 = i_0; i1 <= i_1; i1++) {
             for (j1 = j_0; j1 <= j_1; j1++) {
               for (k1 = k_0; k1 <= k_1; k1++) {
-                JFD_times_dv(binary, i1, j1, k1, nvar, n1, n2, n3, dv, u,
+                JFD_times_dv(binary, m, i1, j1, k1, nvar, n1, n2, n3, dv, u,
                              values);
                 for (ivar1 = 0; ivar1 < nvar; ivar1++) {
                   if (values[ivar1] != 0) {
@@ -714,7 +713,6 @@ PunctIntPolAtArbitPosition(const SolverBinary &binary, int ivar, int nvar,
 
 // Evaluates the spectral expansion coefficients of v
 void SpecCoef(int n1, int n2, int n3, int ivar, CCTK_REAL *v, CCTK_REAL *cf) {
-  DECLARE_CCTK_PARAMETERS;
   // VASILIS: Here v is a pointer to the values of the variable v at the
   // collocation points and cf_v a pointer to the spectral coefficients that
   // this routine calculates

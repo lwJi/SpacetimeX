@@ -5,10 +5,10 @@
 #include <string.h>
 #include <math.h>
 #include <ctype.h>
-#include "cctk_Parameters.h"
 /* Before TP_utilities.h, whose macros have short names (Pi, TINY, SWAP,
    norm1 and others) that the headers of Loop and AMReX must not meet */
 #include "Placement.hh"
+#include "SolveInputs.hh"
 #include "TP_utilities.h"
 #include "TwoPunctures.h"
 
@@ -80,17 +80,16 @@ CCTK_REAL BY_KKofxyz(const SolverBinary &binary, CCTK_REAL x, CCTK_REAL y,
 /*-----------------------------------------------------------*/
 /********           Nonlinear Equations                ***********/
 /*-----------------------------------------------------------*/
-void NonLinEquations(const SolverBinary &binary, CCTK_REAL rho_adm, CCTK_REAL A,
-                     CCTK_REAL B, CCTK_REAL X, CCTK_REAL R, CCTK_REAL x,
-                     CCTK_REAL r, CCTK_REAL phi, CCTK_REAL y, CCTK_REAL z,
-                     derivs U, CCTK_REAL *values) {
-  DECLARE_CCTK_PARAMETERS;
+void NonLinEquations(const SolverBinary &binary, const BareMasses &m,
+                     CCTK_REAL rho_adm, CCTK_REAL A, CCTK_REAL B, CCTK_REAL X,
+                     CCTK_REAL R, CCTK_REAL x, CCTK_REAL r, CCTK_REAL phi,
+                     CCTK_REAL y, CCTK_REAL z, derivs U, CCTK_REAL *values) {
   CCTK_REAL r_plus, r_minus, psi, psi2, psi4, psi7;
 
   r_plus = sqrt((x - binary.b) * (x - binary.b) + y * y + z * z);
   r_minus = sqrt((x + binary.b) * (x + binary.b) + y * y + z * z);
 
-  psi = 1. + 0.5 * par_m_plus / r_plus + 0.5 * par_m_minus / r_minus + U.d0[0];
+  psi = 1. + 0.5 * m.mp / r_plus + 0.5 * m.mm / r_minus + U.d0[0];
   psi2 = psi * psi;
   psi4 = psi2 * psi2;
   psi7 = psi * psi2 * psi4;
@@ -103,17 +102,16 @@ void NonLinEquations(const SolverBinary &binary, CCTK_REAL rho_adm, CCTK_REAL A,
 /*-----------------------------------------------------------*/
 /********               Linear Equations                ***********/
 /*-----------------------------------------------------------*/
-void LinEquations(const SolverBinary &binary, CCTK_REAL A, CCTK_REAL B,
-                  CCTK_REAL X, CCTK_REAL R, CCTK_REAL x, CCTK_REAL r,
-                  CCTK_REAL phi, CCTK_REAL y, CCTK_REAL z, derivs dU, derivs U,
-                  CCTK_REAL *values) {
-  DECLARE_CCTK_PARAMETERS;
+void LinEquations(const SolverBinary &binary, const BareMasses &m, CCTK_REAL A,
+                  CCTK_REAL B, CCTK_REAL X, CCTK_REAL R, CCTK_REAL x,
+                  CCTK_REAL r, CCTK_REAL phi, CCTK_REAL y, CCTK_REAL z,
+                  derivs dU, derivs U, CCTK_REAL *values) {
   CCTK_REAL r_plus, r_minus, psi, psi2, psi4, psi8;
 
   r_plus = sqrt((x - binary.b) * (x - binary.b) + y * y + z * z);
   r_minus = sqrt((x + binary.b) * (x + binary.b) + y * y + z * z);
 
-  psi = 1. + 0.5 * par_m_plus / r_plus + 0.5 * par_m_minus / r_minus + U.d0[0];
+  psi = 1. + 0.5 * m.mp / r_plus + 0.5 * m.mm / r_minus + U.d0[0];
   psi2 = psi * psi;
   psi4 = psi2 * psi2;
   psi8 = psi4 * psi4;
