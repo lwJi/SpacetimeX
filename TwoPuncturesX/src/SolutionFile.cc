@@ -75,7 +75,7 @@ void each_component(const std::string &name, Real (&v)[3], Line &&line) {
    the first guesses of the search, as they are in a parameter file. */
 template <typename Masses, typename Line>
 void each_input_of_masses(Masses &masses, Line &&line) {
-  if constexpr (std::is_same_v<std::remove_const_t<Masses>, GivenBareMasses>) {
+  if constexpr (std::is_same_v<std::remove_const_t<Masses>, BareMasses>) {
     auto &[mp, mm] = masses;
     line("par_m_plus", mp);
     line("par_m_minus", mm);
@@ -98,7 +98,7 @@ void each_input_of_masses(Masses &masses, Line &&line) {
 void hold_alternative(decltype(SolveInputs::masses) &masses,
                       bool give_bare_mass) {
   if (give_bare_mass)
-    masses.emplace<GivenBareMasses>();
+    masses.emplace<BareMasses>();
   else
     masses.emplace<TargetAdmMasses>();
 }
@@ -130,7 +130,7 @@ void each_input(Inputs &in, Line &&line) {
   each_component("par_S_minus", S_minus.v, line);
 
   /* give_bare_mass, then the members of the alternative it names */
-  bool give_bare_mass = std::holds_alternative<GivenBareMasses>(masses);
+  bool give_bare_mass = std::holds_alternative<BareMasses>(masses);
   line("give_bare_mass", give_bare_mass);
   hold_alternative(masses, give_bare_mass);
   std::visit(

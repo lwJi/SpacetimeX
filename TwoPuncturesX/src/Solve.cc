@@ -1,15 +1,15 @@
 /* TwoPuncturesX:  File  "TwoPuncturesX.c"*/
 
 #include <assert.h>
+#include <cctk.h>
+#include <cctk_Arguments.h>
+#include <cctk_Parameters.h>
+#include <ctype.h>
+#include <math.h>
 #include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <math.h>
-#include <ctype.h>
-#include <cctk.h>
-#include <cctk_Arguments.h>
-#include <cctk_Parameters.h>
 // #include <loopcontrol.h>
 /* Before TP_utilities.h, whose macros have short names (Pi, TINY, SWAP,
    norm1 and others) that the headers of AMReX must not meet */
@@ -54,9 +54,9 @@ static void set_initial_guess(const cGH *cctkGH, const Frame &frame,
   if (solve_momentum_constraint)
     nvar = 4;
 
-  s_x = (CCTK_REAL*)calloc(n1 * n2 * n3, sizeof(CCTK_REAL));
-  s_y = (CCTK_REAL*)calloc(n1 * n2 * n3, sizeof(CCTK_REAL));
-  s_z = (CCTK_REAL*)calloc(n1 * n2 * n3, sizeof(CCTK_REAL));
+  s_x = (CCTK_REAL *)calloc(n1 * n2 * n3, sizeof(CCTK_REAL));
+  s_y = (CCTK_REAL *)calloc(n1 * n2 * n3, sizeof(CCTK_REAL));
+  s_z = (CCTK_REAL *)calloc(n1 * n2 * n3, sizeof(CCTK_REAL));
   allocate_derivs(&U, nvar);
   for (ivar = 0; ivar < nvar; ivar++)
     for (i = 0; i < n1; i++)
@@ -201,7 +201,7 @@ SolveInputs read_inputs() {
   inputs.n3 = npoints_phi;
   inputs.binary = read_binary();
   if (give_bare_mass)
-    inputs.masses = GivenBareMasses{par_m_plus, par_m_minus};
+    inputs.masses = BareMasses{par_m_plus, par_m_minus};
   else
     inputs.masses = TargetAdmMasses{par_m_plus, par_m_minus, target_M_plus,
                                     target_M_minus, adm_tol};
@@ -212,24 +212,9 @@ SolveInputs read_inputs() {
 
 /* The bare masses the solve starts with: those given, or the two guesses
    the search starts from */
-static BareMasses first_masses(const GivenBareMasses &given) {
-  return {given.mp, given.mm};
-}
+static BareMasses first_masses(const BareMasses &given) { return given; }
 static BareMasses first_masses(const TargetAdmMasses &target) {
   return {target.mp_guess, target.mm_guess};
-}
-
-/* Sets par_m_plus and par_m_minus to the bare masses, at 17 digits, which
-   give the same numbers back. The solver does not read them: they are set
-   for the record of the parameters that a checkpoint keeps. */
-static void set_bare_mass_parameters(const BareMasses &m) {
-  char valbuf[100];
-
-  sprintf(valbuf, "%.17g", (double)m.mp);
-  CCTK_ParameterSet("par_m_plus", "TwoPuncturesX", valbuf);
-
-  sprintf(valbuf, "%.17g", (double)m.mm);
-  CCTK_ParameterSet("par_m_minus", "TwoPuncturesX", valbuf);
 }
 
 /* -------------------------------------------------------------------*/
@@ -342,9 +327,6 @@ static SolveResult solve(const cGH *cctkGH, const SolveInputs &inputs) {
                  pow(-M_m + M_p + 4 * pl.solver.b * (1 + um) * (1 + up), 2));
       m.mp = (tmp + M_p - M_m) / (2. * (1 + up));
       m.mm = (tmp - M_p + M_m) / (2. * (1 + um));
-
-      /* Set the par_m_plus and par_m_minus parameters */
-      set_bare_mass_parameters(m);
 
     } while ((mp_adm_err > target->adm_tol) || (mm_adm_err > target->adm_tol));
 
@@ -465,8 +447,7 @@ static SolveResult read_or_solve(const cGH *cctkGH, const SolveInputs &inputs) {
 }
 
 /* -------------------------------------------------------------------*/
-extern "C"
-void TwoPuncturesX_Solve(CCTK_ARGUMENTS);
+extern "C" void TwoPuncturesX_Solve(CCTK_ARGUMENTS);
 void TwoPuncturesX_Solve(CCTK_ARGUMENTS) {
   DECLARE_CCTK_ARGUMENTS_TwoPuncturesX_Solve;
 
@@ -483,12 +464,11 @@ void TwoPuncturesX_Solve(CCTK_ARGUMENTS) {
 /* On a GPU build the coefficients are freed into AMReX's arena, which the
    driver destroys at shutdown, so the solution is released at terminate. In
    a recovered run there is none to release. */
-extern "C"
-void TwoPuncturesX_Release(CCTK_ARGUMENTS);
+extern "C" void TwoPuncturesX_Release(CCTK_ARGUMENTS);
 void TwoPuncturesX_Release(CCTK_ARGUMENTS) {
   DECLARE_CCTK_ARGUMENTS_TwoPuncturesX_Release;
 
   the_solution.reset();
 }
 
-}
+} // namespace TwoPuncturesX
