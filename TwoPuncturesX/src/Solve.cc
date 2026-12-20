@@ -198,7 +198,7 @@ SolveInputs read_inputs() {
   inputs.n3 = npoints_phi;
   inputs.binary = read_binary();
   if (give_bare_mass)
-    inputs.masses = GivenBareMasses{par_m_plus, par_m_minus};
+    inputs.masses = BareMasses{par_m_plus, par_m_minus};
   else
     inputs.masses = TargetAdmMasses{par_m_plus, par_m_minus, target_M_plus,
                                     target_M_minus, adm_tol};
@@ -209,9 +209,7 @@ SolveInputs read_inputs() {
 
 /* The bare masses the solve starts with: those given, or the two guesses
    the search starts from */
-static BareMasses first_masses(const GivenBareMasses &given) {
-  return {given.mp, given.mm};
-}
+static BareMasses first_masses(const BareMasses &given) { return given; }
 static BareMasses first_masses(const TargetAdmMasses &target) {
   return {target.mp_guess, target.mm_guess};
 }

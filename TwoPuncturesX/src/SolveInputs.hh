@@ -14,17 +14,10 @@
 
 namespace TwoPuncturesX {
 
-/* The two bare masses the equations are solved with: those given, or the
-   present guess of the search */
+/* The two bare masses the equations are solved with. With
+   give_bare_mass = yes they are the two of the parameter file, and with
+   give_bare_mass = no the present guess of the search. */
 struct BareMasses {
-  CCTK_REAL mp, mm;
-};
-
-/* What the solution is a function of. read_inputs is the only code that
-   reads these from the parameters. */
-
-/* The bare masses, with give_bare_mass = yes */
-struct GivenBareMasses {
   CCTK_REAL mp, mm;
 };
 
@@ -35,11 +28,20 @@ struct TargetAdmMasses {
   CCTK_REAL mp_guess, mm_guess, M_plus, M_minus, adm_tol;
 };
 
+/* The numbers of the parameter file that the solution is a function of.
+   read_inputs is the only code that reads them from the parameters. They
+   are all that the solution is a function of when use_sources and
+   use_external_initial_guess are both off. With either on, the solve also
+   takes values from a function of another thorn, Set_Rho_ADM or
+   Set_Initial_Guess_for_u, and with the second it reads
+   solve_momentum_constraint. Neither the three switches nor those values
+   are recorded here. */
 struct SolveInputs {
   /* npoints_A, npoints_B, npoints_phi */
   int n1, n2, n3;
   GridBinary binary;
-  std::variant<GivenBareMasses, TargetAdmMasses> masses;
+  /* The bare masses, given, or the search for them: never both */
+  std::variant<BareMasses, TargetAdmMasses> masses;
   CCTK_REAL Newton_tol;
   int Newton_maxit;
 };
