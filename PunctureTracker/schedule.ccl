@@ -30,7 +30,7 @@ SCHEDULE PunctureTracker_Setup IN PunctureTracker_SetupGroup
   WRITES: BoxInBox::positions
 } "Calculate initial location of punctures"
 
-SCHEDULE PunctureTracker_Track AT evol AFTER ODESolvers_Solve
+SCHEDULE PunctureTracker_Track AT poststep BEFORE EstimateError BEFORE AHFinderDirect_find_horizons
 {
   LANG: C
   OPTIONS: GLOBAL

@@ -77,6 +77,11 @@ void PunctureContainer::evolve(CCTK_ARGUMENTS) {
     // if it doesn't, we can make it second order accurate
     for (int n = 0; n < numPunctures_; ++n) {
       const CCTK_REAL dt = time_[n] - previousTime_[n];
+      if (!(dt > 0))
+        CCTK_VERROR("Puncture #%d would be moved over a time step of %g, from "
+                    "time %g to time %g. PunctureTracker_Track must run once "
+                    "per iteration, when the finest level has stepped.",
+                    n, double(dt), double(previousTime_[n]), double(time_[n]));
       for (int i = 0; i < Loop::dim; ++i) {
         location_[i][n] += dt * (-beta_[i][n]);
         velocity_[i][n] = -beta_[i][n];
