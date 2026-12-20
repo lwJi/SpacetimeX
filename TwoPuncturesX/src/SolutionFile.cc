@@ -28,6 +28,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <filesystem>
 #include <fstream>
 #include <iomanip>
 #include <limits>
@@ -35,6 +36,7 @@
 #include <optional>
 #include <sstream>
 #include <string>
+#include <system_error>
 #include <type_traits>
 #include <variant>
 #include <vector>
@@ -367,6 +369,42 @@ std::vector<std::string> differing_inputs(const SolveInputs &file,
   return differing;
 }
 
+/* -------------------------------------------------------------------*/
+/* The directory of the name, made with those above it when it is not there.
+   A name with no directory is in the working directory, which is there. */
+void make_directory_of(const std::string &name) {
+  const std::filesystem::path file(name);
+
+  /* A name that ends in one of these is the directory itself once that is
+     made, and the solution could not be renamed to it after the solve */
+  const std::string last = file.filename().string();
+  if (last.empty() || last == "." || last == "..")
+    CCTK_VERROR("%s names a directory. TwoPuncturesX::solution_file names "
+                "the file that keeps the solution of the puncture equation, "
+                "not its directory.",
+                name.c_str());
+
+  const std::filesystem::path directory = file.parent_path();
+  if (directory.empty())
+    return;
+
+  /* With the permissions of a directory made in the usual way. Another run
+     that makes it at the same time is no error. */
+  std::error_code why;
+  const bool made = std::filesystem::create_directories(directory, why);
+  if (why)
+    CCTK_VERROR("Cannot make the directory %s of the solution file %s: %s. "
+                "TwoPuncturesX::solution_file names a file that is not "
+                "there, so this run solves the puncture equation and then "
+                "writes the file, and it makes the directory of the file "
+                "before the solve. Name a file in a directory that this run "
+                "can make.",
+                directory.c_str(), name.c_str(), why.message().c_str());
+  if (made)
+    CCTK_VINFO("Made the directory %s for the solution file",
+               directory.c_str());
+}
+
 } // namespace
 
 /* -------------------------------------------------------------------*/
@@ -415,14 +453,16 @@ std::optional<SolveResult> read_solution_file(const std::string &name,
 /* -------------------------------------------------------------------*/
 PendingSolutionFile::PendingSolutionFile(const std::string &name)
     : name(name), temporary(name + ".tmp.XXXXXX") {
+  make_directory_of(name);
+
   const int fd = mkstemp(temporary.data());
   if (fd < 0)
     CCTK_VERROR("Cannot create a file beside %s: %s. "
                 "TwoPuncturesX::solution_file names a file that is not "
                 "there, so this run solves the puncture equation and then "
                 "writes the file, and it tries the directory before the "
-                "solve. Name a file in a directory that is there and that "
-                "this run can write to.",
+                "solve. Name a file in a directory that this run can write "
+                "to.",
                 name.c_str(), strerror(errno));
 
   /* mkstemp makes a file that its owner alone can read. The solution file

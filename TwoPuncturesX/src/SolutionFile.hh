@@ -29,12 +29,14 @@ namespace TwoPuncturesX {
 std::optional<SolveResult> read_solution_file(const std::string &name,
                                               const SolveInputs &run);
 
-/* The file a run is about to solve for, on process 0. Making it creates a
-   temporary file beside the name, or stops the run. write puts the solution
-   there and renames it to the name. There is no other way to write a
-   solution file, so none is written whose directory was not tried first.
-   The temporary file has a name no other run has, and one that is never
-   written stays behind, as it does when a run dies in the solve. */
+/* The file a run is about to solve for, on process 0. Making it makes the
+   directory of the name when that is not there, with the directories above
+   it, and creates a temporary file beside the name, or stops the run. write
+   puts the solution there and renames it to the name. There is no other way
+   to write a solution file, so none is written whose directory was not
+   tried first. The temporary file has a name no other run has, and one that
+   is never written stays behind, as it does when a run dies in the solve;
+   so does a directory that was made. */
 class PendingSolutionFile {
 public:
   explicit PendingSolutionFile(const std::string &name);
