@@ -11,7 +11,6 @@ SphericalSurface
 TimerReport
 TmunuBaseX
 TwoPuncturesX
-Weyl
 Z4c
 "
 
@@ -137,8 +136,18 @@ IO::out_dir = $parfile
 IO::out_every = 1
 IO::out_mode = "np"                       # "proc", "np", "onefile"
 IO::out_proc_every = 1
+IO::out_fileinfo = "axis labels"
 
 CarpetX::out_metadata = no
+CarpetX::out_tsv_vars = "
+  SphericalSurface::sf_active
+  SphericalSurface::sf_valid
+  SphericalSurface::sf_info
+  SphericalSurface::sf_origin
+  SphericalSurface::sf_radius
+  SphericalSurface::sf_coordinate_descriptors
+  SphericalSurface::sf_shape_descriptors
+"
 
 # CarpetX::out_silo_vars = "
 # ADMBaseX::metric
