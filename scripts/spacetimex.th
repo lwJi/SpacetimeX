@@ -178,7 +178,6 @@ UtilForge/FiniteDiffX
 !CHECKOUT =
 SpacetimeX/ADMconstraints
 SpacetimeX/AHFinderDirect
-#SpacetimeX/AHFinderX
 SpacetimeX/BrillLindquist
 SpacetimeX/Cowling
 SpacetimeX/KerrSchildX
@@ -187,10 +186,8 @@ SpacetimeX/NewRadX
 SpacetimeX/TestNewRadX
 #SpacetimeX/Punctures
 SpacetimeX/PunctureTracker
-#SpacetimeX/SphericalHarmonics
 #SpacetimeX/StaticTrumpet
 SpacetimeX/TwoPuncturesX
-#SpacetimeX/Weyl
 SpacetimeX/WeylScalo
 SpacetimeX/WeylScal4
 SpacetimeX/Z4c
