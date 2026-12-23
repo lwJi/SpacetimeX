@@ -102,8 +102,6 @@ SHARES: SphericalSurface
 
 USES INT nsurfaces
 
-USES BOOLEAN auto_res
-
 USES INT maxntheta
 USES INT maxnphi
 

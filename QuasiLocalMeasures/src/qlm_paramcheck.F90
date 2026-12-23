@@ -49,7 +49,7 @@ subroutine qlm_paramcheck (CCTK_ARGUMENTS)
         call CCTK_WARN (CCTK_WARN_ABORT, "SphericalSurface symmetries are not supported")
      end if
      
-     if (auto_res(sn) /= 1 .and. (qlm_ntheta(hn) > maxntheta .or. qlm_nphi(hn) > maxnphi)) then
+     if (qlm_ntheta(hn) > maxntheta .or. qlm_nphi(hn) > maxnphi) then
         write (msg, '("Surface ",i4," is too large: shape is (",2i6,"), maximum is (",2i6,")")') hn-1, qlm_ntheta(hn), qlm_nphi(hn), maxntheta, maxnphi
         call CCTK_PARAMWARN (msg)
      end if
@@ -59,13 +59,13 @@ subroutine qlm_paramcheck (CCTK_ARGUMENTS)
         call CCTK_PARAMWARN (msg)
      end if
      
-     if (auto_res(sn) /= 1 .and. (mod(int(qlm_ntheta(hn) - 2*qlm_nghoststheta(hn)),2) /= 1)) then
+     if (mod(int(qlm_ntheta(hn) - 2*qlm_nghoststheta(hn)),2) /= 1) then
         ! We need a grid point on the equator
         write (msg, '("The number of interior grid points in the theta direction of surface ",i4," must be odd after the symmetries have been removed, but it is ",i6)') hn-1, qlm_ntheta(hn) - 2*qlm_nghoststheta(hn)
         call CCTK_PARAMWARN (msg)
      end if
      
-     if (auto_res(sn) /= 1 .and. (mod(int(qlm_nphi(hn) - 2*qlm_nghostsphi(hn)),4) /= 0)) then
+     if (mod(int(qlm_nphi(hn) - 2*qlm_nghostsphi(hn)),4) /= 0) then
         ! We need grid points on the four major meridians
         write (msg, '("The number of interior grid points in the phi direction of surface ",i4," must be a multiple of four after the symmetries have been removed, but it is ",i6)') hn-1, qlm_nphi(hn) - 2*qlm_nghostsphi(hn)
         call CCTK_PARAMWARN (msg)
