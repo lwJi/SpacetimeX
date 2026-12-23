@@ -1,7 +1,7 @@
 # Compare AHFinderDirect's output files (suffix "gp") and Cactus
 # output files (suffixes "xg" and "asc).  Ignore OpenDX control files
 # (suffix "dx").
-EXTENSIONS gp
+EXTENSIONS gp tsv
 
 ABSTOL 1e-8
 RELTOL 1e-8
