@@ -97,7 +97,7 @@ CactusUtils/WatchDog
 !TYPE     = git
 !URL      = https://github.com/EinsteinToolkit/$1-$2
 !REPO_PATH = ../$1-$2
-!CHECKOUT =
+!CHECKOUT = ExternalLibraries/OpenBLAS
 ExternalLibraries/BLAS
 ExternalLibraries/FFTW3
 ExternalLibraries/GSL
@@ -106,6 +106,7 @@ ExternalLibraries/hwloc
 ExternalLibraries/LAPACK
 ExternalLibraries/libjpeg
 ExternalLibraries/MPI
+#DISABLED ExternalLibraries/OpenBLAS
 ExternalLibraries/OpenSSL
 ExternalLibraries/PAPI
 ExternalLibraries/pthreads
@@ -178,19 +179,18 @@ UtilForge/FiniteDiffX
 !CHECKOUT =
 SpacetimeX/ADMconstraints
 SpacetimeX/AHFinderDirect
-#SpacetimeX/AHFinderX
 SpacetimeX/BrillLindquist
 SpacetimeX/Cowling
 SpacetimeX/KerrSchildX
 SpacetimeX/Multipole
 SpacetimeX/NewRadX
 SpacetimeX/TestNewRadX
+SpacetimeX/TGRtensor
 #SpacetimeX/Punctures
 SpacetimeX/PunctureTracker
-#SpacetimeX/SphericalHarmonics
+SpacetimeX/QuasiLocalMeasures
 #SpacetimeX/StaticTrumpet
 SpacetimeX/TwoPuncturesX
-#SpacetimeX/Weyl
 SpacetimeX/WeylScalo
 SpacetimeX/WeylScal4
 SpacetimeX/Z4c

@@ -163,8 +163,6 @@ CarpetX::out_tsv_vars = "
 # ADMBaseX::curv
 # ADMBaseX::lapse
 # ADMBaseX::shift
-# Weyl::Psi4re
-# Weyl::Psi4im
 # Z4c::allC
 # #TODO Z4cNRPy::allCGF
 # CarpetX::regrid_error

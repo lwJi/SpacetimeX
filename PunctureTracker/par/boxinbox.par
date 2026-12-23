@@ -2,7 +2,7 @@ ActiveThorns = "
 ADMBaseX
 AEILocalInterp
 CarpetX
-Coordinates
+CoordinatesX
 BoxInBox
 Formaline
 IOUtil
@@ -10,8 +10,7 @@ ODESolvers
 SystemTopology
 TimerReport
 TmunuBaseX
-TwoPunctures
-Weyl
+TwoPuncturesX
 Z4c
 PunctureTracker
 "
@@ -98,18 +97,19 @@ ADMBaseX::initial_data = "TwoPunctures"
 ADMBaseX::initial_lapse = "TwoPunctures-averaged"
 
 # Q=1 setup
-TwoPunctures::par_b = 4
-TwoPunctures::par_m_plus =  0.4824
-TwoPunctures::par_m_minus =  0.4824
-TwoPunctures::par_P_plus [1] = +0.114
-TwoPunctures::par_P_minus[1] = -0.114
+TwoPuncturesX::par_X_plus [0] = +4
+TwoPuncturesX::par_X_minus[0] = -4
+TwoPuncturesX::par_m_plus =  0.4824
+TwoPuncturesX::par_m_minus =  0.4824
+TwoPuncturesX::par_P_plus [1] = +0.114
+TwoPuncturesX::par_P_minus[1] = -0.114
 
-TwoPunctures::grid_setup_method = "evaluation"
+TwoPuncturesX::grid_setup_method = "evaluation"
 
-TwoPunctures::TP_epsilon = 1.0e-2
-TwoPunctures::TP_Tiny    = 1.0e-2
+TwoPuncturesX::TP_epsilon = 1.0e-2
+TwoPuncturesX::TP_Tiny    = 1.0e-2
 
-TwoPunctures::verbose = yes
+TwoPuncturesX::verbose = yes
 
 Z4c::calc_ADM_vars = yes                  # for Weyl
 Z4c::calc_ADMRHS_vars = yes               # for Weyl
@@ -158,11 +158,9 @@ CarpetX::out_silo_vars = "
 # ADMBaseX::curv
 ADMBaseX::lapse
 ADMBaseX::shift
-# Weyl::Psi4re
-# Weyl::Psi4im
 # Z4c::allC
 # #TODO Z4cNRPy::allCGF
-CarpetX::regrid_error
+CarpetXRegrid::regrid_error
 "
 
 # CarpetX::out_openpmd_vars = "
@@ -170,11 +168,9 @@ CarpetX::regrid_error
 # ADMBaseX::curv
 # ADMBaseX::lapse
 # ADMBaseX::shift
-# Weyl::Psi4re
-# Weyl::Psi4im
 # Z4c::allC
 # #TODO Z4cNRPy::allCGF
-# CarpetX::regrid_error
+# CarpetXRegrid::regrid_error
 # "
 
 CarpetX::out_tsv_vars = "

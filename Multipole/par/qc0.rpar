@@ -41,18 +41,18 @@ parfile = """
 # run.time: 7200.0
 
 ActiveThorns = "
-    ADMBase
+    ADMBaseX
     CarpetX
-    Coordinates
+    CoordinatesX
     Formaline
     IOUtil
     ODESolvers
     TimerReport
-    TmunuBase
-    TwoPunctures
+    TmunuBaseX
+    TwoPuncturesX
     Z4c
     Multipole
-    Weyl
+    WeylScal4
     AEILocalInterp
 "
 
@@ -63,7 +63,7 @@ ActiveThorns = "
 # dtfac = $dtfac
 
 Multipole::radius[0] = 10.0
-Multipole::variables = "Weyl::Psi4re{sw=-2 cmplx='Weyl::Psi4im' name='Psi4'}"
+Multipole::variables = "WeylScal4::Psi4r{sw=-2 cmplx='WeylScal4::Psi4i' name='Psi4'}"
 Multipole::l_max = 4
 Multipole::verbose = "yes"
 CarpetX::interpolation_order = 3
@@ -94,6 +94,12 @@ CarpetX::periodic_x = no
 CarpetX::periodic_y = no
 CarpetX::periodic_z = no
 CarpetX::periodic = no
+CarpetX::boundary_x = "dirichlet"
+CarpetX::boundary_y = "dirichlet"
+CarpetX::boundary_z = "dirichlet"
+CarpetX::boundary_upper_x = "dirichlet"
+CarpetX::boundary_upper_y = "dirichlet"
+CarpetX::boundary_upper_z = "dirichlet"
 # CarpetX::reflection_x = yes
 # CarpetX::reflection_y = yes
 # CarpetX::reflection_z = yes
@@ -113,22 +119,23 @@ CarpetX::prolongation_order = 5
 ODESolvers::method = "RK4"
 CarpetX::dtfac = $dtfac
 
-ADMBase::initial_data = "TwoPunctures"
-ADMBase::initial_lapse = "TwoPunctures-averaged"
+ADMBaseX::initial_data = "TwoPunctures"
+ADMBaseX::initial_lapse = "TwoPunctures-averaged"
 
 # QC-0 setup
-TwoPunctures::par_b =  1.168642873
-TwoPunctures::par_m_plus =  0.453
-TwoPunctures::par_m_minus =  0.453
-TwoPunctures::par_P_plus [1] = +0.3331917498
-TwoPunctures::par_P_minus[1] = -0.3331917498
+TwoPuncturesX::par_X_plus [0] = +1.168642873
+TwoPuncturesX::par_X_minus[0] = -1.168642873
+TwoPuncturesX::par_m_plus =  0.453
+TwoPuncturesX::par_m_minus =  0.453
+TwoPuncturesX::par_P_plus [1] = +0.3331917498
+TwoPuncturesX::par_P_minus[1] = -0.3331917498
 
-TwoPunctures::grid_setup_method = "evaluation"
+TwoPuncturesX::grid_setup_method = "evaluation"
 
-TwoPunctures::TP_epsilon = 1.0e-2
-TwoPunctures::TP_Tiny    = 1.0e-2
+TwoPuncturesX::TP_epsilon = 1.0e-2
+TwoPuncturesX::TP_Tiny    = 1.0e-2
 
-TwoPunctures::verbose = no
+TwoPuncturesX::verbose = no
 
 Z4c::calc_ADM_vars = yes
 Z4c::calc_ADMRHS_vars = yes
@@ -138,6 +145,8 @@ Z4c::chi_floor = 1.0e-6
 Z4c::alphaG_floor = 1.0e-8
 Z4c::epsdiss = 0.32
 
+WeylScal4::fdOrder = 4
+
 IO::out_dir = $$parfile
 IO::out_every = $out_every
 IO::out_mode = "np"
@@ -146,10 +155,10 @@ IO::out_proc_every = 1
 CarpetX::out_plotfile_groups = ""
 
 CarpetX::out_silo_vars = "
-    # ADMBase::metric
-    # ADMBase::curv
-    ADMBase::lapse
-    # ADMBase::shift
+    # ADMBaseX::metric
+    # ADMBaseX::curv
+    ADMBaseX::lapse
+    # ADMBaseX::shift
     # Z4c::chi
     # Z4c::gamma_tilde
     # Z4c::K_hat

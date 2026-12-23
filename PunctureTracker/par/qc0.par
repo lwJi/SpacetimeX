@@ -5,7 +5,7 @@ ADMBaseX
 AEILocalInterp
 BoxInBox
 CarpetX
-Coordinates
+CoordinatesX
 Formaline
 IOUtil
 ODESolvers
@@ -13,7 +13,7 @@ PunctureTracker
 SystemTopology
 TimerReport
 TmunuBaseX
-TwoPunctures
+TwoPuncturesX
 Z4c
 "
 
@@ -81,18 +81,19 @@ ADMBaseX::initial_data = "TwoPunctures"
 ADMBaseX::initial_lapse = "TwoPunctures-averaged"
 
 # QC-0 setup
-TwoPunctures::par_b =  1.168642873
-TwoPunctures::par_m_plus =  0.453
-TwoPunctures::par_m_minus =  0.453
-TwoPunctures::par_P_plus [1] = +0.3331917498
-TwoPunctures::par_P_minus[1] = -0.3331917498
+TwoPuncturesX::par_X_plus [0] = +1.168642873
+TwoPuncturesX::par_X_minus[0] = -1.168642873
+TwoPuncturesX::par_m_plus =  0.453
+TwoPuncturesX::par_m_minus =  0.453
+TwoPuncturesX::par_P_plus [1] = +0.3331917498
+TwoPuncturesX::par_P_minus[1] = -0.3331917498
 
-TwoPunctures::grid_setup_method = "evaluation"
+TwoPuncturesX::grid_setup_method = "evaluation"
 
-TwoPunctures::TP_epsilon = 1.0e-2
-TwoPunctures::TP_Tiny    = 1.0e-2
+TwoPuncturesX::TP_epsilon = 1.0e-2
+TwoPuncturesX::TP_Tiny    = 1.0e-2
 
-TwoPunctures::verbose = yes
+TwoPuncturesX::verbose = yes
 
 # Puncture Tracker
 
@@ -142,7 +143,7 @@ ADMBaseX::lapse
 ADMBaseX::shift
 Z4c::allC
 #TODO Z4cNRPy::allCGF
-CarpetX::regrid_error
+CarpetXRegrid::regrid_error
 "
 
 # CarpetX::out_openpmd_vars = "
@@ -150,11 +151,9 @@ CarpetX::regrid_error
 # ADMBaseX::curv
 # ADMBaseX::lapse
 # ADMBaseX::shift
-# Weyl::Psi4re
-# Weyl::Psi4im
 # Z4c::allC
 # #TODO Z4cNRPy::allCGF
-# CarpetX::regrid_error
+# CarpetXRegrid::regrid_error
 # "
 
 CarpetX::out_tsv_vars = "
@@ -164,7 +163,7 @@ ADMBaseX::lapse
 ADMBaseX::shift
 Z4c::allC
 #TODO Z4cNRPy::allCGF
-CarpetX::regrid_error
+CarpetXRegrid::regrid_error
 PunctureTracker::pt_loc
 PunctureTracker::pt_vel
 "
