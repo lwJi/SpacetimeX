@@ -158,6 +158,7 @@ CarpetX/ErrorEstimator
 CarpetX/HydroBaseX
 CarpetX/Loop
 CarpetX/ODESolvers
+CarpetX/SphericalSurface
 CarpetX/TmunuBaseX
 
 # SpacetimeX thorns
@@ -175,7 +176,6 @@ SpacetimeX/TestNewRadX
 SpacetimeX/Punctures
 SpacetimeX/PunctureTracker
 SpacetimeX/SphericalHarmonics
-SpacetimeX/SphericalSurface
 SpacetimeX/StaticTrumpet
 SpacetimeX/TwoPuncturesX
 SpacetimeX/Weyl
