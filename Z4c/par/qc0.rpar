@@ -43,7 +43,7 @@ parfile = """
 ActiveThorns = "
     ADMBaseX
     CarpetX
-    Coordinates
+    CoordinatesX
     ErrorEstimator
     Formaline
     IOUtil
@@ -51,8 +51,8 @@ ActiveThorns = "
     SystemTopology
     TimerReport
     TmunuBaseX
-    TwoPunctures
-    Weyl
+    TwoPuncturesX
+    WeylScal4
     Z4c
     #TODO Z4cNRPy
 "
@@ -120,18 +120,19 @@ ADMBaseX::initial_data = "TwoPunctures"
 ADMBaseX::initial_lapse = "TwoPunctures-averaged"
 
 # QC-0 setup
-TwoPunctures::par_b =  1.168642873
-TwoPunctures::par_m_plus =  0.453
-TwoPunctures::par_m_minus =  0.453
-TwoPunctures::par_P_plus [1] = +0.3331917498
-TwoPunctures::par_P_minus[1] = -0.3331917498
+TwoPuncturesX::par_X_plus [0] = +1.168642873
+TwoPuncturesX::par_X_minus[0] = -1.168642873
+TwoPuncturesX::par_m_plus =  0.453
+TwoPuncturesX::par_m_minus =  0.453
+TwoPuncturesX::par_P_plus [1] = +0.3331917498
+TwoPuncturesX::par_P_minus[1] = -0.3331917498
 
-TwoPunctures::grid_setup_method = "evaluation"
+TwoPuncturesX::grid_setup_method = "evaluation"
 
-TwoPunctures::TP_epsilon = 1.0e-2
-TwoPunctures::TP_Tiny    = 1.0e-2
+TwoPuncturesX::TP_epsilon = 1.0e-2
+TwoPuncturesX::TP_Tiny    = 1.0e-2
 
-TwoPunctures::verbose = yes
+TwoPuncturesX::verbose = yes
 
 Z4c::calc_ADM_vars = yes                  # for Weyl
 Z4c::calc_ADMRHS_vars = yes               # for Weyl
@@ -140,6 +141,8 @@ Z4c::calc_constraints = yes
 Z4c::chi_floor = 1.0e-6
 Z4c::alphaG_floor = 1.0e-8
 Z4c::epsdiss = 0.32
+
+WeylScal4::fdOrder = 4
 
 #TODO # Z4cNRPy::chi_floor = 1.0e-6
 #TODO # Z4cNRPy::alphaG_floor = 1.0e-8
@@ -168,11 +171,11 @@ CarpetX::out_silo_vars = "
     ADMBaseX::curv
     ADMBaseX::lapse
     ADMBaseX::shift
-    Weyl::Psi4re
-    Weyl::Psi4im
+    WeylScal4::Psi4r
+    WeylScal4::Psi4i
     Z4c::allC
     #TODO Z4cNRPy::allCGF
-    CarpetX::regrid_error
+    CarpetXRegrid::regrid_error
 "
 
 CarpetX::out_openpmd_vars = "
@@ -180,11 +183,11 @@ CarpetX::out_openpmd_vars = "
     ADMBaseX::curv
     ADMBaseX::lapse
     ADMBaseX::shift
-    Weyl::Psi4re
-    Weyl::Psi4im
+    WeylScal4::Psi4r
+    WeylScal4::Psi4i
     Z4c::allC
     #TODO Z4cNRPy::allCGF
-    CarpetX::regrid_error
+    CarpetXRegrid::regrid_error
 "
 
 CarpetX::out_tsv_vars = "
@@ -192,11 +195,11 @@ CarpetX::out_tsv_vars = "
     ADMBaseX::curv
     ADMBaseX::lapse
     ADMBaseX::shift
-    Weyl::Psi4re
-    Weyl::Psi4im
+    WeylScal4::Psi4r
+    WeylScal4::Psi4i
     Z4c::allC
     #TODO Z4cNRPy::allCGF
-    CarpetX::regrid_error
+    CarpetXRegrid::regrid_error
 "
 
 TimerReport::out_every = $out_every
