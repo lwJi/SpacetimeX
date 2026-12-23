@@ -1,2 +1,6 @@
-ABSTOL 1.e-7
-RELTOL 1.e+5
+# Compare the output of AHFinderDirect (suffix "gp") and of CarpetX (suffix
+# "tsv"). The files of suffix "dx" and "vtk" are not compared.
+EXTENSIONS gp tsv
+
+ABSTOL 1e-8
+RELTOL 1e-8

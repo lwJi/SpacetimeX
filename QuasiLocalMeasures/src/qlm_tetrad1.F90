@@ -27,7 +27,6 @@ subroutine qlm_calc_tetrad1 (CCTK_ARGUMENTS, hn)
   CCTK_REAL, parameter :: gg4(0:3,0:3,0:3) = 0
   CCTK_REAL    :: gg(3,3), dgg(3,3,3), gg_dot(3,3)
   CCTK_REAL    :: kk(3,3)
-  CCTK_REAL    :: alfa, beta(3)
   CCTK_REAL    :: g4(0:3,0:3), gu4(0:3,0:3), dg4(0:3,0:3,0:3)
   CCTK_REAL    :: gamma4(0:3,0:3,0:3)
   CCTK_REAL    :: ee(0:3,0:3), ee_p(0:3,1:3), ee_p_p(0:3,1:3)
@@ -127,12 +126,6 @@ subroutine qlm_calc_tetrad1 (CCTK_ARGUMENTS, hn)
         kk(3,1) = kk(1,3)
         kk(3,2) = kk(2,3)
         
-        alfa = qlm_alpha(i,j)
-        
-        beta(1) = qlm_betax(i,j)
-        beta(2) = qlm_betay(i,j)
-        beta(3) = qlm_betaz(i,j)
-        
         
         
         ! Calculate 4-metric
@@ -151,7 +144,10 @@ subroutine qlm_calc_tetrad1 (CCTK_ARGUMENTS, hn)
         
         ! Calculate the future timelike unit normal vector
         ! t^2 = -1
-        ee(0,:) = (/ one, -beta /) / alfa
+        ! The 4-metric from calc_4metricderivs_simple has unit lapse and zero
+        ! shift, so the normal does not contain the lapse and shift
+        ee(0,0) = one
+        ee(0,1:3) = 0
         dee(0,:,:) = 0
         
         
