@@ -2,10 +2,15 @@
 #include <cctk_Arguments.h>
 #include <cctk_Parameters.h>
 #include <loop_device.hxx>
+#include <carpetx_rk.hxx>
 #include <finitediffx_gf3d5factory.hxx>
 
+#include <algorithm>
 #include <array>
+#include <chrono>
 #include <cmath>
+#include <limits>
+#include <map>
 #include <mutex>
 
 #include <finitediffx_derivsGF3D5.hxx>
@@ -140,6 +145,10 @@ template <int ORD> void rhs_live(CCTK_ARGUMENTS) {
 #include "../wolfram/Z4cowGPU_set_rhs.hxx"
 }
 
+#include "rhs_packed.hxx"
+
+CarpetX::rk4_project_t advance_and_project;
+
 extern "C" void Z4cowGPU_RHS(CCTK_ARGUMENTS) {
   DECLARE_CCTK_ARGUMENTS_Z4cowGPU_RHS;
   DECLARE_CCTK_PARAMETERS;
@@ -147,6 +156,55 @@ extern "C" void Z4cowGPU_RHS(CCTK_ARGUMENTS) {
   for (int d = 0; d < 3; ++d)
     if (cctk_nghostzones[d] < deriv_order / 2)
       CCTK_VERROR("Need at least %d ghost zones", deriv_order / 2);
+
+  if (fuse_dissipation && !calc_derivs_live && deriv_order == 8 &&
+      diss_order == 5 && !set_Theta_zero) {
+    static const auto matches = Pack::check_stencils(cctkGH);
+    if (matches.fd) {
+      if (vacuum_rhs) {
+        const auto *hint = CarpetX::rhs_face_hint();
+        if (hint && hint->rhs == W_rhs && !profile_rhs) {
+          const Loop::GridDescBaseDevice box(cctkGH);
+          vect<int, 3> lo, hi;
+          box.box_int<0, 0, 0>(box.nghostzones, lo, hi);
+          bool full = true;
+          for (int d = 0; d < 3; ++d)
+            full &= hi[d] - lo[d] == hint->shape[d] &&
+                    !cctkGH->cctk_bbox[2*d] && !cctkGH->cctk_bbox[2*d+1];
+          if (full) {
+            hint->project = advance_and_project;
+            // Compute each outgoing strip exactly once. In x and y
+            // take at least one tile if space allows. Only the true
+            // halo is transmitted, independent of these tile sizes.
+            for (int d = 2; d >= 0; --d) {
+              const int tile = d < 2 && hint->shape[d] >= 64 &&
+                               hint->lower[d] + hint->upper[d] <= 32 ? 16 : 0;
+              if (hint->lower[d]) {
+                auto split = hi;
+                split[d] = lo[d] + std::max(tile, hint->lower[d]);
+                rhs_packed<true>(CCTK_PASS_CTOC, matches.ko, &lo, &split);
+                lo[d] = split[d];
+              }
+              if (hint->upper[d]) {
+                auto split = lo;
+                split[d] = hi[d] - std::max(tile, hint->upper[d]);
+                rhs_packed<true>(CCTK_PASS_CTOC, matches.ko, &split, &hi);
+                hi[d] = split[d];
+              }
+            }
+            hint->send();
+            rhs_packed<true>(CCTK_PASS_CTOC, matches.ko, &lo, &hi);
+            hint->receive();
+            return;
+          }
+        }
+        rhs_packed<true>(CCTK_PASS_CTOC, matches.ko);
+      } else {
+        rhs_packed<false>(CCTK_PASS_CTOC, matches.ko);
+      }
+      return;
+    }
+  }
 
   // Grid spacing, layout, grid functions, parameters and loop
 #include "rhs_setup.hxx"

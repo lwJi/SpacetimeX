@@ -83,6 +83,9 @@ extern "C" void Z4cowGPU_Constraints(CCTK_ARGUMENTS) {
   DECLARE_CCTK_ARGUMENTS_Z4cowGPU_Constraints;
   DECLARE_CCTK_PARAMETERS;
 
+  if (cctk_iteration % constraints_every != 0)
+    return;
+
   for (int d = 0; d < 3; ++d)
     if (cctk_nghostzones[d] < deriv_order / 2)
       CCTK_VERROR("Need at least %d ghost zones", deriv_order / 2);
