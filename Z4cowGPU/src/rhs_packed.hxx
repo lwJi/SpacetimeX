@@ -291,6 +291,38 @@ enum class producer {
   brick, fixed, fixed_pencil
 };
 
+// The name of a kernel as the enumeration spells it, for the line
+// "packed-rhs kept" of rhs_packed.
+inline const char *producer_name(const producer kernel) {
+  switch (kernel) {
+  case producer::slab:
+    return "slab";
+  case producer::block:
+    return "block";
+  case producer::cached_block:
+    return "cached_block";
+  case producer::shared:
+    return "shared";
+  case producer::lane:
+    return "lane";
+  case producer::pencil:
+    return "pencil";
+  case producer::cached:
+    return "cached";
+  case producer::square:
+    return "square";
+  case producer::depth:
+    return "depth";
+  case producer::brick:
+    return "brick";
+  case producer::fixed:
+    return "fixed";
+  case producer::fixed_pencil:
+    return "fixed_pencil";
+  }
+  return "unknown";
+}
+
 struct slab_size {
   int y, z;
   producer kernel = producer::slab;
@@ -458,10 +490,33 @@ void rhs_packed(CCTK_ARGUMENTS, const bool shared_ko,
       const double elapsed = std::chrono::duration<double>(
           std::chrono::steady_clock::now() - start).count();
       const double per_site = elapsed / (double(ni)*nj*nk);
+      // A probe: three kinds of lines on stderr say what the plan of this box
+      // shape ends on. The plan is read before and after the timing is
+      // recorded and is not changed, and a line is printed after the interval
+      // that was timed. A plan belongs to a thread and to a key of binned
+      // lengths and not to a level, so a line has the level and the lengths
+      // of the call it is printed in.
+      const bool first_timing = plan.trial == 0;
+      const bool plan_was_sampling = plan.sampling();
+      const bool sweep_was_sampling = plan.sweep.sampling();
       if (sweep)
         plan.sweep.record(per_site);
       else
         plan.record(per_site);
+      const int rank = CCTK_MyProc(cctkGH), level = cctkGH->cctk_level;
+      if (first_timing)
+        fprintf(stderr, "packed-rhs seen %d %d %d %d %d %d\n", rank, level, ni,
+                nj, nk, count);
+      if (plan_was_sampling && !plan.sampling()) {
+        const Pack::slab_size kept = plan.slab();
+        fprintf(stderr, "packed-rhs kept %d %d %d %d %d %d %s %d %d\n", rank,
+                level, ni, nj, nk, count, Pack::producer_name(kept.kernel),
+                kept.y, kept.z);
+      }
+      if (sweep_was_sampling && !plan.sweep.sampling())
+        fprintf(stderr, "packed-rhs depth %d %d %d %d %d %d %d\n", rank, level,
+                ni, nj, nk, count,
+                Pack::sweep_tuning::depths[plan.sweep.winner]);
     }
   };
 #ifdef Z4C_BLOCK_RHS
