@@ -129,6 +129,14 @@ extern "C" void Z4cowGPU_Enforce(CCTK_ARGUMENTS) {
   // Loop
   const Loop::GridDescBaseDevice grid(cctkGH);
 
+  // PROBE: with probe_enforce_adm = no a call that enforces the whole box runs
+  // the generated kernel of the base commit. A call after the fused update,
+  // which enforces the ghost shells only, has no generated kernel and stays.
+  if (!probe_enforce_adm && CarpetX::projected_interior() != W) {
+#include "../wolfram/Z4cowGPU_enforce.hxx"
+    return;
+  }
+
   const auto enforce = [=] ARITH_DEVICE(int q) ARITH_INLINE {
     sym_tensor g, a;
 #pragma unroll

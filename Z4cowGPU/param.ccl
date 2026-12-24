@@ -118,6 +118,22 @@ BOOLEAN vacuum_rhs "Specialize the packed RHS for identically zero TmunuBaseX so
 {
 } no
 
+BOOLEAN probe_block_kernels "PROBE, not for merging: with no, the packed RHS chooses among its nine slab sizes only and leaves out the kernels that only an optimised CUDA build compiles"
+{
+} yes
+
+BOOLEAN probe_fused_update "PROBE, not for merging: with no, Z4cowGPU_RHS does not offer its update-and-enforce kernel to the integrator"
+{
+} yes
+
+BOOLEAN probe_enforce_adm "PROBE, not for merging: with no, the post-step group has Z4cowGPU_Enforce and Z4cowGPU_ADM with their generated kernels in place of Z4cowGPU_EnforceADM"
+{
+} yes
+
+BOOLEAN probe_bc_skip "PROBE, not for merging: with no, Z4cowGPU_Apply_NewRadX_BC does not return early on a box that touches no outer boundary"
+{
+} yes
+
 BOOLEAN profile_rhs "Time the phases of the RHS separately, in the timers Z4cowGPU_RHS::temporaries, Z4cowGPU_RHS::derivs, Z4cowGPU_RHS::rhs and Z4cowGPU_RHS::diss. TimerReport prints them only with output_all_timers (one file per MPI process), or with output_all_timers_together, output_all_timers_readable or n_top_timers (figures over all processes). This waits for the device after each phase and handles one box at a time, so use it for diagnosis only." STEERABLE=always
 {
 } no

@@ -100,7 +100,7 @@ SCHEDULE Z4cowGPU_Sync IN Z4cowGPU_PostStepGroup
   SYNC: state
 } "Synchronize"
 
-if (calc_ADM_vars) {
+if (calc_ADM_vars && probe_enforce_adm) {
   # One kernel instead of Z4cowGPU_Enforce + Z4cowGPU_ADM: the ADM variables are formed from the enforced values in
   # registers, so the state is read once per post-step instead of twice.
   SCHEDULE Z4cowGPU_EnforceADM IN Z4cowGPU_PostStepGroup AFTER Z4cowGPU_Sync
@@ -126,6 +126,25 @@ if (calc_ADM_vars) {
   SCHEDULE GROUP Z4cowGPU_Project IN Z4cowGPU_PostStepGroup AFTER Z4cowGPU_Sync
   {
   } "Project the Z4c state"
+}
+
+if (calc_ADM_vars && !probe_enforce_adm) {
+  # PROBE: the entry of the base commit, after the group that holds Z4cowGPU_Enforce.
+  SCHEDULE Z4cowGPU_ADM IN Z4cowGPU_PostStepGroup AFTER Z4cowGPU_Project
+  {
+    LANG: C
+    READS: W(everywhere)
+    READS: gammatxx(everywhere) gammatxy(everywhere) gammatxz(everywhere) gammatyy(everywhere) gammatyz(everywhere) gammatzz(everywhere)
+    READS: Kh(everywhere)
+    READS: Atxx(everywhere) Atxy(everywhere) Atxz(everywhere) Atyy(everywhere) Atyz(everywhere) Atzz(everywhere)
+    READS: Theta(everywhere)
+    READS: alphaG(everywhere)
+    READS: betaGx(everywhere) betaGy(everywhere) betaGz(everywhere)
+    WRITES: ADMBaseX::metric(everywhere)
+    WRITES: ADMBaseX::curv(everywhere)
+    WRITES: ADMBaseX::lapse(everywhere)
+    WRITES: ADMBaseX::shift(everywhere)
+  } "Convert Z4c to ADM variables"
 }
 
 SCHEDULE GROUP Z4cowGPU_Project IN ODESolvers_PostStage

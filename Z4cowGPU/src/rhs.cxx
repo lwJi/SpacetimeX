@@ -172,7 +172,8 @@ extern "C" void Z4cowGPU_RHS(CCTK_ARGUMENTS) {
             full &= hi[d] - lo[d] == hint->shape[d] &&
                     !cctkGH->cctk_bbox[2*d] && !cctkGH->cctk_bbox[2*d+1];
           if (full) {
-            hint->project = advance_and_project;
+            if (probe_fused_update)
+              hint->project = advance_and_project;
             // Compute each outgoing strip exactly once. In x and y
             // take at least one tile if space allows. Only the true
             // halo is transmitted, independent of these tile sizes.

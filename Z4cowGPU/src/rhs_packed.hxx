@@ -460,7 +460,8 @@ void rhs_packed(CCTK_ARGUMENTS, const bool shared_ko,
       Loop::check_linear_blocks<128>() && Loop::check_linear_blocks<256>();
   constexpr int side = 160 + 1 + 2*4;
   const bool fixed = layout2.dj == side && layout2.dk == side*side;
-  if (blocks && vacuum && shared_ko && nx >= 16 && nj >= 16) {
+  if (probe_block_kernels && blocks && vacuum && shared_ko && nx >= 16 &&
+      nj >= 16) {
     const int tail = 1 + (ni-1)%nx;
     count = nx < 18 ? 19 : tail < 18 ? 30 :
             fixed ? Pack::slab_tuning::nchoices : nk >= 4 ? 39 : 34;

@@ -6,13 +6,14 @@
 namespace Z4cowGPU {
 
 extern "C" void Z4cowGPU_Apply_NewRadX_BC(CCTK_ARGUMENTS) {
-  if (!(cctkGH->cctk_bbox[0] || cctkGH->cctk_bbox[1] ||
+  DECLARE_CCTK_PARAMETERS;
+  if (probe_bc_skip &&
+      !(cctkGH->cctk_bbox[0] || cctkGH->cctk_bbox[1] ||
         cctkGH->cctk_bbox[2] || cctkGH->cctk_bbox[3] ||
         cctkGH->cctk_bbox[4] || cctkGH->cctk_bbox[5]))
     return;
 
   DECLARE_CCTK_ARGUMENTSX_Z4cowGPU_Apply_NewRadX_BC;
-  DECLARE_CCTK_PARAMETERS;
 
   NewRadX::NewRadX_Apply(cctkGH, W, W_rhs, 1, 1, n_W);
   NewRadX::NewRadX_Apply(cctkGH, gammatxx, gammatxx_rhs, 1, 1, n_gammat);
