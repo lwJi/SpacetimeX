@@ -8,11 +8,14 @@
 #include <array>
 #include <cmath>
 #include <mutex>
+#include <string>
 
 #include <finitediffx_derivsGF3D5.hxx>
 #include <finitediffx_derivsinline.hxx>
 #include <finitediffx_dissinline.hxx>
 #include <cformx.hxx>
+
+#include "rhs_packed.hxx"
 
 namespace Z4cowGPU {
 using namespace Arith;
@@ -160,6 +163,33 @@ extern "C" void Z4cowGPU_RHS(CCTK_ARGUMENTS) {
 
   PhaseProfiler profiler(profile_rhs);
 
+  // The packed path is for vacuum, without the live derivatives, at order 8
+  // with the dissipation of order 5 and with `Theta` evolved: its kernels
+  // exist in that form only (`rhs_packed.hxx`). `fuse_dissipation` asks for
+  // it. A run that asks and does not meet a condition takes the path it would
+  // take without the parameter, and says once which condition it is.
+  const bool packed = fuse_dissipation && vacuum_rhs && !calc_derivs_live &&
+                      deriv_order == 8 && diss_order == 5 && !set_Theta_zero;
+  if (fuse_dissipation && !packed) {
+    static std::once_flag said;
+    std::call_once(said, [&]() {
+      std::string unmet;
+      const auto needs = [&](const bool met, const std::string &setting) {
+        if (!met)
+          unmet += (unmet.empty() ? "" : ", ") + setting;
+      };
+      needs(vacuum_rhs, "vacuum_rhs = yes");
+      needs(!calc_derivs_live, "calc_derivs_live = no");
+      needs(deriv_order == 8, "deriv_order = 8");
+      needs(diss_order == 5, "diss_order = 5");
+      needs(!set_Theta_zero, "set_Theta_zero = no");
+#pragma omp critical
+      CCTK_VINFO("fuse_dissipation = yes, and the RHS does not take the "
+                 "packed path, which needs %s: it takes the %s path",
+                 unmet.c_str(), calc_derivs_live ? "live" : "stored");
+    });
+  }
+
   if (calc_derivs_live) {
 
     // The derivatives are part of the one kernel here
@@ -202,6 +232,10 @@ extern "C" void Z4cowGPU_RHS(CCTK_ARGUMENTS) {
     applydiss(gf_alpha, gf_dtalpha);
     for (int a = 0; a < 3; ++a)
       applydiss(gf_beta[a], gf_dtbeta[a]);
+
+  } else if (packed) {
+
+    rhs_packed(CCTK_PASS_CTOC, profiler);
 
   } else {
 

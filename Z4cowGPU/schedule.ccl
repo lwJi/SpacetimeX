@@ -13,6 +13,12 @@ STORAGE: state_rhs
 
 
 
+SCHEDULE Z4cowGPU_CheckSpeedParameters AT CCTK_PARAMCHECK
+{
+  LANG: C
+  OPTIONS: global
+} "Stop a run that sets vacuum_rhs and has a function scheduled in TmunuBaseX_AddToTmunu"
+
 ################################################################################
 # We have 4 schedule groups:
 # 1. initial: set up core Z4c variables from ADM variables
