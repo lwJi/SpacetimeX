@@ -110,6 +110,10 @@ BOOLEAN calc_derivs_live "Calculate the FD derivatives of the RHS and of the con
 {
 } yes
 
+BOOLEAN probe_rhs_lane "A probe, not for merging. On an optimised CUDA build, with no function scheduled in TmunuBaseX_AddToTmunu and with calc_derivs_live = no, deriv_order = 8, diss_order = 5 and set_Theta_zero = no, a box with 16 points or more in x and in y takes derivatives and the RHS in one kernel, the kernel lane of the speed-up patch with its statements as sent. Every other box, build and run takes the path it takes without this. Each process prints one line on stderr for each box shape, with the path taken."
+{
+} no
+
 BOOLEAN profile_rhs "Time the phases of the RHS separately, in the timers Z4cowGPU_RHS::temporaries, Z4cowGPU_RHS::derivs, Z4cowGPU_RHS::rhs and Z4cowGPU_RHS::diss. With calc_derivs_live = no the dissipation is computed by the kernels of derivs and added by that of rhs, and Z4cowGPU_RHS::diss is not started. TimerReport prints them only with output_all_timers (one file per MPI process), or with output_all_timers_together, output_all_timers_readable or n_top_timers (figures over all processes). This waits for the device after each phase and handles one box at a time, so use it for diagnosis only." STEERABLE=always
 {
 } no

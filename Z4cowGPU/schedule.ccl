@@ -10,7 +10,14 @@ STORAGE: constraints_due
 
 STORAGE: state_rhs
 
-
+# A probe, not for merging
+if (probe_rhs_lane) {
+  SCHEDULE Z4cowGPU_ProbeRHSLane_CountMatter AT CCTK_PARAMCHECK
+  {
+    LANG: C
+    OPTIONS: global
+  } "Count the functions scheduled in TmunuBaseX_AddToTmunu, for the kernel of probe_rhs_lane, which has no matter terms"
+}
 
 
 ################################################################################

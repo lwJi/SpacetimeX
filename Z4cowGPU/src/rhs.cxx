@@ -1,13 +1,17 @@
 #include <cctk.h>
 #include <cctk_Arguments.h>
 #include <cctk_Parameters.h>
+#include <cctk_Schedule.h>
 #include <loop_device.hxx>
 #include <finitediffx_gf3d5factory.hxx>
 
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstdio>
+#include <limits>
 #include <mutex>
+#include <set>
 
 #include <finitediffx_derivsGF3D5.hxx>
 #include <finitediffx_derivsinline.hxx>
@@ -143,6 +147,9 @@ template <int ORD> void rhs_live(CCTK_ARGUMENTS) {
 #include "../wolfram/Z4cowGPU_set_rhs.hxx"
 }
 
+// A probe, which is never merged: the senders' kernel `lane`
+#include "rhs_lane_probe.hxx"
+
 extern "C" void Z4cowGPU_RHS(CCTK_ARGUMENTS) {
   DECLARE_CCTK_ARGUMENTS_Z4cowGPU_RHS;
   DECLARE_CCTK_PARAMETERS;
@@ -157,6 +164,21 @@ extern "C" void Z4cowGPU_RHS(CCTK_ARGUMENTS) {
 
   // Grid spacing, layout, grid functions, parameters and loop
 #include "rhs_setup.hxx"
+
+  // A probe: with `probe_rhs_lane` a call that meets the conditions of
+  // `LaneProbe::choose` takes the senders' kernel in place of the stored path
+  // below. The choice is made before the profiler is, which waits for the
+  // device when it times the phases, so that the two checks the choice
+  // launches once belong to no phase.
+  bool lane = false;
+  vect<int, 3> lane_begin, lane_end;
+  if (probe_rhs_lane) {
+    grid.box_int<0, 0, 0>(grid.nghostzones, lane_begin, lane_end);
+    const LaneProbe::path_t path =
+        LaneProbe::choose(cctkGH, lane_begin, lane_end);
+    LaneProbe::say_once(cctkGH, lane_begin, lane_end, path);
+    lane = path == LaneProbe::path_t::lane;
+  }
 
   PhaseProfiler profiler(profile_rhs);
 
@@ -202,6 +224,15 @@ extern "C" void Z4cowGPU_RHS(CCTK_ARGUMENTS) {
     applydiss(gf_alpha, gf_dtalpha);
     for (int a = 0; a < 3; ++a)
       applydiss(gf_beta[a], gf_dtbeta[a]);
+
+  } else if (lane) {
+
+    // The one kernel takes the derivatives and the dissipation and stores the
+    // 22 right-hand sides. No kernel of the stored path below is launched in
+    // this call, so nothing else stores a dissipation or adds one.
+    profiler.start(PhaseProfiler::rhs);
+
+    LaneProbe::launch(CCTK_PASS_CTOC, lane_begin, lane_end);
 
   } else {
 
