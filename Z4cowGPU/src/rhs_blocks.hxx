@@ -373,3 +373,10 @@ inline void say_once(const char *const needs, const char *const taken) {
 #undef Z4COWGPU_BLOCKS_IN_TILES
 #undef Z4COWGPU_BLOCKS_AT_POINTS
 #undef Z4COWGPU_BLOCKS_STATEMENTS
+#define Z4COWGPU_BLOCKS_IN_TILES rhs_in_tiles_hoist
+#define Z4COWGPU_BLOCKS_AT_POINTS rhs_at_points_hoist
+#define Z4COWGPU_BLOCKS_STATEMENTS "../wolfram/Z4cowGPU_set_rhs_blocks_hoist.hxx"
+#include "rhs_blocks_kernels.hxx"
+#undef Z4COWGPU_BLOCKS_IN_TILES
+#undef Z4COWGPU_BLOCKS_AT_POINTS
+#undef Z4COWGPU_BLOCKS_STATEMENTS
