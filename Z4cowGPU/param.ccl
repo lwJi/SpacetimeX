@@ -110,6 +110,14 @@ BOOLEAN calc_derivs_live "Calculate the FD derivatives of the RHS and of the con
 {
 } yes
 
+BOOLEAN vacuum_rhs "State that nothing adds to the stress-energy tensor, so that a kernel may leave it out. The run stops at startup if a function is scheduled in TmunuBaseX_AddToTmunu. Alone this changes nothing a kernel computes; rhs_in_blocks needs it, because its kernels have no matter terms."
+{
+} no
+
+BOOLEAN rhs_in_blocks "Take the derivatives, the dissipation and the RHS in one kernel that stores no derivative. On an optimised CUDA build a block of 128 threads takes a tile of 16 by 8 points and shares what the mixed derivatives are taken from; on a build without a device the same statements run point by point. It needs vacuum_rhs = yes, calc_derivs_live = no, deriv_order = 8, diss_order = 5 and set_Theta_zero = no, and on a device a box of 16 points or more in x and in y. A call of the RHS that lacks one of these takes the path it takes without this parameter, and the run says once what was lacking. The equations are those of the other paths with four contractions taken first and the terms added in another order, so the last digits differ."
+{
+} no
+
 BOOLEAN profile_rhs "Time the phases of the RHS separately, in the timers Z4cowGPU_RHS::temporaries, Z4cowGPU_RHS::derivs, Z4cowGPU_RHS::rhs and Z4cowGPU_RHS::diss. With calc_derivs_live = no the dissipation is computed by the kernels of derivs and added by that of rhs, and Z4cowGPU_RHS::diss is not started. TimerReport prints them only with output_all_timers (one file per MPI process), or with output_all_timers_together, output_all_timers_readable or n_top_timers (figures over all processes). This waits for the device after each phase and handles one box at a time, so use it for diagnosis only." STEERABLE=always
 {
 } no
