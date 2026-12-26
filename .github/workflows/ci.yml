@@ -16,8 +16,7 @@ on:
   # this repository, so this is their only source of CI.
   pull_request:
   # Allow running this workflow manually from the Actions tab, or with
-  # `gh workflow run ci.yml --ref <branch>`. Only a manual run or a push builds
-  # the full matrix (see `strategy` below).
+  # `gh workflow run ci.yml --ref <branch>`.
   workflow_dispatch:
 
 # Supersede an in-flight run when a newer commit arrives for the same branch.
@@ -40,33 +39,23 @@ jobs:
   # Downloads Cactus, builds it with the thorns of this repository and runs
   # the testsuite
   download-build-test:
-    # Pull requests build four configurations: the one that runs the testsuite,
-    # a cpu debug build to compile the code behind CCTK_DEBUG, one CUDA build to
-    # catch nvcc-only errors, and the ROCm build to catch hipcc-only errors.
-    # Pushes, which happen only to the long-lived branches, and manual runs
-    # build all five. A push to `dev` thus saves a ccache entry for every
-    # configuration, which every run may read.
+    # Every run builds five configurations: the one that runs the testsuite, a
+    # cpu debug build to compile the code behind CCTK_DEBUG, a CUDA debug build
+    # to catch nvcc-only errors, an optimised CUDA build to compile the kernels
+    # that only it has (the tile kernel of `Z4cowGPU::rhs_in_blocks`), and the
+    # ROCm build to catch hipcc-only errors. A push to `dev` saves a ccache
+    # entry for every configuration, which every run may read.
     #
-    # The full list has no rocm debug (uses too much memory?), and no real32
+    # The list has no rocm debug (uses too much memory?), and no real32
     # configurations, for which there are no option lists.
-    #
-    # The block scalar folds into one line, so the value is a single `${{ }}`
-    # expression and evaluates to an array rather than a string.
     strategy:
       matrix:
-        include: >-
-          ${{ fromJSON(github.event_name == 'pull_request' && '[
-          {"accelerator": "cpu", "real-precision": "real64", "mode": "debug"},
-          {"accelerator": "cpu", "real-precision": "real64", "mode": "optimize"},
-          {"accelerator": "cuda", "real-precision": "real64", "mode": "debug"},
-          {"accelerator": "rocm", "real-precision": "real64", "mode": "optimize"}
-          ]' || '[
-          {"accelerator": "cpu", "real-precision": "real64", "mode": "debug"},
-          {"accelerator": "cpu", "real-precision": "real64", "mode": "optimize"},
-          {"accelerator": "cuda", "real-precision": "real64", "mode": "debug"},
-          {"accelerator": "cuda", "real-precision": "real64", "mode": "optimize"},
-          {"accelerator": "rocm", "real-precision": "real64", "mode": "optimize"}
-          ]') }}
+        include:
+          - {accelerator: cpu, real-precision: real64, mode: debug}
+          - {accelerator: cpu, real-precision: real64, mode: optimize}
+          - {accelerator: cuda, real-precision: real64, mode: debug}
+          - {accelerator: cuda, real-precision: real64, mode: optimize}
+          - {accelerator: rocm, real-precision: real64, mode: optimize}
     env:
       ACCELERATOR: ${{matrix.accelerator}}
       REAL_PRECISION: ${{matrix.real-precision}}
