@@ -3,6 +3,7 @@
 # Source files in this directory
 SRCS = \
   adm.cxx \
+  check.cxx \
   constraint.cxx \
   enforce.cxx	\
   initiallapse.cxx \

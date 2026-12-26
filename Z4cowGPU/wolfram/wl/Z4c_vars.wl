@@ -162,6 +162,35 @@ exAtSrcVars =
     {trexAtSrc[]}
   ];
 
+(*
+    The contractions of Packed_rhs.wl, which the kernel of rhs_in_blocks
+    takes where it has the derivatives of one field and keeps in place of
+    them.
+*)
+
+PackedVars =
+  DefTensors[
+    {lapgamt[-i, -j], Symmetric[{-i, -j}], PrintAs -> "\!\(\*OverscriptBox[\(\[Gamma]\), \(~\)]\)\[PartialD]\[PartialD]\!\(\*OverscriptBox[\(\[Gamma]\), \(~\)]\)"},
+    {lapbeta[i], PrintAs -> "\!\(\*OverscriptBox[\(\[Gamma]\), \(~\)]\)\[PartialD]\[PartialD]\[Beta]"},
+    {ddivbeta[-i], PrintAs -> "\[PartialD]\[PartialD]\[CenterDot]\[Beta]"},
+    {advexAt[-i, -j], Symmetric[{-i, -j}], PrintAs -> "\[Beta]\[PartialD]\!\(\*OverscriptBox[\(A\), \(~\)]\)"}
+  ];
+
+(*
+    The time derivative of a field as far as it has been summed: the same
+    kernel adds the terms of an equation where it first has what they read,
+    and stores the field's time derivative with the last of them.
+*)
+
+SumVars =
+  DefTensors[
+    {sumgamt[-i, -j], Symmetric[{-i, -j}]},
+    {sumexKh[]},
+    {sumexAt[-i, -j], Symmetric[{-i, -j}]},
+    {sumtrGt[i]},
+    {sumTheta[]}
+  ];
+
 (* Constraints *)
 
 dAtUUVars =
