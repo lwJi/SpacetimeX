@@ -225,9 +225,9 @@ extern "C" void Z4cowGPU_RHS(CCTK_ARGUMENTS) {
 
 #ifdef Z4COWGPU_RHS_IN_TILES
     if (rhs_in_blocks_variant == 0)
-      rhs_in_tiles<0>(CCTK_PASS_CTOC, imin, imax);
+      rhs_in_tiles(CCTK_PASS_CTOC, imin, imax);
     else
-      rhs_in_tiles<1>(CCTK_PASS_CTOC, imin, imax);
+      rhs_in_tiles_reload(CCTK_PASS_CTOC, imin, imax);
 #endif
 
   } else if (blocks.path == Blocks::path_t::points) {
@@ -236,9 +236,9 @@ extern "C" void Z4cowGPU_RHS(CCTK_ARGUMENTS) {
 
 #ifndef AMREX_USE_GPU
     if (rhs_in_blocks_variant == 0)
-      rhs_at_points<0>(CCTK_PASS_CTOC);
+      rhs_at_points(CCTK_PASS_CTOC);
     else
-      rhs_at_points<1>(CCTK_PASS_CTOC);
+      rhs_at_points_reload(CCTK_PASS_CTOC);
 #endif
 
   } else {
