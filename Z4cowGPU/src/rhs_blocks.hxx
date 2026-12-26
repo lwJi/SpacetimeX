@@ -364,6 +364,7 @@ inline void say_once(const char *const needs, const char *const taken) {
 // It is a named function, as `rhs_live` is, and declares the Cactus arguments
 // and parameters itself, because the headers pasted into it find what they
 // use by name.
+template <int VARIANT>
 void rhs_in_tiles(CCTK_ARGUMENTS, const vect<int, 3> imin,
                   const vect<int, 3> imax) {
   DECLARE_CCTK_ARGUMENTS_Z4cowGPU_RHS;
@@ -415,7 +416,13 @@ void rhs_in_tiles(CCTK_ARGUMENTS, const vect<int, 3> imin,
         tile_stencils stencils{planes_of_block, lane,    layout2.dj,
                                layout2.dk,      invDxyz, eps};
 
+        // A probe: the statements as generated, or the variant of them that
+        // loads a value at the point again after a barrier
+        if constexpr (VARIANT == 0) {
 #include "../wolfram/Z4cowGPU_set_rhs_blocks.hxx"
+        } else {
+#include "../wolfram/Z4cowGPU_set_rhs_blocks_reload.hxx"
+        }
 
         // The kernel that was timed ends with a barrier, so this one does.
         // No thread reads shared memory after it.
@@ -429,6 +436,7 @@ void rhs_in_tiles(CCTK_ARGUMENTS, const vect<int, 3> imin,
 
 // The same statements at every interior point of a box, with every derivative
 // taken from the grid
+template <int VARIANT>
 void rhs_at_points(CCTK_ARGUMENTS) {
   DECLARE_CCTK_ARGUMENTS_Z4cowGPU_RHS;
   DECLARE_CCTK_PARAMETERS;
@@ -444,7 +452,13 @@ void rhs_at_points(CCTK_ARGUMENTS) {
         const Blocks::point_stencils stencils{layout2.dj, layout2.dk, invDxyz,
                                               eps};
 
+        // A probe: the statements as generated, or the variant of them that
+        // loads a value at the point again after a barrier
+        if constexpr (VARIANT == 0) {
 #include "../wolfram/Z4cowGPU_set_rhs_blocks.hxx"
+        } else {
+#include "../wolfram/Z4cowGPU_set_rhs_blocks_reload.hxx"
+        }
       });
 }
 
