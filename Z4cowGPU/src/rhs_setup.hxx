@@ -3,8 +3,8 @@
 // pointers to the grid functions, the parameters and the loop. The function
 // must have declared the Cactus arguments and parameters of `Z4cowGPU_RHS`.
 //
-// There is no include guard: `rhs.cxx` pastes this into two functions,
-// `rhs_live` and `Z4cowGPU_RHS`.
+// There is no include guard: this is pasted into three functions, `rhs_live`
+// and `Z4cowGPU_RHS` in `rhs.cxx` and `rhs_packed` in `rhs_packed.hxx`.
 
 // Grid spacing, layout, input grid functions, pi and loop
 #include "state_setup.hxx"

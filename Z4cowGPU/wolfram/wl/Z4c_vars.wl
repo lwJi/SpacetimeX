@@ -83,6 +83,45 @@ DissVars =
     {dissbeta[i], PrintAs -> "diss \[Beta]"}
   ];
 
+(*
+    What the packed path stores of ddgamt, ddbeta and dexAt: the
+    contractions that Packed_rhs.wl states, one value for each component
+    where the second and first derivatives are 6 and 3. advexAt has the
+    dissipation of exAt in it.
+*)
+
+PackedVars =
+  DefTensors[
+    {lapgamt[-i, -j], Symmetric[{-i, -j}], PrintAs -> "\!\(\*OverscriptBox[\(\[Gamma]\), \(~\)]\)\[PartialD]\[PartialD]\!\(\*OverscriptBox[\(\[Gamma]\), \(~\)]\)"},
+    {lapbeta[i], PrintAs -> "\!\(\*OverscriptBox[\(\[Gamma]\), \(~\)]\)\[PartialD]\[PartialD]\[Beta]"},
+    {ddivbeta[-i], PrintAs -> "\[PartialD]\[PartialD]\[CenterDot]\[Beta]"},
+    {advexAt[-i, -j], Symmetric[{-i, -j}], PrintAs -> "\[Beta]\[PartialD]\!\(\*OverscriptBox[\(A\), \(~\)]\)"}
+  ];
+
+(*
+    One field f, which stands for a component of gamt, of beta or of exAt
+    where the packed path takes the contractions above a field at a time
+    (Z4cowGPU_set_rows.wl): its derivatives and its dissipation. ef is the
+    direction a field of beta is the component along.
+*)
+
+FieldVars =
+  DefTensors[
+    {df[-k], PrintAs -> "\[PartialD]f"},
+    {ddf[-i, -j], Symmetric[{-i, -j}], PrintAs -> "\[PartialD]\[PartialD]f"},
+    {dissf[], PrintAs -> "diss f"},
+    {ef[i], PrintAs -> "e"}
+  ];
+
+(* what the contractions above are of one field *)
+
+FieldRowVars =
+  DefTensors[
+    {lapf[], PrintAs -> "\!\(\*OverscriptBox[\(\[Gamma]\), \(~\)]\)\[PartialD]\[PartialD]f"},
+    {ddivf[-i], PrintAs -> "\[PartialD]\[PartialD]\[CenterDot]f"},
+    {advf[], PrintAs -> "\[Beta]\[PartialD]f"}
+  ];
+
 TmunuVars =
   DefTensors[
     {eTtt[], PrintAs -> "\!\(\*SubscriptBox[\(T\), \(tt\)]\)"},
