@@ -158,7 +158,7 @@ Generate["CarpetXGPU", "Z4cowGPU_set_rhs_packed.hxx", {
 
   (* Loops: over one piece of a slab, whose rows layout5 finds *)
   "noinline([&]() __attribute__((__flatten__, __hot__)) {",
-  "grid.loop_box_device<0, 0, 0>(",
+  "grid.loop_box_device<0, 0, 0, 1, 1, packed_threads>(",
   "  bnd_min, bnd_max, piece_min, piece_max,",
   "  [=] ARITH_DEVICE(const PointDesc &p) ARITH_INLINE {",
   "const int ijk = layout2.linear(p.i, p.j, p.k);",

@@ -55,6 +55,10 @@ constexpr int row_pitch = 208;
 constexpr int num_rows = 94;
 constexpr int max_piece_points = row_pitch - 2 * packed_reach;
 
+// The three launches of the path, of the two row kernels and of the RHS
+// kernel, have this many threads in a block
+constexpr int packed_threads = 128;
+
 // One row. A kernel finds its value at a point as `ptr[layout5.linear(i, j,
 // k)]`, with the `RowLayout` of the piece.
 struct Row {
@@ -668,7 +672,7 @@ inline void store_rows(const GridDescBaseDevice &grid, const RowKernels kernels,
   const vect<int, dim> stack1_min{imin - packed_reach, jmin - packed_reach, 0};
   const vect<int, dim> stack1_max{imax + packed_reach, jmax + packed_reach,
                                   RowKernels::num_bundles1 * nplanes};
-  grid.loop_box_device<0, 0, 0>(
+  grid.loop_box_device<0, 0, 0, 1, 1, packed_threads>(
       stack1_min, stack1_max, stack1_min, stack1_max,
       [=] ARITH_DEVICE(const PointDesc &p) ARITH_INLINE {
         const int bundle = p.k / nplanes;
@@ -681,7 +685,7 @@ inline void store_rows(const GridDescBaseDevice &grid, const RowKernels kernels,
   const vect<int, dim> stack2_min{imin, jmin, 0};
   const vect<int, dim> stack2_max{imax, jmax,
                                   RowKernels::num_bundles2 * nplanes};
-  grid.loop_box_device<0, 0, 0>(
+  grid.loop_box_device<0, 0, 0, 1, 1, packed_threads>(
       stack2_min, stack2_max, stack2_min, stack2_max,
       [=] ARITH_DEVICE(const PointDesc &p) ARITH_INLINE {
         const int bundle = p.k / nplanes;
