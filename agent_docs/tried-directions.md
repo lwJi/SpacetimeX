@@ -47,7 +47,7 @@ Every measurement below is of one set-up: a binary black hole at order 8 with 9 
 - Verdict: the memory the kernel reaches was not the main cause of the slowdown of the entry above.
 - Not covered: widths outside 16 to 64 rows, slabs in z, other box shapes and other devices.
 - Code: the same tag.
-- Evidence: the commit message of `b2a0dc8b`, which sets the width to 32 rows, and `z4cowgpu-audit/run-on-gpu-hpc/slab-scan.md`.
+- Evidence: the commit message of `b2a0dc8b` and `z4cowgpu-audit/run-on-gpu-hpc/slab-scan.md`.
 
 ## The derivative kernels of the stored path
 
@@ -68,7 +68,7 @@ Since SpacetimeX#83 the derivative kernels store the dissipation too: a box call
 - Predicted, if a launch costs nothing: the derivative kernels at 1.00 to 1.07, the dissipation at 1.00 to 1.15 and the RHS kernel at 1.00 to 1.05. If a launch has the price a fit to the run above gave it: about 1.7, about 2.4, and 1.02 to 1.07.
 - Measured: 1.53, 1.91 and 1.14, which is 135, 82 and 37 µs per extra box call.
 - Verdict: a launch costs 2.2 to 4.1 µs. With the boxes of the set-up that is 4.5% to 8.4% of the time of the derivative kernels.
-- Bounds: merging the 33 derivative kernels into 3 leaves them at 0.92 or above by the launches alone. What merged kernels give besides, by loads they share and by fewer passes over the grid functions, was not measured. The packed path below merges them, per slab with contractions, and is slower.
+- Bounds: merging the 33 derivative kernels into 3 leaves them at 0.92 or above by the launches alone. What merged kernels give besides, by loads they share and by fewer passes over the grid functions, was not measured. The packed path below merges them and is slower.
 - Not covered: what the 37 µs of the RHS kernel is, which decides between the two ends of the range. A half-grid run without the profiler's waits. Other box sizes.
 - Evidence: `z4cowgpu-audit-v3/run-on-gpu-hpc/order-and-box-scan.md`, "Half grid".
 
@@ -85,13 +85,13 @@ Since SpacetimeX#83 the derivative kernels store the dissipation too: a box call
 
 ### Replaced: two row kernels per slab, which store contractions (2026-12-25, `87d07eb0` and `e75e25cc`)
 
-- Tried: a third path of the RHS for vacuum at order 8, after a patch sent from outside and without its CUDA-only kernels. Per slab of a box two kernels store 94 rows, with `ddgamt`, `ddbeta` and `dexAt` contracted, and one generated RHS kernel loads them. `e75e25cc` launches with 128 threads in a block, as the patch does.
+- Tried: a third path of the RHS for vacuum at order 8, after a patch sent from outside and without its CUDA-only kernels. Per slab of a box two kernels store 94 rows, with `ddgamt`, `ddbeta` and `dexAt` contracted, and one generated RHS kernel loads them.
 - Predicted, from `Z4cowGPU_RHS` of the patch at its own commits with its CUDA-only kernels off, 0.92 of `dev`'s: `Evolve` at 0.972.
-- Measured: `Evolve` at 1.144, and 1.143 with 128 threads, predicted at 0.95 to 0.97 if they were the cause. `Z4cowGPU_RHS` at 1.363; with the profiler on, its row kernels alone took 1.08 of the parent's whole `Z4cowGPU_RHS`.
+- Measured: `Evolve` at 1.144, and 1.143 with the patch's 128 threads in a block, predicted at 0.95 to 0.97 if they were the cause. `Z4cowGPU_RHS` at 1.363; with the profiler on, its row kernels alone took 1.08 of the parent's whole `Z4cowGPU_RHS`.
 - Verdict: the two row kernels are slower than the 33 derivative kernels they replace. The timer of other code at other commits did not predict the port. Not merged.
-- Not covered: why; no kernel was profiled, nor the parent with the profiler on. Other slab and piece sizes. The patch's CUDA-only kernels, at its commits 0.57 of `dev`'s `Z4cowGPU_RHS`.
+- Not covered: why. As compiled, the second row kernel has 184 registers a thread and the derivative kernels 44 and 60, with no more loads executed: not timed. No kernel was profiled, nor the parent. Other slab and piece sizes. The patch's CUDA-only kernels, at its commits 0.57 of `dev`'s `Z4cowGPU_RHS`.
 - Code: the tag `tried/z4cowgpu-packed-rhs`, SpacetimeX#93.
-- Evidence: under `apply-speedup-patch/run-on-gpu-hpc/`, `prediction-packed.txt`, `prediction-packed-128.txt`, `packed-timers.txt` and `table.md`.
+- Evidence: under `apply-speedup-patch/`, `compiler-read/packed-e75e25cc/reading.txt` and, in `run-on-gpu-hpc/`, `prediction-packed.txt`, `prediction-packed-128.txt` and `packed-timers.txt`.
 
 ## The stored RHS kernel
 
@@ -125,7 +125,7 @@ The entries of its loads and of its registers are of launches measured alone by 
 - Measured: 0.997, and 1.034 of `afa866a6`, which had 0.964. The RHS kernel took 1.187 of its time for 11 loads more; for its first 11 it had taken 1.053.
 - Verdict: the header loads an input where it is first used, so a `dt` array was loaded just before its store, and the compiler, which cannot tell the `dt` arrays apart, left it there. 7 of the 11 loads stood alone between two stores. With the 22 loaded together before the first store (`8bdc1d35`) the RHS kernel was at 0.845 of this one and the sum at 0.923 of `dev`.
 - Bounds: a load of the RHS kernel that stands alone between two stores cost about 2.3% of the kernel, and one in a batch about 0.25%.
-- Not covered: why, since no profile was taken. The derivative kernels, at 1.135 and 1.136 of `dev`'s.
+- Not covered: why; no profile was taken. The derivative kernels, at 1.135 and 1.136 of `dev`'s.
 - Code: both commits are in SpacetimeX#83.
 - Evidence: under `z4cowgpu-dissipation-kernel-perf/`, `run-on-gpu-hpc/step-2-timers.txt`, `probe-2b-prediction.txt` and `probe-2b-timers.txt`, and `compiler-read/step-2-d492422c/sass_ord_3_rhs_stored.txt`.
 
@@ -133,7 +133,7 @@ The entries of its loads and of its registers are of launches measured alone by 
 
 - Run: thirteen launches more of the generated RHS kernel of `dev` (`6deff88f`), each with some of its eight output groups stored and the others dropped: one group each, four unions, and all eight as the control.
 - Predicted, since parts with fewer than the kernel's 254 registers run more warps and load again what they share: the parts of a split summing to 1.25 to 1.55 of the real launch for two, 1.7 to 2.1 for three, 1.9 to 2.4 for four and 2.1 to 2.8 for eight.
-- Measured: 1.232, 1.618, 1.724 and 1.963, each below its range and above 1. The parts of `exAt` and of `Theta` keep 250 to 254 registers, `exKh` has 160 and `trGt` 196; only `W`, `gamt`, `alpha` and `beta` have 104 or fewer.
+- Measured: 1.232, 1.618, 1.724 and 1.963. The parts of `exAt` and of `Theta` keep 250 to 254 registers, `exKh` has 160 and `trGt` 196; only `W`, `gamt`, `alpha` and `beta` have 104 or fewer.
 - Bounds: a split of the stored RHS kernel by output group, each part loading what it needs from the stored arrays, is not faster than the one kernel.
 - Not covered: a split that hands values from one kernel to the next in arrays, or of one group by component; the one kernel with a cap on its registers. Why the one kernel takes longer for an array than its parts do.
 - Code: the tag `tried/z4cowgpu-rhs-split-probe`.
