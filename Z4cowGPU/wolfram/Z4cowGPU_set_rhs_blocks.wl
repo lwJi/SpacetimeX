@@ -18,6 +18,16 @@
                 point: stencils.first(pointer) has the members d1, d2, d3
                 and diss, and stencils.second(pointer) those and dd11,
                 dd12, dd13, dd22, dd23 and dd33
+
+    The value of a field at the point is not kept across a barrier. On a
+    device stencils.second ends with one, where the threads of a tile wait
+    for each other, and the kernel has a thread's 255 registers nearly
+    full there: with a value kept across it the compiler takes the
+    stencils of the next field a few loads at a time, and a thread waits
+    for memory more often. So the statements that follow a field with
+    second derivatives load again what they read, and the first loads of a
+    stage stand together after its stencils. Timed on Vista, the RHS took
+    7% longer without this.
 *)
 
 (******************)
@@ -249,12 +259,20 @@ Module[{Mat, invMat},
       "Stencil"           a derivative, read from the stencils of the
                           component it differentiates, which its variable
                           declares
+      "In"                the value of a field at the point. It is not
+                          const for a field of $LoadedAgain
+      "Again"             the value of such a field, loaded again
       "Begin"             a sum is declared with its first terms; "AddTo"
                           adds to it
       "Out"               a store is under `store`: on a device a thread of
                           a tile that reaches past the box computes a point
                           that another tile stores
 *)
+(* The fields whose value at the point a stage loads again, by the name of
+   their variable. A load with "Again" of any other field does not compile:
+   its value is const. *)
+$LoadedAgain = {"W", "gamt", "exKh", "Theta", "alpha", "beta"};
+
 With[
   {
     stencilsOf =
@@ -275,6 +293,18 @@ With[
           <> StringJoin[ToString /@ statement["Component", "Directions"]] <> ";"
         }
       ],
+    valueFirst =
+      Function[statement,
+        {
+          If[MemberQ[$LoadedAgain, statement["Variable", "Name"]], "", "const "]
+          <> "auto " <> statement["Component", "Name"]
+          <> " = p_" <> CText[statement["Component", "Expr"]] <> ";"
+        }
+      ],
+    valueAgain =
+      Function[statement,
+        {statement["Component", "Name"] <> " = p_" <> CText[statement["Component", "Expr"]] <> ";"}
+      ],
     storeIf =
       Function[statement,
         {"if (store)", CText[statement["Component", "Expr"]], "=", RHSText[statement], ";", ""}
@@ -283,6 +313,8 @@ With[
   DefineBackend["Z4cowGPUBlocks", <|
     "Extends" -> "CarpetXGPU",
     "Load" -> <|
+      "In" -> <|"GridValue" -> valueFirst|>,
+      "Again" -> <|"GridValue" -> valueAgain|>,
       "First" -> <|"GridValue" -> stencilsOf["first"]|>,
       "Second" -> <|"GridValue" -> stencilsOf["second"]|>,
       "Stencil" -> <|"Temp" -> Requires["DerivativeOf", fromStencils]|>
@@ -299,6 +331,10 @@ With[
 (* Print to Files *)
 (******************)
 
+gamtAtPoint = Take[EvolVarlist, {2}];
+
+betaAtPoint = Take[EvolVarlist, {8}];
+
 NameOf[component_] :=
   FindComponent[DeclaredVariable[Head[component]], component]["Name"];
 
@@ -306,10 +342,12 @@ NameOf[component_] :=
    dissipation. The variable of a dissipation declares no relation to its
    field, so the two are paired here, as rhs.cxx pairs them on the stored
    path. ddfield is None for a field whose second derivatives no equation
-   reads. *)
-Field[field_, dfield_, ddfield_, dissfield_, indices_List] :=
+   reads. atPoint is the loads of values at the point that stand right after
+   the stencils: what the statements up to the next field read. *)
+Field[field_, dfield_, ddfield_, dissfield_, indices_List, atPoint_List: {}] :=
   {
     Load[field @@ indices, If[ddfield === None, "First", "Second"]],
+    atPoint,
     Table[Load[dfield @@ Prepend[indices, {k, -cart}], "Stencil"], {k, 3}],
     If[ddfield === None,
       {}
@@ -331,7 +369,10 @@ Generate["Z4cowGPUBlocks", "Z4cowGPU_set_rhs_blocks.hxx", {
   Store[Take[IntermediateVarlist, {2}], "Temp"],
   Table[
     {
-      Field[gamt, dgamt, ddgamt, dissgamt, {{a, -cart}, {b, -cart}}],
+      (* beta, for the advection *)
+      Field[gamt, dgamt, ddgamt, dissgamt, {{a, -cart}, {b, -cart}},
+        {Load[betaAtPoint, If[a == 1 && b == 1, "In", "Again"]]}
+      ],
       Store[lapgamt[{a, -cart}, {b, -cart}], "Temp"],
       Store[sumgamt[{a, -cart}, {b, -cart}], "Begin", SuffixName -> "gamt"]
     },
@@ -351,7 +392,24 @@ Generate["Z4cowGPUBlocks", "Z4cowGPU_set_rhs_blocks.hxx", {
   (* The stage beta *)
   Table[
     {
-      Field[beta, dbeta, ddbeta, dissbeta, {{a, cart}}],
+      (* After the last component come the statements up to the stage W.
+         Their first loads are in the order the statements read them. *)
+      Field[beta, dbeta, ddbeta, dissbeta, {{a, cart}},
+        If[a == 3,
+          {
+            Load[exAt[{1, -cart}, {1, -cart}], "In"],
+            Load[alpha[], "In"],
+            Table[Load[exAt[{b, -cart}, {c, -cart}], "In"], {b, 3}, {c, If[b == 1, 2, b], 3}],
+            Table[Load[trGt[{b, cart}], "In"], {b, 3}],
+            Load[exKh[], "In"],
+            Load[Theta[], "In"],
+            Load[gamtAtPoint, "Again"],
+            Load[betaAtPoint, "Again"]
+          }
+          ,
+          {}
+        ]
+      ],
       Store[lapbeta[{a, cart}], "Temp"]
     },
     {a, 3}
@@ -381,7 +439,16 @@ Generate["Z4cowGPUBlocks", "Z4cowGPU_set_rhs_blocks.hxx", {
   "",
 
   (* The stage W *)
-  Field[W, dW, ddW, dissW, {}],
+  Field[W, dW, ddW, dissW, {},
+    {
+      Load[W[], "In"],
+      Load[betaAtPoint, "Again"],
+      Load[alpha[], "Again"],
+      Load[exKh[], "Again"],
+      Load[Theta[], "Again"],
+      Load[gamtAtPoint, "Again"]
+    }
+  ],
   (* dtW *)
   Store[Take[dtEvolVarlist, {1}], "Out", SuffixName -> "WithDiss"],
   (* invW, dlnW, tDtDW and RtW *)
@@ -394,7 +461,14 @@ Generate["Z4cowGPUBlocks", "Z4cowGPU_set_rhs_blocks.hxx", {
   "",
 
   (* The stage alpha *)
-  Field[alpha, dalpha, ddalpha, dissalpha, {}],
+  Field[alpha, dalpha, ddalpha, dissalpha, {},
+    {
+      Load[betaAtPoint, "Again"],
+      Load[alpha[], "Again"],
+      Load[exKh[], "Again"],
+      Load[gamtAtPoint, "Again"]
+    }
+  ],
   (* dtalpha *)
   Store[Take[dtEvolVarlist, {7}], "Out", SuffixName -> "WithDiss"],
   (* dlnWdalpha and DDalpha *)
@@ -405,7 +479,8 @@ Generate["Z4cowGPUBlocks", "Z4cowGPU_set_rhs_blocks.hxx", {
   (* The stage Kh: the fields exKh, trGt and Theta *)
   Field[exKh, dexKh, None, dissexKh, {}],
   Table[Field[trGt, dtrGt, None, disstrGt, {{a, cart}}], {a, 3}],
-  Field[Theta, dTheta, None, dissTheta, {}],
+  (* W was last loaded before the barrier of alpha *)
+  Field[Theta, dTheta, None, dissTheta, {}, {Load[W[], "Again"]}],
   Store[Take[RVarlist, {3}], "AddTo", SuffixName -> "Kh"],
   (* invgam and trR *)
   Store[Take[IntermediateVarlist, {3}], "Temp"],
