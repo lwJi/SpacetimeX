@@ -1652,6 +1652,31 @@ const auto dexAt111 = st_exAt11.d1;
 const auto dexAt211 = st_exAt11.d2;
 const auto dexAt311 = st_exAt11.d3;
 const auto dissexAt11 = st_exAt11.diss;
+const auto st_exAt12 = stencils.first(p_exAt12 + ijk);
+const auto dexAt112 = st_exAt12.d1;
+const auto dexAt212 = st_exAt12.d2;
+const auto dexAt312 = st_exAt12.d3;
+const auto dissexAt12 = st_exAt12.diss;
+const auto st_exAt13 = stencils.first(p_exAt13 + ijk);
+const auto dexAt113 = st_exAt13.d1;
+const auto dexAt213 = st_exAt13.d2;
+const auto dexAt313 = st_exAt13.d3;
+const auto dissexAt13 = st_exAt13.diss;
+const auto st_exAt22 = stencils.first(p_exAt22 + ijk);
+const auto dexAt122 = st_exAt22.d1;
+const auto dexAt222 = st_exAt22.d2;
+const auto dexAt322 = st_exAt22.d3;
+const auto dissexAt22 = st_exAt22.diss;
+const auto st_exAt23 = stencils.first(p_exAt23 + ijk);
+const auto dexAt123 = st_exAt23.d1;
+const auto dexAt223 = st_exAt23.d2;
+const auto dexAt323 = st_exAt23.d3;
+const auto dissexAt23 = st_exAt23.diss;
+const auto st_exAt33 = stencils.first(p_exAt33 + ijk);
+const auto dexAt133 = st_exAt33.d1;
+const auto dexAt233 = st_exAt33.d2;
+const auto dexAt333 = st_exAt33.d3;
+const auto dissexAt33 = st_exAt33.diss;
 const auto
 advexAt11
 =
@@ -1664,11 +1689,6 @@ dtexAt11[ijk]
 advexAt11 + sumexAt11
 ;
 
-const auto st_exAt12 = stencils.first(p_exAt12 + ijk);
-const auto dexAt112 = st_exAt12.d1;
-const auto dexAt212 = st_exAt12.d2;
-const auto dexAt312 = st_exAt12.d3;
-const auto dissexAt12 = st_exAt12.diss;
 const auto
 advexAt12
 =
@@ -1681,11 +1701,6 @@ dtexAt12[ijk]
 advexAt12 + sumexAt12
 ;
 
-const auto st_exAt13 = stencils.first(p_exAt13 + ijk);
-const auto dexAt113 = st_exAt13.d1;
-const auto dexAt213 = st_exAt13.d2;
-const auto dexAt313 = st_exAt13.d3;
-const auto dissexAt13 = st_exAt13.diss;
 const auto
 advexAt13
 =
@@ -1698,11 +1713,6 @@ dtexAt13[ijk]
 advexAt13 + sumexAt13
 ;
 
-const auto st_exAt22 = stencils.first(p_exAt22 + ijk);
-const auto dexAt122 = st_exAt22.d1;
-const auto dexAt222 = st_exAt22.d2;
-const auto dexAt322 = st_exAt22.d3;
-const auto dissexAt22 = st_exAt22.diss;
 const auto
 advexAt22
 =
@@ -1715,11 +1725,6 @@ dtexAt22[ijk]
 advexAt22 + sumexAt22
 ;
 
-const auto st_exAt23 = stencils.first(p_exAt23 + ijk);
-const auto dexAt123 = st_exAt23.d1;
-const auto dexAt223 = st_exAt23.d2;
-const auto dexAt323 = st_exAt23.d3;
-const auto dissexAt23 = st_exAt23.diss;
 const auto
 advexAt23
 =
@@ -1732,11 +1737,6 @@ dtexAt23[ijk]
 advexAt23 + sumexAt23
 ;
 
-const auto st_exAt33 = stencils.first(p_exAt33 + ijk);
-const auto dexAt133 = st_exAt33.d1;
-const auto dexAt233 = st_exAt33.d2;
-const auto dexAt333 = st_exAt33.d3;
-const auto dissexAt33 = st_exAt33.diss;
 const auto
 advexAt33
 =

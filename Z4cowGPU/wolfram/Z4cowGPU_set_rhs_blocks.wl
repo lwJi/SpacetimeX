@@ -495,11 +495,13 @@ Generate["Z4cowGPUBlocks", "Z4cowGPU_set_rhs_blocks.hxx", {
   Store[Take[SumVarlist, {3}], "AddTo", SuffixName -> "Kh"],
   "",
 
-  (* The stage At. The time derivative of a component is stored before the
-     next component has its stencils. *)
+  (* The stage At. The six components have their stencils before the first
+     of them is stored. With a store between two components the compiled
+     kernel had the loads of the second behind the store, and so the
+     stencils of one component at a time on their way from memory. *)
+  Table[Field[exAt, dexAt, None, dissexAt, {{a, -cart}, {b, -cart}}], {a, 3}, {b, a, 3}],
   Table[
     {
-      Field[exAt, dexAt, None, dissexAt, {{a, -cart}, {b, -cart}}],
       Store[advexAt[{a, -cart}, {b, -cart}], "Temp"],
       Store[dtexAt[{a, -cart}, {b, -cart}], "Out", SuffixName -> "At"]
     },
