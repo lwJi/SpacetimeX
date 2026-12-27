@@ -101,21 +101,10 @@ SCHEDULE Z4cowGPU_Sync IN Z4cowGPU_PostStepGroup
   SYNC: state
 } "Synchronize"
 
-SCHEDULE Z4cowGPU_Enforce IN Z4cowGPU_PostStepGroup AFTER Z4cowGPU_Sync
-{
-  LANG: C
-  READS: W(everywhere)
-  READS: gammatxx(everywhere) gammatxy(everywhere) gammatxz(everywhere) gammatyy(everywhere) gammatyz(everywhere) gammatzz(everywhere)
-  READS: Atxx(everywhere) Atxy(everywhere) Atxz(everywhere) Atyy(everywhere) Atyz(everywhere) Atzz(everywhere)
-  READS: alphaG(everywhere)
-  WRITES: W(everywhere)
-  WRITES: gammatxx(everywhere) gammatxy(everywhere) gammatxz(everywhere) gammatyy(everywhere) gammatyz(everywhere) gammatzz(everywhere)
-  WRITES: Atxx(everywhere) Atxy(everywhere) Atxz(everywhere) Atyy(everywhere) Atyz(everywhere) Atzz(everywhere)
-  WRITES: alphaG(everywhere)
-} "Enforce algebraic Z4c constraints"
-
 if (calc_ADM_vars) {
-  SCHEDULE Z4cowGPU_ADM IN Z4cowGPU_PostStepGroup AFTER Z4cowGPU_Enforce
+  # The enforcement and the ADM variables are one kernel, which has the READS
+  # and WRITES of Z4cowGPU_Enforce and those of the ADM variables
+  SCHEDULE Z4cowGPU_EnforceADM IN Z4cowGPU_PostStepGroup AFTER Z4cowGPU_Sync
   {
     LANG: C
     READS: W(everywhere)
@@ -126,13 +115,30 @@ if (calc_ADM_vars) {
     READS: Theta(everywhere)
     READS: alphaG(everywhere)
     READS: betaGx(everywhere) betaGy(everywhere) betaGz(everywhere)
+    WRITES: W(everywhere)
+    WRITES: gammatxx(everywhere) gammatxy(everywhere) gammatxz(everywhere) gammatyy(everywhere) gammatyz(everywhere) gammatzz(everywhere)
+    WRITES: Atxx(everywhere) Atxy(everywhere) Atxz(everywhere) Atyy(everywhere) Atyz(everywhere) Atzz(everywhere)
+    WRITES: alphaG(everywhere)
     WRITES: ADMBaseX::metric(everywhere)
     WRITES: ADMBaseX::curv(everywhere)
     WRITES: ADMBaseX::lapse(everywhere)
     WRITES: ADMBaseX::shift(everywhere)
     #WRITES: ADMBaseX::dtlapse(everywhere)
     #WRITES: ADMBaseX::dtshift(everywhere)
-  } "Convert Z4c to ADM variables"
+  } "Enforce algebraic Z4c constraints and convert Z4c to ADM variables"
+} else {
+  SCHEDULE Z4cowGPU_Enforce IN Z4cowGPU_PostStepGroup AFTER Z4cowGPU_Sync
+  {
+    LANG: C
+    READS: W(everywhere)
+    READS: gammatxx(everywhere) gammatxy(everywhere) gammatxz(everywhere) gammatyy(everywhere) gammatyz(everywhere) gammatzz(everywhere)
+    READS: Atxx(everywhere) Atxy(everywhere) Atxz(everywhere) Atyy(everywhere) Atyz(everywhere) Atzz(everywhere)
+    READS: alphaG(everywhere)
+    WRITES: W(everywhere)
+    WRITES: gammatxx(everywhere) gammatxy(everywhere) gammatxz(everywhere) gammatyy(everywhere) gammatyz(everywhere) gammatzz(everywhere)
+    WRITES: Atxx(everywhere) Atxy(everywhere) Atxz(everywhere) Atyy(everywhere) Atyz(everywhere) Atzz(everywhere)
+    WRITES: alphaG(everywhere)
+  } "Enforce algebraic Z4c constraints"
 }
 
 if (calc_constraints) {
