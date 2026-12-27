@@ -260,33 +260,28 @@ tile_index(const int start, const int limit, const int size, const int offset) {
   return (start + size <= limit ? start : limit - size) + offset;
 }
 
-// Whether a launch of NT threads a block gives the threads of a block NT
-// consecutive points of the launch, in order, which is what lets a block be a
-// tile. AMReX does so today (`AMReX_GpuLaunchFunctsG.H`) and does not promise
-// to, so one launch at startup records what each thread sees.
-template <int NT> bool blocks_in_order() {
-  const amrex::Box box(amrex::IntVect(0, 0, 0),
-                       amrex::IntVect(2 * NT - 1, 1, 1));
-  amrex::FArrayBox seen(box, 1, amrex::The_Managed_Arena());
-  CCTK_REAL *const in_order = seen.dataPtr();
-  amrex::ParallelFor<NT>(box, [=] AMREX_GPU_DEVICE(const int i, const int j,
-                                                   const int k) noexcept {
-    const int q = i + 2 * NT * (j + 2 * k);
-    in_order[q] = int(blockDim.x) == NT && blockDim.y == 1 && blockDim.z == 1 &&
-                  int(threadIdx.x) == q % NT && int(blockIdx.x) == q / NT;
-  });
-  amrex::Gpu::streamSynchronize();
-  for (int q = 0; q < int(box.numPts()); ++q)
-    if (in_order[q] != 1)
-      return false;
-  return true;
-}
-
 // The launch takes the planes of z in stripes of this many: the tiles of the
 // first stripe of planes come first, row of tiles by row of tiles, and within
 // a row of tiles plane by plane. It is the depth the kernel was timed with.
 // The depth changes the order of the blocks and nothing a point computes.
 constexpr int stripe_depth = 16;
+
+// The tile and the plane of a block, by its number in the launch: the tiles
+// of a row of tiles are the first `tiles_x` blocks, then come the planes of a
+// stripe, the rows of tiles, and the stripes. `tile_i` and `tile_j` count the
+// tiles along x and along y.
+struct block_t {
+  int tile_i, plane, tile_j, stripe;
+};
+inline ARITH_DEVICE ARITH_INLINE block_t block_of(int block, const int tiles_x,
+                                                  const int stripe,
+                                                  const int tiles_y) {
+  const int tile_i = block % tiles_x;
+  block /= tiles_x;
+  const int plane = block % stripe;
+  block /= stripe;
+  return {tile_i, plane, block % tiles_y, block / tiles_y};
+}
 
 // The shortest side in x and in y of a box that takes the tile kernel. The
 // kernel was timed on boxes of this size and more.
@@ -306,8 +301,7 @@ struct choice_t {
 
 // The kernels have the equations in vacuum, at order 8 with the dissipation of
 // order 5 and with `Theta` evolved, and `calc_derivs_live` asks for another
-// path by name. The conditions of a device are tested last: the first of them
-// launches a kernel, once.
+// path by name.
 inline choice_t choose(const vect<int, 3> &imin, const vect<int, 3> &imax) {
   DECLARE_CCTK_PARAMETERS;
   if (!rhs_in_blocks)
@@ -323,10 +317,6 @@ inline choice_t choose(const vect<int, 3> &imin, const vect<int, 3> &imax) {
   if (set_Theta_zero)
     return {path_t::other, "set_Theta_zero = no"};
 #if defined(Z4COWGPU_RHS_IN_TILES)
-  static const bool in_order = blocks_in_order<tile_threads>();
-  if (!in_order)
-    return {path_t::other, "a device that gives the threads of a block "
-                           "consecutive points of a launch"};
   if (imax[0] - imin[0] < min_side || imax[1] - imin[1] < min_side ||
       imax[2] - imin[2] < 1)
     return {path_t::other, "a box of 16 points or more in x and in y"};
@@ -380,26 +370,28 @@ void rhs_in_tiles(CCTK_ARGUMENTS, const vect<int, 3> imin,
   const int stripe = std::min(stripe_depth, planes);
   const int stripes = (planes + stripe - 1) / stripe;
 
-  // The launch is a box of its own, with a block for each tile of each plane.
-  // Along its first side are the threads of a block and the tiles of a row of
-  // tiles, along its second the planes of a stripe and the rows of tiles, and
-  // along its third the stripes.
-  const vect<int, 3> launch_min{0, 0, 0},
-      launch_max{tile_threads * tiles_x, stripe * tiles_y, stripes};
-  grid.loop_box_device<0, 0, 0, 1, 1, tile_threads>(
-      launch_min, launch_max, launch_min, launch_max,
-      [=] ARITH_DEVICE(const PointDesc &launched) ARITH_INLINE {
+  // The launch asks AMReX for the blocks themselves, one for each tile of
+  // each plane and `tile_threads` threads in each
+  // (`AMReX_GpuLaunchFunctsG.H`, the `launch` that takes a number of blocks).
+  // A loop over a box would hand out points, and which block a point is in
+  // would be AMReX's to choose.
+  const int blocks = tiles_x * stripe * tiles_y * stripes;
+  amrex::launch<tile_threads>(
+      blocks, amrex::Gpu::gpuStream(), [=] ARITH_DEVICE() ARITH_INLINE {
         __shared__ tile_planes planes_of_block[2];
+
+        const block_t block =
+            block_of(int(blockIdx.x), tiles_x, stripe, tiles_y);
 
         // The last stripe may have planes past the box. A block is in one
         // plane, so all of its threads leave here together.
-        const int k = imin[2] + launched.k * stripe + launched.j % stripe;
+        const int k = imin[2] + block.stripe * stripe + block.plane;
         if (k >= imax[2])
           return;
 
-        const int lane = launched.i % tile_threads;
-        const int tile_imin = imin[0] + (launched.i / tile_threads) * tile_x;
-        const int tile_jmin = imin[1] + (launched.j / stripe) * tile_y;
+        const int lane = int(threadIdx.x);
+        const int tile_imin = imin[0] + block.tile_i * tile_x;
+        const int tile_jmin = imin[1] + block.tile_j * tile_y;
         const int i = tile_index(tile_imin, imax[0], tile_x, lane % tile_x);
         const int j = tile_index(tile_jmin, imax[1], tile_y, lane / tile_x);
         const PointDesc p =
