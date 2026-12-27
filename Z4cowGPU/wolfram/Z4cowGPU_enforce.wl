@@ -41,19 +41,7 @@ EnforceVarlist = TempTensors[EnforceVars];
 
 <<wl/Enforce_rhs.wl
 
-Module[{Mat},
-  Mat = Table[gamtold[{ii, -cart}, {jj, -cart}] // ToValues,
-              {ii, 1, 3}, {jj, 1, 3}];
-  SetEQNDelayed[invdetgamtold[], 1 / Det[Mat] // Simplify];
-];
-
-Module[{Mat, invMat},
-  Mat =
-    Table[gamt[{ii, -cart}, {jj, -cart}] // ToValues, {ii, 1, 3}, {jj, 1, 3}];
-  invMat = Inverse[Mat] /. {1 / Det[Mat] -> 1}; (* det(gamt) = 1 enforced *)
-  (* SetEQNDelayed[invdetgamt[], 1 / Det[Mat] // Simplify]; *)
-  SetEQNDelayed[invgamt[i_, j_], invMat[[i[[1]], j[[1]]]] // Simplify]
-];
+<<wl/Enforce_program.wl
 
 
 (******************)
@@ -72,32 +60,7 @@ Generate["CarpetXGPU", "Z4cowGPU_enforce.hxx", {
   "const int ijk = layout2.linear(p.i, p.j, p.k);",
   "",
 
-  (* Wold, gamtold, exAtold, alphaold *)
-  Store[Drop[EnforceVarlist, -3], "Temp"],
-
-  "W[ijk] = fmax(cWfloor, Wold);",
-  "alpha[ijk] = fmax(calphafloor, alphaold);",
-  "",
-
-  (* invdetgamtold *)
-  Store[Take[EnforceVarlist, {-3}], "Temp"],
-
-  "const auto Wfac = cbrt(sqrt(invdetgamtold));",
-  "",
-
-  (* gamt *)
-  Store[Take[EvolVarlist, {2}], "Out"],
-  "",
-
-  (* invgamt *)
-  Store[Take[IntermediateVarlist, {2}], "Temp"],
-  (* trexAtold *)
-  Store[Take[EnforceVarlist, {-1}], "Temp"],
-  "",
-
-  (* exAt *)
-  Store[Take[EvolVarlist, {4}], "Out"],
-  "",
+  EnforceProgram,
 
   "});",
   "});"
