@@ -27,7 +27,8 @@
     for memory more often. So the statements that follow a field with
     second derivatives load again what they read, and the first loads of a
     stage stand together after its stencils. Timed on Vista, the RHS took
-    7% longer without this.
+    7% longer without this. The script stops at a statement that reads a
+    value loaded before the last barrier (KeptAcrossBarrier below).
 *)
 
 (******************)
@@ -465,4 +466,67 @@ Scan[Function[component,
     "stages of " <> ToString[component, InputForm] <> " match its equation"]
 ], Union[Keys[expected], Keys[scheduled]]];
 
-Generate["Z4cowGPUBlocks", "Z4cowGPU_set_rhs_blocks.hxx", program /. plan];
+nodes = Flatten[program /. plan];
+
+(* The components a node is about, as Generate reads its subject: every
+   component of each variable of a varlist, or the one component. *)
+ComponentsIn[varlist_List] := Catenate[ComponentsOf[VarHead[#]]& /@ varlist];
+
+ComponentsIn[component_] := {component};
+
+(* The values at the point that a statement reads: the ones Generate would
+   load for it, asked of the right-hand side as Generate evaluates it
+   (PlaceValueLoads in Generato's Program.wl). *)
+pointValues = Catenate[DeclaredVariable[VarHead[#]]["Components"]& /@ EvolVarlist];
+
+ReadsOf[component_, suffix_String] :=
+  With[{value = ComputeRHSValue[cart, component, suffix, GetSimplifyEquation[]]},
+    Lookup[Select[pointValues, !FreeQ[value, Verbatim[#["Expr"]]]&], "Comp", {}]
+  ];
+
+(* The reads of a value at the point that was loaded before the last
+   barrier and not since, as {statement, value}: each is a value the kernel
+   keeps across that barrier. A "Second" ends with the barrier, an "In" or
+   an "Again" loads, and a statement that reads a value nothing has loaded
+   gets its load from Generate, where it stands. A value is given once, at
+   the first statement that reads it. *)
+KeptAcrossBarrier[program_List] :=
+  Module[{loaded = {}, sinceBarrier = {}, kept = {}},
+    Scan[
+      Replace[{
+        Load[_, "Second"] :> (sinceBarrier = {}),
+        Load[subject_, "In" | "Again"] :>
+          With[{components = ComponentsIn[subject]},
+            loaded = Union[loaded, components];
+            sinceBarrier = Union[sinceBarrier, components]
+          ],
+        Store[subject_, _String, options___] :>
+          Scan[Function[component,
+            With[{reads = ReadsOf[component, OptionValue[Store, {options}, SuffixName]]},
+              kept = Join[kept, {component, #}& /@ Complement[Intersection[reads, loaded], sinceBarrier]];
+              loaded = Union[loaded, reads];
+              sinceBarrier = Union[sinceBarrier, reads]
+            ]
+          ], ComponentsIn[subject]]
+      }],
+      program
+    ];
+    kept
+  ];
+
+(* The rule of the head of this file, which no build without a device can
+   tell is broken: there the statements give the same numbers either way. *)
+kept = KeptAcrossBarrier[nodes];
+
+TestEQN[kept === {},
+  "no value at the point is kept across a barrier"
+  <> If[kept === {},
+    ""
+    ,
+    " (last loaded before it: "
+    <> StringRiffle[Function[{statement, value}, NameOf[statement] <> " reads " <> NameOf[value]] @@@ kept, ", "]
+    <> ")"
+  ]
+];
+
+Generate["Z4cowGPUBlocks", "Z4cowGPU_set_rhs_blocks.hxx", nodes];
