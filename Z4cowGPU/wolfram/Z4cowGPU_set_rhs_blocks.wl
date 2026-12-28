@@ -65,28 +65,15 @@ dtEvolVarlist = GridTensors[dtEvolVars];
 
 EvolVarlist = GridValues[EvolVars];
 
-(* a derivative and a dissipation are locals, read from the stencils of their field *)
-dEvolVarlist = TempTensors[dEvolVars];
+(* Derivatives and dissipation are locals, read from the stencils of their field. *)
+temporaries = TempTensors[Join[
+  dEvolVars, ddEvolVars, DissVars, PackedVars, SumVars, ReciprocalVars,
+  IntermediateVars, DDVars, LapseVars, RVars, exAtSrcVars
+]];
 
-ddEvolVarlist = TempTensors[ddEvolVars];
-
-DissVarlist = TempTensors[DissVars];
-
-PackedVarlist = TempTensors[PackedVars];
-
-SumVarlist = TempTensors[SumVars];
-
-ReciprocalVarlist = TempTensors[ReciprocalVars];
-
-IntermediateVarlist = TempTensors[IntermediateVars];
-
-DDVarlist = TempTensors[DDVars];
-
-LapseVarlist = TempTensors[LapseVars];
-
-RVarlist = TempTensors[RVars];
-
-exAtSrcVarlist = TempTensors[exAtSrcVars];
+(* Refer to tensors by name, independently of declaration order. *)
+specs = Association[(VarHead[#] -> #)& /@ Join[EvolVarlist, dtEvolVarlist, temporaries]];
+Vars[heads__] := Lookup[specs, {heads}];
 
 (* The stress-energy tensor and the matter terms are declared and not
    bound: an equation that is printed and still had one of them would stop
@@ -151,13 +138,11 @@ TensorsOf[expr_] :=
    stages of what the term reads. A tensor without a stage is one the
    kernel has no value for, so the script stops there. *)
 Staged[name_String, expr_] :=
-  Module[{expanded = Expand[expr], terms},
+  Module[{expanded = Expand[expr], terms, stageNumber},
     TestEQN[SubsetQ[Keys[stageof], TensorsOf[expanded]], "every tensor of " <> name <> " has a stage"];
     terms = If[Head[expanded] === Plus, List @@ expanded, {expanded}];
-    KeySortBy[
-      GroupBy[terms, Function[term, stages[[Max[1, Lookup[stageof, TensorsOf[term]]]]]] -> Identity, Total],
-      Function[stage, First[FirstPosition[stages, stage]]]
-    ]
+    stageNumber[term_] := Max[1, Lookup[stageof, TensorsOf[term]]];
+    KeyMap[stages[[#]]&, KeySort[GroupBy[terms, stageNumber, Total]]]
   ];
 
 (* The equations of Z4c_rhs.wl with the contractions in place of what they
@@ -187,44 +172,36 @@ TestEQN[FreeQ[partsexAt, dexAt | dissexAt] && !FreeQ[partsexAt, advexAt], "dtexA
 
 TestEQN[FreeQ[{partsexKh, partstrGt, partsTheta}, rho | Sm | Ss | trSs], "no sum has a matter term"];
 
-(* The stages the program below prints for each sum are the ones that have
-   terms: a stage with terms that is not printed would lose them. *)
-TestEQN[Keys[partsR] === {"gamt", "GtDDU", "W", "Kh"}, "R is summed at gamt, GtDDU, W and Kh"];
+(* Each component has one ordered sequence of contributions. PlanSum
+   defines their equations and gives each a Store. Only a time derivative
+   writes its final contribution to the grid. R stays in its temporary. *)
+ComponentsOf[head_] := Lookup[DeclaredVariable[head]["Components"], "Comp"];
 
-TestEQN[Keys[partsgamt] === {"gamt", "beta"}, "dtgamt is summed at gamt and beta"];
+PlanSum[result_, sum_, parts_] :=
+  Module[{out = Head[result], order = Keys[parts], indices, lhs, step},
+    indices = List @@ result;
+    lhs = Pattern[#, Blank[]]& /@ indices;
+    step[stage_] :=
+      Module[{write = out =!= sum && stage === Last[order], target, mode, rhs},
+        target = If[write, out, sum];
+        mode = Which[write, "Out", stage === First[order], "Begin", True, "AddTo"];
+        rhs = parts[stage] + If[write && stage =!= First[order], sum @@ indices, 0];
+        SetEQN[{SuffixName -> stage}, target @@ lhs, rhs];
+        Map[Function[component,
+          Contribution[component, stage] -> Store[target @@ component, mode, SuffixName -> stage]
+        ], ComponentsOf[out]]
+      ];
+    Catenate[step /@ order]
+  ];
 
-TestEQN[Keys[partsexKh] === {"beta", "exAtUU", "Kh"}, "dtexKh is summed at beta, exAtUU and Kh"];
-
-TestEQN[Keys[partsexAt] === {"beta", "Kh", "At"}, "dtexAt is summed at beta, Kh and At"];
-
-TestEQN[Keys[partstrGt] === {"beta", "exAtUU", "W", "alpha", "Kh"}, "dttrGt is summed at beta, exAtUU, W, alpha and Kh"];
-
-TestEQN[Keys[partsTheta] === {"beta", "exAtUU", "Kh"}, "dtTheta is summed at beta, exAtUU and Kh"];
-
-(* A sum under the name of each stage that adds to it, and the time
-   derivative under the name of the last stage, where it is the sum and the
-   last terms. R is its own sum. *)
-Scan[Function[stage, SetEQN[{SuffixName -> stage}, R[i_, j_], partsR[stage]]], Keys[partsR]];
-
-SetEQN[{SuffixName -> "gamt"}, sumgamt[i_, j_], partsgamt["gamt"]];
-
-SetEQN[{SuffixName -> "beta"}, dtgamt[i_, j_], sumgamt[i, j] + partsgamt["beta"]];
-
-Scan[Function[stage, SetEQN[{SuffixName -> stage}, sumexKh[], partsexKh[stage]]], {"beta", "exAtUU"}];
-
-SetEQN[{SuffixName -> "Kh"}, dtexKh[], sumexKh[] + partsexKh["Kh"]];
-
-Scan[Function[stage, SetEQN[{SuffixName -> stage}, sumexAt[i_, j_], partsexAt[stage]]], {"beta", "Kh"}];
-
-SetEQN[{SuffixName -> "At"}, dtexAt[i_, j_], sumexAt[i, j] + partsexAt["At"]];
-
-Scan[Function[stage, SetEQN[{SuffixName -> stage}, sumtrGt[i_], partstrGt[stage]]], {"beta", "exAtUU", "W", "alpha"}];
-
-SetEQN[{SuffixName -> "Kh"}, dttrGt[i_], sumtrGt[i] + partstrGt["Kh"]];
-
-Scan[Function[stage, SetEQN[{SuffixName -> stage}, sumTheta[], partsTheta[stage]]], {"beta", "exAtUU"}];
-
-SetEQN[{SuffixName -> "Kh"}, dtTheta[], sumTheta[] + partsTheta["Kh"]];
+plan = Join[
+  PlanSum[R[i, j], R, partsR],
+  PlanSum[dtgamt[i, j], sumgamt, partsgamt],
+  PlanSum[dtexKh[], sumexKh, partsexKh],
+  PlanSum[dtexAt[i, j], sumexAt, partsexAt],
+  PlanSum[dttrGt[i], sumtrGt, partstrGt],
+  PlanSum[dtTheta[], sumTheta, partsTheta]
+];
 
 (* The three time derivatives that are stored at the stage of their own
    field, whole *)
@@ -331,9 +308,9 @@ With[
 (* Print to Files *)
 (******************)
 
-gamtAtPoint = Take[EvolVarlist, {2}];
-
-betaAtPoint = Take[EvolVarlist, {8}];
+(* A whole tensor contributes in component order unless its components
+   are interleaved with the stencils, as for gamt and exAt. *)
+Contribution[head_Symbol, stage_] := Contribution[#, stage]& /@ ComponentsOf[head];
 
 NameOf[component_] :=
   FindComponent[DeclaredVariable[Head[component]], component]["Name"];
@@ -357,7 +334,7 @@ Field[field_, dfield_, ddfield_, dissfield_, indices_List, atPoint_List: {}] :=
     "const auto " <> NameOf[dissfield @@ indices] <> " = st_" <> NameOf[field @@ indices] <> ".diss;"
   };
 
-Generate["Z4cowGPUBlocks", "Z4cowGPU_set_rhs_blocks.hxx", {
+program = {
   Load[dtEvolVarlist, "Out"],
   Load[EvolVarlist, "Pointer"],
   "",
@@ -365,28 +342,25 @@ Generate["Z4cowGPUBlocks", "Z4cowGPU_set_rhs_blocks.hxx", {
   (* The stage gamt. The second derivatives of a component are contracted
      and the advection of the component is taken before the next component
      has its stencils. *)
-  (* invgamt *)
-  Store[Take[IntermediateVarlist, {2}], "Temp"],
+  Store[Vars[invgamt], "Temp"],
   Table[
     {
       (* beta, for the advection *)
       Field[gamt, dgamt, ddgamt, dissgamt, {{a, -cart}, {b, -cart}},
-        {Load[betaAtPoint, If[a == 1 && b == 1, "In", "Again"]]}
+        {Load[Vars[beta], If[a == 1 && b == 1, "In", "Again"]]}
       ],
       Store[lapgamt[{a, -cart}, {b, -cart}], "Temp"],
-      Store[sumgamt[{a, -cart}, {b, -cart}], "Begin", SuffixName -> "gamt"]
+      Contribution[dtgamt[{a, -cart}, {b, -cart}], "gamt"]
     },
     {a, 3}, {b, a, 3}
   ],
-  (* GtDDD, and then Gt and trGtd *)
-  Store[Take[IntermediateVarlist, {4}], "Temp"],
-  Store[Take[IntermediateVarlist, {6, 7}], "Temp"],
-  Store[Take[RVarlist, {3}], "Begin", SuffixName -> "gamt"],
+  Store[Vars[GtDDD, Gt, trGtd], "Temp"],
+  Contribution[R, "gamt"],
   "",
 
   (* The stage GtDDU *)
-  Store[Take[IntermediateVarlist, {5}], "Temp"],
-  Store[Take[RVarlist, {3}], "AddTo", SuffixName -> "GtDDU"],
+  Store[Vars[GtDDU], "Temp"],
+  Contribution[R, "GtDDU"],
   "",
 
   (* The stage beta *)
@@ -400,11 +374,8 @@ Generate["Z4cowGPUBlocks", "Z4cowGPU_set_rhs_blocks.hxx", {
             Load[exAt[{1, -cart}, {1, -cart}], "In"],
             Load[alpha[], "In"],
             Table[Load[exAt[{b, -cart}, {c, -cart}], "In"], {b, 3}, {c, If[b == 1, 2, b], 3}],
-            Table[Load[trGt[{b, cart}], "In"], {b, 3}],
-            Load[exKh[], "In"],
-            Load[Theta[], "In"],
-            Load[gamtAtPoint, "Again"],
-            Load[betaAtPoint, "Again"]
+            Load[Vars[trGt, exKh, Theta], "In"],
+            Load[Vars[gamt, beta], "Again"]
           }
           ,
           {}
@@ -414,66 +385,45 @@ Generate["Z4cowGPUBlocks", "Z4cowGPU_set_rhs_blocks.hxx", {
     },
     {a, 3}
   ],
-  (* ddivbeta *)
-  Store[Take[PackedVarlist, {3}], "Temp"],
-  (* dtgamt *)
-  Store[Take[dtEvolVarlist, {2}], "Out", SuffixName -> "beta"],
+  Store[Vars[ddivbeta], "Temp"],
+  Contribution[dtgamt, "beta"],
   "const CCTK_REAL ceta = calceta(p.x, p.y, p.z);",
   "",
-  (* dtbeta *)
-  Store[Take[dtEvolVarlist, {8}], "Out", SuffixName -> "WithDiss"],
-  (* sumtrGt, sumexKh and sumTheta *)
-  Store[Take[SumVarlist, {4}], "Begin", SuffixName -> "beta"],
-  Store[Take[SumVarlist, {2}], "Begin", SuffixName -> "beta"],
-  Store[Take[SumVarlist, {5}], "Begin", SuffixName -> "beta"],
-  (* exAtUD, and sumexAt *)
-  Store[Take[IntermediateVarlist, {8}], "Temp"],
-  Store[Take[SumVarlist, {3}], "Begin", SuffixName -> "beta"],
+  Store[Vars[dtbeta], "Out", SuffixName -> "WithDiss"],
+  Contribution[dttrGt, "beta"],
+  Contribution[dtexKh, "beta"],
+  Contribution[dtTheta, "beta"],
+  Store[Vars[exAtUD], "Temp"],
+  Contribution[dtexAt, "beta"],
   "",
 
   (* The stage exAtUU *)
-  Store[Take[IntermediateVarlist, {9}], "Temp"],
-  Store[Take[SumVarlist, {2}], "AddTo", SuffixName -> "exAtUU"],
-  Store[Take[SumVarlist, {5}], "AddTo", SuffixName -> "exAtUU"],
-  Store[Take[SumVarlist, {4}], "AddTo", SuffixName -> "exAtUU"],
+  Store[Vars[exAtUU], "Temp"],
+  Contribution[dtexKh, "exAtUU"],
+  Contribution[dtTheta, "exAtUU"],
+  Contribution[dttrGt, "exAtUU"],
   "",
 
   (* The stage W *)
   Field[W, dW, ddW, dissW, {},
     {
       Load[W[], "In"],
-      Load[betaAtPoint, "Again"],
-      Load[alpha[], "Again"],
-      Load[exKh[], "Again"],
-      Load[Theta[], "Again"],
-      Load[gamtAtPoint, "Again"]
+      Load[Vars[beta, alpha, exKh, Theta, gamt], "Again"]
     }
   ],
-  (* dtW *)
-  Store[Take[dtEvolVarlist, {1}], "Out", SuffixName -> "WithDiss"],
-  (* invW, dlnW, tDtDW and RtW *)
-  Store[Take[ReciprocalVarlist, {1}], "Temp"],
-  Store[Take[IntermediateVarlist, {1}], "Temp"],
-  Store[DDVarlist, "Temp"],
-  Store[Take[RVarlist, {1}], "Temp"],
-  Store[Take[RVarlist, {3}], "AddTo", SuffixName -> "W"],
-  Store[Take[SumVarlist, {4}], "AddTo", SuffixName -> "W"],
+  Store[Vars[dtW], "Out", SuffixName -> "WithDiss"],
+  Store[Vars[invW, dlnW, tDtDW, RtW], "Temp"],
+  Contribution[R, "W"],
+  Contribution[dttrGt, "W"],
   "",
 
   (* The stage alpha *)
   Field[alpha, dalpha, ddalpha, dissalpha, {},
-    {
-      Load[betaAtPoint, "Again"],
-      Load[alpha[], "Again"],
-      Load[exKh[], "Again"],
-      Load[gamtAtPoint, "Again"]
-    }
+    {Load[Vars[beta, alpha, exKh, gamt], "Again"]}
   ],
-  (* dtalpha *)
-  Store[Take[dtEvolVarlist, {7}], "Out", SuffixName -> "WithDiss"],
-  (* dlnWdalpha and DDalpha *)
-  Store[LapseVarlist, "Temp"],
-  Store[Take[SumVarlist, {4}], "AddTo", SuffixName -> "alpha"],
+  Store[Vars[dtalpha], "Out", SuffixName -> "WithDiss"],
+  Store[Vars[dlnWdalpha, DDalpha], "Temp"],
+  Contribution[dttrGt, "alpha"],
   "",
 
   (* The stage Kh: the fields exKh, trGt and Theta *)
@@ -481,18 +431,14 @@ Generate["Z4cowGPUBlocks", "Z4cowGPU_set_rhs_blocks.hxx", {
   Table[Field[trGt, dtrGt, None, disstrGt, {{a, cart}}], {a, 3}],
   (* W was last loaded before the barrier of alpha *)
   Field[Theta, dTheta, None, dissTheta, {}, {Load[W[], "Again"]}],
-  Store[Take[RVarlist, {3}], "AddTo", SuffixName -> "Kh"],
-  (* invgam and trR *)
-  Store[Take[IntermediateVarlist, {3}], "Temp"],
-  Store[Take[RVarlist, {4}], "Temp"],
-  (* exAtSrc and trexAtSrc *)
-  Store[Take[exAtSrcVarlist, {1}], "Temp", SuffixName -> "Vacuum"],
-  Store[Take[exAtSrcVarlist, {2}], "Temp"],
-  (* dtexKh, dtTheta and dttrGt *)
-  Store[Take[dtEvolVarlist, {3}], "Out", SuffixName -> "Kh"],
-  Store[Take[dtEvolVarlist, {6}], "Out", SuffixName -> "Kh"],
-  Store[Take[dtEvolVarlist, {5}], "Out", SuffixName -> "Kh"],
-  Store[Take[SumVarlist, {3}], "AddTo", SuffixName -> "Kh"],
+  Contribution[R, "Kh"],
+  Store[Vars[invgam, trR], "Temp"],
+  Store[Vars[exAtSrc], "Temp", SuffixName -> "Vacuum"],
+  Store[Vars[trexAtSrc], "Temp"],
+  Contribution[dtexKh, "Kh"],
+  Contribution[dtTheta, "Kh"],
+  Contribution[dttrGt, "Kh"],
+  Contribution[dtexAt, "Kh"],
   "",
 
   (* The stage At. The six components have their stencils before the first
@@ -503,8 +449,20 @@ Generate["Z4cowGPUBlocks", "Z4cowGPU_set_rhs_blocks.hxx", {
   Table[
     {
       Store[advexAt[{a, -cart}, {b, -cart}], "Temp"],
-      Store[dtexAt[{a, -cart}, {b, -cart}], "Out", SuffixName -> "At"]
+      Contribution[dtexAt[{a, -cart}, {b, -cart}], "At"]
     },
     {a, 3}, {b, a, 3}
   ]
-}];
+};
+
+(* The kernel may interleave different sums freely. Within a component
+   it must use each contribution exactly once, in the order of Staged. *)
+expected = GroupBy[First /@ plan, First -> Last];
+scheduled = GroupBy[Cases[program, _Contribution, Infinity], First -> Last];
+
+Scan[Function[component,
+  TestEQN[scheduled[component] === expected[component],
+    "stages of " <> ToString[component, InputForm] <> " match its equation"]
+], Union[Keys[expected], Keys[scheduled]]];
+
+Generate["Z4cowGPUBlocks", "Z4cowGPU_set_rhs_blocks.hxx", program /. plan];
