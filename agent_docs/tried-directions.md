@@ -43,7 +43,7 @@ Every measurement below is of one set-up: a binary black hole at order 8 with 9 
 
 - Tried: on top of the entry above, the RHS kernel was launched once per slab of so many rows in y, in place of once per box.
 - Predicted, from the same fit, on the idea that the kernel reached more memory at one time than a device cache was thought to hold: the RHS kernel at 0.33 to 0.5 of itself launched once per box.
-- Measured: the RHS kernel at 0.90 to 0.93 of that, at 64, 32 and 16 rows, least at 32. Over a full run `Z4cowGPU_RHS` was at 1.58 of `dev`.
+- Measured: the RHS kernel at 0.90 to 0.93 of that. Over a full run `Z4cowGPU_RHS` was at 1.58 of `dev`.
 - Verdict: the memory the kernel reaches was not the main cause of the slowdown of the entry above.
 - Not covered: widths outside 16 to 64 rows, slabs in z, other box shapes and other devices.
 - Code: the same tag.
@@ -64,7 +64,7 @@ Since SpacetimeX#83 the derivative kernels store the dissipation too: a box call
 
 ### Their launches: boxes of half the size (2026-12-13, `808274d3`, UtilForge `e62dabd`)
 
-- Run: the same binary at order 8 with every `CarpetX::max_grid_sizes_*` halved: 7.3 to 7.9 times the box calls on the same points, each launching 33 derivative kernels, 22 dissipation kernels and one RHS kernel.
+- Run: the same binary at order 8 with every `CarpetX::max_grid_sizes_*` halved: 7.3 to 7.9 times the box calls on the same points.
 - Predicted, if a launch costs nothing: the derivative kernels at 1.00 to 1.07, the dissipation at 1.00 to 1.15 and the RHS kernel at 1.00 to 1.05. If a launch has the price a fit to the run above gave it: about 1.7, about 2.4, and 1.02 to 1.07.
 - Measured: 1.53, 1.91 and 1.14, which is 135, 82 and 37 µs per extra box call.
 - Verdict: a launch costs 2.2 to 4.1 µs. With the boxes of the set-up that is 4.5% to 8.4% of the time of the derivative kernels.
@@ -89,7 +89,7 @@ Since SpacetimeX#83 the derivative kernels store the dissipation too: a box call
 - Predicted, from `Z4cowGPU_RHS` of the patch at its own commits with its CUDA-only kernels off, 0.92 of `dev`'s: `Evolve` at 0.972.
 - Measured: `Evolve` at 1.144, and 1.143 with the patch's 128 threads in a block. `Z4cowGPU_RHS` at 1.363; with the profiler on, its row kernels alone took 1.08 of the parent's whole `Z4cowGPU_RHS`.
 - Verdict: the two row kernels are slower than the 33 derivative kernels they replace. The timer of other code at other commits did not predict the port. Not merged.
-- Not covered: why. As compiled, the second row kernel has 184 registers a thread and the derivative kernels 44 and 60, with no more loads executed: not timed. No kernel was profiled, nor the parent. Other slab and piece sizes.
+- Not covered: why. No kernel was profiled, nor the parent. Other slab and piece sizes.
 - Code: the tag `tried/z4cowgpu-packed-rhs`, SpacetimeX#93.
 - Evidence: under `apply-speedup-patch/`, `compiler-read/packed-e75e25cc/reading.txt` and, in `run-on-gpu-hpc/`, `prediction-packed.txt`, `prediction-packed-128.txt` and `packed-timers.txt`.
 
@@ -101,7 +101,7 @@ The entries of its loads and of its registers are of launches measured alone by 
 
 - Tried: three restatements of `wl/Z4c_rhs.wl`, each built on the one before it and timed against it: the bracket of `dtexAt` and its trace as tensors (`07665fd0`), `DDalpha` with `Gt` and three terms in `dlnW` (`f1943282`), and `exAt` with one index raised as a tensor (`a2766340`).
 - Predicted, from the multiplications counted in the header and priced at the rate of this kernel's three earlier timings: `Z4cowGPU_RHS::rhs` at 0.80 to 0.88, then 0.94 to 0.98, then 0.94 to 0.98.
-- Measured: 0.840, 0.996 and 0.994. The timers no step changed differed by up to 0.3% between two of these jobs.
+- Measured: 0.840, 0.996 and 0.994.
 - Verdict: from 2216 instructions down, the time of this kernel did not follow its instructions or its reloads from local memory. The last two steps together took out 192 instructions and every reload, and the time was at 0.990.
 - Not covered: what the time of the kernel is made of at that point; no step changed its 164 loads and 22 stores. Either of the last two steps without the one before it.
 - Kept: `f1943282`, as the simpler statement and not as a faster one (SpacetimeX#73). `a2766340`, which is not shown to be faster (SpacetimeX#74).
@@ -109,7 +109,7 @@ The entries of its loads and of its registers are of launches measured alone by 
 
 ### Its loads: one kernel launched on fewer distinct arrays (2026-12-14, `00a12b42`)
 
-- Run: the RHS kernel of `dev` (`6deff88f`) launched five times in a box call, the same kernel each time, with the host pointing its 164 input arrays at 155, 107, 54 or 24 distinct arrays, and at all 164 in the last.
+- Run: the RHS kernel of `dev` (`6deff88f`) launched five times in a box call, the same kernel each time, with the host pointing its 164 input arrays at 155, 107, 54 or 24 distinct arrays.
 - Predicted, with the wait for a load, 74% of a warp's cycles between two instructions in a profile, proportional to the distinct arrays and the other 26% fixed: 0.96, 0.74, 0.50 and 0.37 of the real launch.
 - Measured: 0.974, 0.833, 0.633 and 0.464.
 - Verdict: the time of the RHS kernel follows the arrays it loads, by less than in proportion.
@@ -122,8 +122,8 @@ The entries of its loads and of its registers are of launches measured alone by 
 
 - Tried: the derivative kernels of `W`, `gamt`, `alpha` and `beta` stored each field's dissipation in its `dt` array, and the RHS kernel added to it where it stores, `dt += ...`, as for the other 11 fields since `afa866a6`. The stored path then launched no dissipation kernel.
 - Predicted, with each load the RHS kernel gains priced from the entry of its loads or from its bytes: `derivs` + `rhs` + `diss` at 0.87 to 0.94 of `dev` (`598663db`).
-- Measured: 0.997, and 1.034 of `afa866a6`, which had 0.964. The RHS kernel took 1.187 of its time for 11 loads more; for its first 11 it had taken 1.053.
-- Verdict: the header loads an input where it is first used, so a `dt` array was loaded just before its store, and the compiler, which cannot tell the `dt` arrays apart, left it there. 7 of the 11 loads stood alone between two stores. With the 22 loaded together before the first store (`8bdc1d35`) the RHS kernel was at 0.845 of this one and the sum at 0.923 of `dev`.
+- Measured: 0.997, and 1.034 of `afa866a6`, which had 0.964.
+- Verdict: the header loads an input where it is first used, so a `dt` array was loaded just before its store, and the compiler, which cannot tell the `dt` arrays apart, left it there. With the 22 loaded together before the first store (`8bdc1d35`) the RHS kernel was at 0.845 of this one and the sum at 0.923 of `dev`.
 - Bounds: a load of the RHS kernel that stands alone between two stores cost about 2.3% of the kernel, and one in a batch about 0.25%.
 - Not covered: why; no profile was taken. The derivative kernels, at 1.135 and 1.136 of `dev`'s.
 - Code: both commits are in SpacetimeX#83.
@@ -131,7 +131,7 @@ The entries of its loads and of its registers are of launches measured alone by 
 
 ### Its registers: the kernel split by output group (2026-12-14, `64179da0`)
 
-- Run: thirteen launches more of the generated RHS kernel of `dev` (`6deff88f`), each with some of its eight output groups stored and the others dropped: one group each, four unions, and all eight as the control.
+- Run: thirteen launches more of the generated RHS kernel of `dev` (`6deff88f`), each with some of its eight output groups stored and the others dropped.
 - Predicted, since parts with fewer than the kernel's 254 registers run more warps and load again what they share: the parts of a split summing to 1.25 to 1.55 of the real launch for two, 1.7 to 2.1 for three, 1.9 to 2.4 for four and 2.1 to 2.8 for eight.
 - Measured: 1.232, 1.618, 1.724 and 1.963.
 - Bounds: a split of the stored RHS kernel by output group, each part loading what it needs from the stored arrays, is not faster than the one kernel.
@@ -146,10 +146,20 @@ The entries of its loads and of its registers are of launches measured alone by 
 - Tried: the kernel launched by `amrex::launch<128>`, a thread reading its lane from `threadIdx.x` and its tile from `blockIdx.x`, in place of a loop over a box. The same blocks and statements.
 - Predicted, since both reach `launch_global<128>` with the same body: `Z4cowGPU_RHS` at 0.99 to 1.01.
 - Measured: 1.039, and `Evolve` at 1.012; two jobs of the parent differed by 0.05% and 0.13%.
-- Verdict: the same statements compiled to another kernel, its 882 global loads in 66 waves for 59, six of the seven where it holds 232 and 233 of 255 registers for the parent's 201 and 190. Reverted.
+- Verdict: the same statements compiled to another kernel, its 882 global loads in 66 waves for 59. Reverted.
 - Not covered: why the compiler ordered them differently. A repeat.
 - Code: `3aea97fc`, in SpacetimeX#96.
 - Evidence: under `apply-speedup-patch/`, `compiler-read/launch-3aea97fc/reading.txt` and, in `run-on-gpu-hpc/`, `prediction-launch.txt` and `launch-timers.txt`.
+
+### Its loads: `W` kept across the barrier of `alpha` (2026-12-29, `ee7d1519`)
+
+- Tried: the one load "Again" that SpacetimeX#97 leaves, of `W` at the stencils of `Theta`, taken out, so that `W` is kept across the barrier of `alpha` as five other fields are across theirs.
+- Predicted, since the compiled kernel has the same 54 groups of global loads, with 834 loads for 835: `Z4cowGPU_RHS` at 0.998 to 1.002.
+- Measured: 1.006, and `Evolve` at 1.000; two jobs of the parent differed by 0.05% and 0.03%.
+- Verdict: not faster. The load stays.
+- Not covered: why. The two kernels differ in their registers throughout and in the groups of the last two pieces. A repeat of the variant.
+- Code: `ee7d1519`, tag `tried/z4cowgpu-rhs-in-blocks-no-reload-of-W`.
+- Evidence: under `apply-speedup-patch/`, `compiler-read/gap-to-probe-variants/timed-no-reload-of-W.txt` and `kept-values/`.
 
 ## The RK update
 
@@ -157,7 +167,7 @@ The entries of its loads and of its registers are of launches measured alone by 
 
 - Run: at the commits of the patch the packed path follows, with its packed RHS and stage flow on, `Z4cowGPU_RHS` did not offer its update-and-enforce kernel to ODESolvers. The solver made the update itself, and `Z4cowGPU_Enforce` covered each box in place of its ghost shells.
 - Predicted: nothing; a port needed `Evolve` at 1.02 or more of the run with the kernel offered.
-- Measured: 1.0165, where two jobs of one file differed by 0.86%: the bar is not resolved. `Z4cowGPU_Enforce` took 2.6 times its time.
+- Measured: 1.0165, where two jobs of one file differed by 0.86%: the bar is not resolved.
 - Bounds: Z4cowGPU's half of the stage flow gives about 2% at most where CarpetX's half exists. Not ported.
 - Not covered: `dev`, which has neither the stage flow nor the packed RHS. A repeat of the pair.
 - Code: the tags `tried/z4cowgpu-speedup-probe`, in both repositories.
