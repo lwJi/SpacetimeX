@@ -30,10 +30,11 @@
     large as the value. Timed on Vista, the RHS took 2% longer with gamt,
     beta, alpha, exKh and Theta loaded again after the barriers they are
     kept across here. W is still loaded again where the stencils of Theta
-    are taken: the kernel without that load was not timed. The first loads
-    of a stage stand together after its stencils. The script stops when
-    the fields kept across a barrier are not those of $KeptAcrossBarriers
-    below, which are those of the kernel that was timed.
+    are taken: timed without that load, the RHS took 0.6% longer. The
+    first loads of a stage stand together after its stencils. The script
+    stops when the fields kept across a barrier are not those of
+    $KeptAcrossBarriers below, which are those of the kernel that was
+    timed.
 *)
 
 (******************)
