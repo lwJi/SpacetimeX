@@ -1102,7 +1102,7 @@ sumtrGt3
 
 
 const auto st_W = stencils.second(p_W + ijk);
-auto W = p_W[ijk];
+const auto W = p_W[ijk];
 const auto dW1 = st_W.d1;
 const auto dW2 = st_W.d2;
 const auto dW3 = st_W.d3;
@@ -1403,7 +1403,6 @@ const auto dtrGt23 = st_trGt3.d2;
 const auto dtrGt33 = st_trGt3.d3;
 const auto disstrGt3 = st_trGt3.diss;
 const auto st_Theta = stencils.first(p_Theta + ijk);
-W = p_W[ijk];
 const auto dTheta1 = st_Theta.d1;
 const auto dTheta2 = st_Theta.d2;
 const auto dTheta3 = st_Theta.d3;

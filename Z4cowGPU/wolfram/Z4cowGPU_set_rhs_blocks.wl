@@ -254,7 +254,7 @@ Module[{Mat, invMat},
 (* The fields whose value at the point a stage loads again, by the name of
    their variable. A load with "Again" of any other field does not compile:
    its value is const. *)
-$LoadedAgain = {"W"};
+$LoadedAgain = {};
 
 With[
   {
@@ -427,7 +427,7 @@ program = {
   Field[exKh, dexKh, None, dissexKh, {}],
   Table[Field[trGt, dtrGt, None, disstrGt, {{a, cart}}], {a, 3}],
   (* W was last loaded before the barrier of alpha *)
-  Field[Theta, dTheta, None, dissTheta, {}, {Load[W[], "Again"]}],
+  Field[Theta, dTheta, None, dissTheta, {}],
   Contribution[R, "Kh"],
   Store[Vars[invgam, trR], "Temp"],
   Store[Vars[exAtSrc], "Temp", SuffixName -> "Vacuum"],
@@ -492,7 +492,7 @@ $KeptAcrossBarriers = <|
   gamt -> {gamt},
   beta -> {gamt, beta},
   W -> {gamt, beta, alpha, exKh, Theta},
-  alpha -> {gamt, beta, alpha, exKh}
+  alpha -> {gamt, beta, alpha, exKh, W}
 |>;
 
 (* What the program keeps, in the form of $KeptAcrossBarriers. A "Second"
