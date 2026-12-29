@@ -46,17 +46,17 @@ const auto p_beta1 = gf_beta[0];
 const auto p_beta2 = gf_beta[1];
 const auto p_beta3 = gf_beta[2];
 
-auto gamt22 = p_gamt22[ijk];
-auto gamt23 = p_gamt23[ijk];
-auto gamt33 = p_gamt33[ijk];
+const auto gamt22 = p_gamt22[ijk];
+const auto gamt23 = p_gamt23[ijk];
+const auto gamt33 = p_gamt33[ijk];
 const auto
 invgamt11
 =
 -Power(gamt23,2) + gamt22*gamt33
 ;
 
-auto gamt12 = p_gamt12[ijk];
-auto gamt13 = p_gamt13[ijk];
+const auto gamt12 = p_gamt12[ijk];
+const auto gamt13 = p_gamt13[ijk];
 const auto
 invgamt12
 =
@@ -69,7 +69,7 @@ invgamt13
 -(gamt13*gamt22) + gamt12*gamt23
 ;
 
-auto gamt11 = p_gamt11[ijk];
+const auto gamt11 = p_gamt11[ijk];
 const auto
 invgamt22
 =
@@ -89,9 +89,6 @@ invgamt33
 ;
 
 const auto st_gamt11 = stencils.second(p_gamt11 + ijk);
-auto beta1 = p_beta1[ijk];
-auto beta2 = p_beta2[ijk];
-auto beta3 = p_beta3[ijk];
 const auto dgamt111 = st_gamt11.d1;
 const auto dgamt211 = st_gamt11.d2;
 const auto dgamt311 = st_gamt11.d3;
@@ -109,16 +106,7 @@ ddgamt1111*invgamt11 + 2*ddgamt1211*invgamt12 + 2*ddgamt1311*invgamt13 +
   ddgamt2211*invgamt22 + 2*ddgamt2311*invgamt23 + ddgamt3311*invgamt33
 ;
 
-auto
-sumgamt11
-=
-dissgamt11 + dgamt111*beta1 + dgamt211*beta2 + dgamt311*beta3
-;
-
 const auto st_gamt12 = stencils.second(p_gamt12 + ijk);
-beta1 = p_beta1[ijk];
-beta2 = p_beta2[ijk];
-beta3 = p_beta3[ijk];
 const auto dgamt112 = st_gamt12.d1;
 const auto dgamt212 = st_gamt12.d2;
 const auto dgamt312 = st_gamt12.d3;
@@ -136,16 +124,7 @@ ddgamt1112*invgamt11 + 2*ddgamt1212*invgamt12 + 2*ddgamt1312*invgamt13 +
   ddgamt2212*invgamt22 + 2*ddgamt2312*invgamt23 + ddgamt3312*invgamt33
 ;
 
-auto
-sumgamt12
-=
-dissgamt12 + dgamt112*beta1 + dgamt212*beta2 + dgamt312*beta3
-;
-
 const auto st_gamt13 = stencils.second(p_gamt13 + ijk);
-beta1 = p_beta1[ijk];
-beta2 = p_beta2[ijk];
-beta3 = p_beta3[ijk];
 const auto dgamt113 = st_gamt13.d1;
 const auto dgamt213 = st_gamt13.d2;
 const auto dgamt313 = st_gamt13.d3;
@@ -163,16 +142,7 @@ ddgamt1113*invgamt11 + 2*ddgamt1213*invgamt12 + 2*ddgamt1313*invgamt13 +
   ddgamt2213*invgamt22 + 2*ddgamt2313*invgamt23 + ddgamt3313*invgamt33
 ;
 
-auto
-sumgamt13
-=
-dissgamt13 + dgamt113*beta1 + dgamt213*beta2 + dgamt313*beta3
-;
-
 const auto st_gamt22 = stencils.second(p_gamt22 + ijk);
-beta1 = p_beta1[ijk];
-beta2 = p_beta2[ijk];
-beta3 = p_beta3[ijk];
 const auto dgamt122 = st_gamt22.d1;
 const auto dgamt222 = st_gamt22.d2;
 const auto dgamt322 = st_gamt22.d3;
@@ -190,16 +160,7 @@ ddgamt1122*invgamt11 + 2*ddgamt1222*invgamt12 + 2*ddgamt1322*invgamt13 +
   ddgamt2222*invgamt22 + 2*ddgamt2322*invgamt23 + ddgamt3322*invgamt33
 ;
 
-auto
-sumgamt22
-=
-dissgamt22 + dgamt122*beta1 + dgamt222*beta2 + dgamt322*beta3
-;
-
 const auto st_gamt23 = stencils.second(p_gamt23 + ijk);
-beta1 = p_beta1[ijk];
-beta2 = p_beta2[ijk];
-beta3 = p_beta3[ijk];
 const auto dgamt123 = st_gamt23.d1;
 const auto dgamt223 = st_gamt23.d2;
 const auto dgamt323 = st_gamt23.d3;
@@ -217,16 +178,7 @@ ddgamt1123*invgamt11 + 2*ddgamt1223*invgamt12 + 2*ddgamt1323*invgamt13 +
   ddgamt2223*invgamt22 + 2*ddgamt2323*invgamt23 + ddgamt3323*invgamt33
 ;
 
-auto
-sumgamt23
-=
-dissgamt23 + dgamt123*beta1 + dgamt223*beta2 + dgamt323*beta3
-;
-
 const auto st_gamt33 = stencils.second(p_gamt33 + ijk);
-beta1 = p_beta1[ijk];
-beta2 = p_beta2[ijk];
-beta3 = p_beta3[ijk];
 const auto dgamt133 = st_gamt33.d1;
 const auto dgamt233 = st_gamt33.d2;
 const auto dgamt333 = st_gamt33.d3;
@@ -242,6 +194,39 @@ lapgamt33
 =
 ddgamt1133*invgamt11 + 2*ddgamt1233*invgamt12 + 2*ddgamt1333*invgamt13 +
   ddgamt2233*invgamt22 + 2*ddgamt2333*invgamt23 + ddgamt3333*invgamt33
+;
+
+const auto beta1 = p_beta1[ijk];
+const auto beta2 = p_beta2[ijk];
+const auto beta3 = p_beta3[ijk];
+auto
+sumgamt11
+=
+dissgamt11 + dgamt111*beta1 + dgamt211*beta2 + dgamt311*beta3
+;
+
+auto
+sumgamt12
+=
+dissgamt12 + dgamt112*beta1 + dgamt212*beta2 + dgamt312*beta3
+;
+
+auto
+sumgamt13
+=
+dissgamt13 + dgamt113*beta1 + dgamt213*beta2 + dgamt313*beta3
+;
+
+auto
+sumgamt22
+=
+dissgamt22 + dgamt122*beta1 + dgamt222*beta2 + dgamt322*beta3
+;
+
+auto
+sumgamt23
+=
+dissgamt23 + dgamt123*beta1 + dgamt223*beta2 + dgamt323*beta3
 ;
 
 auto
@@ -785,7 +770,7 @@ ddbeta112*invgamt11 + 2*ddbeta122*invgamt12 + 2*ddbeta132*invgamt13 +
 
 const auto st_beta3 = stencils.second(p_beta3 + ijk);
 const auto exAt11 = p_exAt11[ijk];
-auto alpha = p_alpha[ijk];
+const auto alpha = p_alpha[ijk];
 const auto exAt12 = p_exAt12[ijk];
 const auto exAt13 = p_exAt13[ijk];
 const auto exAt22 = p_exAt22[ijk];
@@ -794,17 +779,8 @@ const auto exAt33 = p_exAt33[ijk];
 const auto trGt1 = p_trGt1[ijk];
 const auto trGt2 = p_trGt2[ijk];
 const auto trGt3 = p_trGt3[ijk];
-auto exKh = p_exKh[ijk];
-auto Theta = p_Theta[ijk];
-gamt11 = p_gamt11[ijk];
-gamt12 = p_gamt12[ijk];
-gamt13 = p_gamt13[ijk];
-gamt22 = p_gamt22[ijk];
-gamt23 = p_gamt23[ijk];
-gamt33 = p_gamt33[ijk];
-beta1 = p_beta1[ijk];
-beta2 = p_beta2[ijk];
-beta3 = p_beta3[ijk];
+const auto exKh = p_exKh[ijk];
+const auto Theta = p_Theta[ijk];
 const auto dbeta13 = st_beta3.d1;
 const auto dbeta23 = st_beta3.d2;
 const auto dbeta33 = st_beta3.d3;
@@ -1127,18 +1103,6 @@ sumtrGt3
 
 const auto st_W = stencils.second(p_W + ijk);
 auto W = p_W[ijk];
-beta1 = p_beta1[ijk];
-beta2 = p_beta2[ijk];
-beta3 = p_beta3[ijk];
-alpha = p_alpha[ijk];
-exKh = p_exKh[ijk];
-Theta = p_Theta[ijk];
-gamt11 = p_gamt11[ijk];
-gamt12 = p_gamt12[ijk];
-gamt13 = p_gamt13[ijk];
-gamt22 = p_gamt22[ijk];
-gamt23 = p_gamt23[ijk];
-gamt33 = p_gamt33[ijk];
 const auto dW1 = st_W.d1;
 const auto dW2 = st_W.d2;
 const auto dW3 = st_W.d3;
@@ -1336,17 +1300,6 @@ sumtrGt3
 
 
 const auto st_alpha = stencils.second(p_alpha + ijk);
-beta1 = p_beta1[ijk];
-beta2 = p_beta2[ijk];
-beta3 = p_beta3[ijk];
-alpha = p_alpha[ijk];
-exKh = p_exKh[ijk];
-gamt11 = p_gamt11[ijk];
-gamt12 = p_gamt12[ijk];
-gamt13 = p_gamt13[ijk];
-gamt22 = p_gamt22[ijk];
-gamt23 = p_gamt23[ijk];
-gamt33 = p_gamt33[ijk];
 const auto dalpha1 = st_alpha.d1;
 const auto dalpha2 = st_alpha.d2;
 const auto dalpha3 = st_alpha.d3;
