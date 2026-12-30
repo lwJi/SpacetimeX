@@ -19,16 +19,22 @@
                 and diss, and stencils.second(pointer) those and dd11,
                 dd12, dd13, dd22, dd23 and dd33
 
-    The value of a field at the point is not kept across a barrier. On a
-    device stencils.second ends with one, where the threads of a tile wait
-    for each other, and the kernel has a thread's 255 registers nearly
-    full there: with a value kept across it the compiler takes the
-    stencils of the next field a few loads at a time, and a thread waits
-    for memory more often. So the statements that follow a field with
-    second derivatives load again what they read, and the first loads of a
-    stage stand together after its stencils. Timed on Vista, the RHS took
-    7% longer without this. The script stops at a statement that reads a
-    value loaded before the last barrier (KeptAcrossBarrier below).
+    The value of a field at the point is loaded once and kept to its last
+    read, across the barriers between. On a device stencils.second ends
+    with a barrier, where the threads of a tile wait for each other, and
+    the kernel has a thread's 255 registers nearly full there: the
+    compiler takes the stencils of a field in several groups of loads, and
+    a thread waits for memory once a group. Loading a value again after a
+    barrier does not take it out of the registers: the compiled kernel
+    then keeps the address of the load across the barrier, which is as
+    large as the value. Timed on Vista, the RHS took 2% longer with gamt,
+    beta, alpha, exKh and Theta loaded again after the barriers they are
+    kept across here. W is still loaded again where the stencils of Theta
+    are taken: timed without that load, the RHS took 0.6% longer. The
+    first loads of a stage stand together after its stencils. The script
+    stops when the fields kept across a barrier are not those of
+    $KeptAcrossBarriers below, which are those of the kernel that was
+    timed.
 *)
 
 (******************)
@@ -249,7 +255,7 @@ Module[{Mat, invMat},
 (* The fields whose value at the point a stage loads again, by the name of
    their variable. A load with "Again" of any other field does not compile:
    its value is const. *)
-$LoadedAgain = {"W", "gamt", "exKh", "Theta", "alpha", "beta"};
+$LoadedAgain = {"W"};
 
 With[
   {
@@ -341,20 +347,19 @@ program = {
   "",
 
   (* The stage gamt. The second derivatives of a component are contracted
-     and the advection of the component is taken before the next component
-     has its stencils. *)
+     before the next component has its stencils. The advection of the six
+     is taken after the last, with one load of beta, as the kernel lane of
+     the patch takes it. *)
   Store[Vars[invgamt], "Temp"],
   Table[
     {
-      (* beta, for the advection *)
-      Field[gamt, dgamt, ddgamt, dissgamt, {{a, -cart}, {b, -cart}},
-        {Load[Vars[beta], If[a == 1 && b == 1, "In", "Again"]]}
-      ],
-      Store[lapgamt[{a, -cart}, {b, -cart}], "Temp"],
-      Contribution[dtgamt[{a, -cart}, {b, -cart}], "gamt"]
+      Field[gamt, dgamt, ddgamt, dissgamt, {{a, -cart}, {b, -cart}}],
+      Store[lapgamt[{a, -cart}, {b, -cart}], "Temp"]
     },
     {a, 3}, {b, a, 3}
   ],
+  Load[Vars[beta], "In"],
+  Contribution[dtgamt, "gamt"],
   Store[Vars[GtDDD, Gt, trGtd], "Temp"],
   Contribution[R, "gamt"],
   "",
@@ -375,8 +380,7 @@ program = {
             Load[exAt[{1, -cart}, {1, -cart}], "In"],
             Load[alpha[], "In"],
             Table[Load[exAt[{b, -cart}, {c, -cart}], "In"], {b, 3}, {c, If[b == 1, 2, b], 3}],
-            Load[Vars[trGt, exKh, Theta], "In"],
-            Load[Vars[gamt, beta], "Again"]
+            Load[Vars[trGt, exKh, Theta], "In"]
           }
           ,
           {}
@@ -406,12 +410,7 @@ program = {
   "",
 
   (* The stage W *)
-  Field[W, dW, ddW, dissW, {},
-    {
-      Load[W[], "In"],
-      Load[Vars[beta, alpha, exKh, Theta, gamt], "Again"]
-    }
-  ],
+  Field[W, dW, ddW, dissW, {}, {Load[W[], "In"]}],
   Store[Vars[dtW], "Out", SuffixName -> "WithDiss"],
   Store[Vars[invW, dlnW, tDtDW, RtW], "Temp"],
   Contribution[R, "W"],
@@ -419,9 +418,7 @@ program = {
   "",
 
   (* The stage alpha *)
-  Field[alpha, dalpha, ddalpha, dissalpha, {},
-    {Load[Vars[beta, alpha, exKh, gamt], "Again"]}
-  ],
+  Field[alpha, dalpha, ddalpha, dissalpha, {}],
   Store[Vars[dtalpha], "Out", SuffixName -> "WithDiss"],
   Store[Vars[dlnWdalpha, DDalpha], "Temp"],
   Contribution[dttrGt, "alpha"],
@@ -484,47 +481,84 @@ ReadsOf[component_, suffix_String] :=
     Lookup[Select[pointValues, !FreeQ[value, Verbatim[#["Expr"]]]&], "Comp", {}]
   ];
 
-(* The reads of a value at the point that was loaded before the last
-   barrier and not since, as {statement, value}: each is a value the kernel
-   keeps across that barrier. A "Second" ends with the barrier, an "In" or
-   an "Again" loads, and a statement that reads a value nothing has loaded
-   gets its load from Generate, where it stands. A value is given once, at
-   the first statement that reads it. *)
-KeptAcrossBarrier[program_List] :=
-  Module[{loaded = {}, sinceBarrier = {}, kept = {}},
-    Scan[
-      Replace[{
-        Load[_, "Second"] :> (sinceBarrier = {}),
-        Load[subject_, "In" | "Again"] :>
-          With[{components = ComponentsIn[subject]},
-            loaded = Union[loaded, components];
-            sinceBarrier = Union[sinceBarrier, components]
-          ],
-        Store[subject_, _String, options___] :>
-          Scan[Function[component,
-            With[{reads = ReadsOf[component, OptionValue[Store, {options}, SuffixName]]},
-              kept = Join[kept, {component, #}& /@ Complement[Intersection[reads, loaded], sinceBarrier]];
-              loaded = Union[loaded, reads];
-              sinceBarrier = Union[sinceBarrier, reads]
-            ]
-          ], ComponentsIn[subject]]
-      }],
-      program
+(* The fields whose value at the point is in a register across the barriers
+   of a field, by the field whose stencils end with the barrier: a value is
+   kept across a barrier when it was loaded or read before it and is read
+   after it with no load between. These are the ones of the kernel that
+   was timed. A statement that reads one more value after a barrier, or a
+   load "Again" more or less, changes what the registers hold where the
+   stencils are taken, and no build without a device can tell: there the
+   statements give the same numbers either way. *)
+$KeptAcrossBarriers = <|
+  gamt -> {gamt},
+  beta -> {gamt, beta},
+  W -> {gamt, beta, alpha, exKh, Theta},
+  alpha -> {gamt, beta, alpha, exKh}
+|>;
+
+(* What the program keeps, in the form of $KeptAcrossBarriers. A "Second"
+   ends with the barrier, an "In" or an "Again" loads, and a statement that
+   reads a value nothing has loaded gets its load from Generate, where it
+   stands. *)
+KeptAcrossBarriers[program_List] :=
+  Module[{events, held, read, kept},
+    events = Catenate[Replace[program, {
+      Load[subject_, "Second"] :> {{"Barrier", ComponentsIn[subject]}},
+      Load[subject_, "In" | "Again"] :> {{"Load", ComponentsIn[subject]}},
+      Store[subject_, _String, options___] :>
+        Map[
+          {"Read", ReadsOf[#, OptionValue[Store, {options}, SuffixName]]}&,
+          ComponentsIn[subject]
+        ],
+      _ :> {}
+    }, {1}]];
+    (* held[[k]]: the values loaded or read before event k *)
+    held = FoldList[
+      Function[{values, event}, If[First[event] === "Barrier", values, Union[values, Last[event]]]],
+      {}, events
     ];
-    kept
+    (* read[[k]]: the values that are read, at event k or after it, before
+       they are loaded *)
+    read = Reverse[FoldList[
+      Function[{values, event},
+        Switch[First[event],
+          "Read", Union[values, Last[event]],
+          "Load", Complement[values, Last[event]],
+          _, values
+        ]
+      ],
+      {}, Reverse[events]
+    ]];
+    kept = MapIndexed[
+      Function[{event, at},
+        If[First[event] === "Barrier",
+          Head[First[Last[event]]] -> Intersection[held[[First[at]]], read[[First[at] + 1]]]
+          ,
+          Nothing
+        ]
+      ],
+      events
+    ];
+    Merge[kept, Union[Head /@ Catenate[#]]&]
   ];
 
-(* The rule of the head of this file, which no build without a device can
-   tell is broken: there the statements give the same numbers either way. *)
-kept = KeptAcrossBarrier[nodes];
+kept = KeptAcrossBarriers[nodes];
 
-TestEQN[kept === {},
-  "no value at the point is kept across a barrier"
-  <> If[kept === {},
+TestEQN[KeySort[kept] === KeySort[Union /@ $KeptAcrossBarriers],
+  "the fields kept across a barrier are those of $KeptAcrossBarriers"
+  <> If[KeySort[kept] === KeySort[Union /@ $KeptAcrossBarriers],
     ""
     ,
-    " (last loaded before it: "
-    <> StringRiffle[Function[{statement, value}, NameOf[statement] <> " reads " <> NameOf[value]] @@@ kept, ", "]
+    " (kept: "
+    <> StringRiffle[
+      KeyValueMap[
+        Function[{field, values},
+          If[values === {}, "nothing", StringRiffle[ToString /@ values, ", "]] <> " across " <> ToString[field]
+        ],
+        kept
+      ],
+      "; "
+    ]
     <> ")"
   ]
 ];
