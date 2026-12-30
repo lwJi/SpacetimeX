@@ -61,8 +61,8 @@ OffDiagonal[tensor_] :=
   ];
 
 Generate["CarpetXGPU", "ADM_set_constraint.hxx", {
-  Load[Drop[ConstraintVarlist, 1], "Out"],
-  Load[Drop[TmunuVarlist, 1], "In"],
+  Load[MC, "Out"],
+  Load[{eTt, eT}, "In"],
   Load[ADMVarlist, "In"],
   "",
   "noinline([&]() __attribute__((__flatten__, __hot__)) {",
@@ -70,14 +70,14 @@ Generate["CarpetXGPU", "ADM_set_constraint.hxx", {
   "  grid.nghostzones, [=] ARITH_DEVICE(const PointDesc &p) ARITH_INLINE {",
   "const int ijk = layout2.linear(p.i, p.j, p.k);",
   "",
-  Load[Drop[dADMVarlist, {-1}], "Derivs"],
+  Load[dgam, "Derivs"],
   (* MC multiplies DexK[-j,-k,-l] by a factor that is zero when j = k = l
      (wl/ADM_rhs.wl), so those three DexK and the three dexK they read are
      never used *)
   Load[#, "Derivs"]& /@ OffDiagonal[dexK],
   Load[ddADMVarlist, "Derivs"],
   "",
-  Store[Drop[IntermediateVarlist, {-1}], "Temp"],
+  Store[{detinvgam, invgam, GamDDD, Gam, tr1dGam, tr2dGam, R, trexK}, "Temp"],
   "",
   (* the same components, for the same reason *)
   Store[#, "Temp"]& /@ OffDiagonal[DexK],

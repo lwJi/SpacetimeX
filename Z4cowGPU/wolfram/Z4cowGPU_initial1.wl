@@ -58,7 +58,7 @@ Module[{Mat, invMat},
 
 Generate["CarpetXGPU", "Z4cowGPU_initial1.hxx", {
   (* Initialize grid function names *)
-  Load[Delete[EvolVarlist, {{1}, {5}, {-3}}], "Out"],
+  Load[{gamt, exKh, exAt, alpha, beta}, "Out"],
   Load[ADMVarlist, "In"],
   "",
 
@@ -70,13 +70,13 @@ Generate["CarpetXGPU", "Z4cowGPU_initial1.hxx", {
   "",
 
   (* invdetgamma, invgamma, trexK, tempTheta *)
-  Store[Drop[Z4cInADMTempVarlist, -1], "Temp"],
+  Store[{invdetgamma, invgamma, trexK, tempTheta}, "Temp"],
 
   "const auto tempW = cbrt(sqrt(invdetgamma));",
   "",
 
   (* W, gamt, exKh, exAt, Theta, alpha, beta *)
-  Store[Drop[EvolVarlist, {5}], "Out"],
+  Store[{W, gamt, exKh, exAt, Theta, alpha, beta}, "Out"],
   "",
 
   "});",

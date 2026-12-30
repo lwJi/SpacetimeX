@@ -50,7 +50,7 @@ EnforceVarlist = TempTensors[EnforceVars];
 
 Generate["CarpetXGPU", "Z4cowGPU_enforce.hxx", {
   (* Initialize grid function names *)
-  Load[Extract[EvolVarlist, {{2}, {4}, {-2}}], "Out"],
+  Load[{gamt, exAt, alpha}, "Out"],
   "",
 
   (* Loops *)

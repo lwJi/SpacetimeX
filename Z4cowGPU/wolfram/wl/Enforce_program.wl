@@ -51,29 +51,29 @@ Module[{Mat, invMat},
 
 EnforceProgram = {
   (* Wold, gamtold, exAtold, alphaold *)
-  Store[Drop[EnforceVarlist, -3], "Temp"],
+  Store[{Wold, gamtold, exAtold, alphaold}, "Temp"],
 
   "W[ijk] = fmax(cWfloor, Wold);",
   "alpha[ijk] = fmax(calphafloor, alphaold);",
   "",
 
   (* invdetgamtold *)
-  Store[Take[EnforceVarlist, {-3}], "Temp"],
+  Store[invdetgamtold, "Temp"],
 
   "const auto Wfac = cbrt(sqrt(invdetgamtold));",
   "",
 
   (* gamt *)
-  Store[Take[EvolVarlist, {2}], "Out"],
+  Store[gamt, "Out"],
   "",
 
   (* invgamt *)
-  Store[Take[IntermediateVarlist, {2}], "Temp"],
+  Store[invgamt, "Temp"],
   (* trexAtold *)
-  Store[Take[EnforceVarlist, {-1}], "Temp"],
+  Store[trexAtold, "Temp"],
   "",
 
   (* exAt *)
-  Store[Take[EvolVarlist, {4}], "Out"],
+  Store[exAt, "Out"],
   ""
 };

@@ -64,9 +64,9 @@ ADMVarlist = GridTensors[ADMVars];
 Generate["CarpetXGPU", "Z4cowGPU_enforce_ADM.hxx", {
   (* Initialize grid function names *)
   (* gamt, exAt, alpha: enforced, then read *)
-  Load[Extract[EvolVarlist, {{2}, {4}, {-2}}], "Out"],
+  Load[{gamt, exAt, alpha}, "Out"],
   (* exKh, beta *)
-  Load[Extract[EvolVarlist, {{3}, {-1}}], "In"],
+  Load[{exKh, beta}, "In"],
   Load[ADMVarlist, "Out"],
   "",
 
