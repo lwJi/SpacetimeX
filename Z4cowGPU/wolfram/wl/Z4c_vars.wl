@@ -68,19 +68,21 @@ ddEvolVars =
 
 (*
     The dissipation of each evolved field, as a kernel that is handed it
-    reads it: a term of the field's time derivative.
+    reads it: a term of the field's time derivative. Each says which field
+    it is the dissipation of, which is how the kernel of rhs_in_blocks
+    finds it where it takes the stencils of the field.
 *)
 
 DissVars =
   DefTensors[
-    {dissW[], PrintAs -> "diss W"},
-    {dissgamt[-i, -j], Symmetric[{-i, -j}], PrintAs -> "diss \!\(\*OverscriptBox[\(\[Gamma]\), \(~\)]\)"},
-    {dissexKh[], PrintAs -> "diss \!\(\*OverscriptBox[\(K\), \(^\)]\)"},
-    {dissexAt[-i, -j], Symmetric[{-i, -j}], PrintAs -> "diss \!\(\*OverscriptBox[\(A\), \(~\)]\)"},
-    {disstrGt[i], PrintAs -> "diss \!\(\*OverscriptBox[\(\[CapitalGamma]\), \(~\)]\)"},
-    {dissTheta[], PrintAs -> "diss \[CapitalTheta]"},
-    {dissalpha[], PrintAs -> "diss \[Alpha]"},
-    {dissbeta[i], PrintAs -> "diss \[Beta]"}
+    {dissW[], DissipationOf -> W, PrintAs -> "diss W"},
+    {dissgamt[-i, -j], Symmetric[{-i, -j}], DissipationOf -> gamt, PrintAs -> "diss \!\(\*OverscriptBox[\(\[Gamma]\), \(~\)]\)"},
+    {dissexKh[], DissipationOf -> exKh, PrintAs -> "diss \!\(\*OverscriptBox[\(K\), \(^\)]\)"},
+    {dissexAt[-i, -j], Symmetric[{-i, -j}], DissipationOf -> exAt, PrintAs -> "diss \!\(\*OverscriptBox[\(A\), \(~\)]\)"},
+    {disstrGt[i], DissipationOf -> trGt, PrintAs -> "diss \!\(\*OverscriptBox[\(\[CapitalGamma]\), \(~\)]\)"},
+    {dissTheta[], DissipationOf -> Theta, PrintAs -> "diss \[CapitalTheta]"},
+    {dissalpha[], DissipationOf -> alpha, PrintAs -> "diss \[Alpha]"},
+    {dissbeta[i], DissipationOf -> beta, PrintAs -> "diss \[Beta]"}
   ];
 
 TmunuVars =
@@ -179,16 +181,18 @@ PackedVars =
 (*
     The time derivative of a field as far as it has been summed: the same
     kernel adds the terms of an equation where it first has what they read,
-    and stores the field's time derivative with the last of them.
+    and stores the field's time derivative with the last of them. Each says
+    which time derivative is summed in it, which is how the kernel of
+    rhs_in_blocks finds it where it stores a part of that equation.
 *)
 
 SumVars =
   DefTensors[
-    {sumgamt[-i, -j], Symmetric[{-i, -j}]},
-    {sumexKh[]},
-    {sumexAt[-i, -j], Symmetric[{-i, -j}]},
-    {sumtrGt[i]},
-    {sumTheta[]}
+    {sumgamt[-i, -j], Symmetric[{-i, -j}], SumOf -> dtgamt},
+    {sumexKh[], SumOf -> dtexKh},
+    {sumexAt[-i, -j], Symmetric[{-i, -j}], SumOf -> dtexAt},
+    {sumtrGt[i], SumOf -> dttrGt},
+    {sumTheta[], SumOf -> dtTheta}
   ];
 
 (* Constraints *)
