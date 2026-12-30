@@ -10,6 +10,11 @@ STORAGE: constraints_due
 
 STORAGE: state_rhs
 
+SCHEDULE Z4cowGPU_CheckSpeedParameters AT CCTK_PARAMCHECK
+{
+  LANG: C
+  OPTIONS: global
+} "Stop a run that sets vacuum_rhs and has a function scheduled in TmunuBaseX_AddToTmunu"
 
 
 

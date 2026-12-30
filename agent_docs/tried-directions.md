@@ -24,7 +24,7 @@ How it stays a guide:
 - A pull request that takes away what a verdict rests on revises that entry.
 - The file has 3,500 words at most. A change that takes it over that makes room in the same change.
 
-Every measurement below is of one set-up: a binary black hole at order 8 with 9 levels, subcycling and RK4, on 4 GPUs of Vista with one MPI process each. At the time of the entries the stored path is `calc_derivs_live = no` and the live path is `calc_derivs_live = yes`. The runs of order 2 and of half boxes each change one thing of that set-up, and name it. No entry covers orders 2, 4 or 6, a host build or ROCm unless it says so, and each measurement is of one job unless its entry says otherwise. The evidence is under `.tasks/archive/tried-directions/`, which is not part of this repository, and the paths of the entries start there.
+Every measurement below is of one set-up: a binary black hole at order 8 with 9 levels, subcycling and RK4, on 4 GPUs of Vista with one MPI process each. At the time of the entries the stored path is `calc_derivs_live = no` and the live path is `calc_derivs_live = yes`. No entry covers orders 2, 4 or 6, a host build or ROCm unless it says so, and each measurement is of one job unless its entry says otherwise. The evidence is under `.tasks/archive/tried-directions/`, which is not part of this repository, and the paths of the entries start there.
 
 ## Derivatives taken inside the RHS kernel
 
@@ -33,7 +33,7 @@ Every measurement below is of one set-up: a binary black hole at order 8 with 9 
 - Tried: the stored path kept only `d_y` and `d_z` of the 11 fields that have second derivatives. The RHS kernel took the other 110 derivatives as line stencils.
 - Predicted, from a fit of the cost per byte moved and per stencil read: `Z4cowGPU_RHS` at 0.71.
 - Measured: 1.71 of `dev` (`7987e885`). The RHS kernel took 2.6 times as long, and lost four times what storing gave back.
-- The live path, measured before it (2026-12-06, `27980670`): with every derivative a stencil inside the one kernel, `Z4cowGPU_RHS` took 1.56 times as long as on the stored path, and 2.3 times as long as on that of a day later.
+- The live path, measured before it (2026-12-06, `27980670`): with every derivative a stencil inside the one kernel, `Z4cowGPU_RHS` took 1.56 times as long as on the stored path.
 - Verdict: at order 8 the line derivatives inside the RHS kernel cost far more than the arrays they replaced and the kernels that fill them.
 - Not covered: the live path at order 4, the default, where its kernel reads a third of the points. A split that stores more and takes fewer derivatives in the kernel.
 - Code: the tags `tried/z4cowgpu-stored-22-arrays-slabs` and, in UtilForge, `tried/finitediffx-stored-fields`.
@@ -42,7 +42,7 @@ Every measurement below is of one set-up: a binary black hole at order 8 with 9 
 ### The RHS kernel launched once per slab in y (2026-12-08, `107c8b91`)
 
 - Tried: on top of the entry above, the RHS kernel was launched once per slab of so many rows in y, in place of once per box.
-- Predicted, from the same fit, on the idea that the kernel reached more memory at one time than a device cache was thought to hold: the RHS kernel at 0.33 to 0.5 of itself launched once per box, enough to bring `Z4cowGPU_RHS` below that of `dev`.
+- Predicted, from the same fit, on the idea that the kernel reached more memory at one time than a device cache was thought to hold: the RHS kernel at 0.33 to 0.5 of itself launched once per box.
 - Measured: the RHS kernel at 0.90 to 0.93 of that, at 64, 32 and 16 rows, least at 32. Over a full run `Z4cowGPU_RHS` was at 1.58 of `dev`.
 - Verdict: the memory the kernel reaches was not the main cause of the slowdown of the entry above.
 - Not covered: widths outside 16 to 64 rows, slabs in z, other box shapes and other devices.
@@ -87,9 +87,9 @@ Since SpacetimeX#83 the derivative kernels store the dissipation too: a box call
 
 - Tried: a third path of the RHS for vacuum at order 8, after a patch sent from outside and without its CUDA-only kernels. Per slab of a box two kernels store 94 rows, with `ddgamt`, `ddbeta` and `dexAt` contracted, and one generated RHS kernel loads them.
 - Predicted, from `Z4cowGPU_RHS` of the patch at its own commits with its CUDA-only kernels off, 0.92 of `dev`'s: `Evolve` at 0.972.
-- Measured: `Evolve` at 1.144, and 1.143 with the patch's 128 threads in a block, predicted at 0.95 to 0.97 if they were the cause. `Z4cowGPU_RHS` at 1.363; with the profiler on, its row kernels alone took 1.08 of the parent's whole `Z4cowGPU_RHS`.
+- Measured: `Evolve` at 1.144, and 1.143 with the patch's 128 threads in a block. `Z4cowGPU_RHS` at 1.363; with the profiler on, its row kernels alone took 1.08 of the parent's whole `Z4cowGPU_RHS`.
 - Verdict: the two row kernels are slower than the 33 derivative kernels they replace. The timer of other code at other commits did not predict the port. Not merged.
-- Not covered: why. As compiled, the second row kernel has 184 registers a thread and the derivative kernels 44 and 60, with no more loads executed: not timed. No kernel was profiled, nor the parent. Other slab and piece sizes. The patch's CUDA-only kernels, at its commits 0.57 of `dev`'s `Z4cowGPU_RHS`.
+- Not covered: why. As compiled, the second row kernel has 184 registers a thread and the derivative kernels 44 and 60, with no more loads executed: not timed. No kernel was profiled, nor the parent. Other slab and piece sizes.
 - Code: the tag `tried/z4cowgpu-packed-rhs`, SpacetimeX#93.
 - Evidence: under `apply-speedup-patch/`, `compiler-read/packed-e75e25cc/reading.txt` and, in `run-on-gpu-hpc/`, `prediction-packed.txt`, `prediction-packed-128.txt` and `packed-timers.txt`.
 
@@ -133,11 +133,23 @@ The entries of its loads and of its registers are of launches measured alone by 
 
 - Run: thirteen launches more of the generated RHS kernel of `dev` (`6deff88f`), each with some of its eight output groups stored and the others dropped: one group each, four unions, and all eight as the control.
 - Predicted, since parts with fewer than the kernel's 254 registers run more warps and load again what they share: the parts of a split summing to 1.25 to 1.55 of the real launch for two, 1.7 to 2.1 for three, 1.9 to 2.4 for four and 2.1 to 2.8 for eight.
-- Measured: 1.232, 1.618, 1.724 and 1.963. The parts of `exAt` and of `Theta` keep 250 to 254 registers, `exKh` has 160 and `trGt` 196; only `W`, `gamt`, `alpha` and `beta` have 104 or fewer.
+- Measured: 1.232, 1.618, 1.724 and 1.963.
 - Bounds: a split of the stored RHS kernel by output group, each part loading what it needs from the stored arrays, is not faster than the one kernel.
 - Not covered: a split that hands values from one kernel to the next in arrays, or of one group by component; the one kernel with a cap on its registers. Why the one kernel takes longer for an array than its parts do.
 - Code: the tag `tried/z4cowgpu-rhs-split-probe`.
 - Evidence: `z4cowgpu-audit-v4/ncu/job4-prediction.txt`, `job4-result.txt` and `job4-part-loads.txt`.
+
+## The tile kernel of `rhs_in_blocks`
+
+### Its launch: blocks asked of AMReX in place of a box (2026-12-27, `3aea97fc`)
+
+- Tried: the kernel launched by `amrex::launch<128>`, a thread reading its lane from `threadIdx.x` and its tile from `blockIdx.x`, in place of a loop over a box. The same blocks and statements.
+- Predicted, since both reach `launch_global<128>` with the same body: `Z4cowGPU_RHS` at 0.99 to 1.01.
+- Measured: 1.039, and `Evolve` at 1.012; two jobs of the parent differed by 0.05% and 0.13%.
+- Verdict: the same statements compiled to another kernel, its 882 global loads in 66 waves for 59, six of the seven where it holds 232 and 233 of 255 registers for the parent's 201 and 190. Reverted.
+- Not covered: why the compiler ordered them differently. A repeat.
+- Code: `3aea97fc`, in SpacetimeX#96.
+- Evidence: under `apply-speedup-patch/`, `compiler-read/launch-3aea97fc/reading.txt` and, in `run-on-gpu-hpc/`, `prediction-launch.txt` and `launch-timers.txt`.
 
 ## The RK update
 
@@ -156,11 +168,10 @@ The entries of its loads and of its registers are of launches measured alone by 
 The entries of the 22 arrays and of the slabs came from one way of reasoning. A new direction is more likely to repeat the reasoning than the code, so it is recorded too.
 
 - **Reads and bytes were counted in the source and priced from other kernels.** The prices were fitted to kernels that move memory and take a few stencils: the derivative kernels, the dissipation and the linear combination of the integrator. For the kernel that stores `d_y` and `d_z` the fit was within 30%. For the RHS kernel it was low by a factor of 2.8, and a stencil read inside that kernel cost about 13 times the fitted price.
-- **The excess was then explained by the memory the kernel reaches.** This was arithmetic on planes and cache sizes, with no cache size measured. It predicted a factor of 2 to 3, and the slabs took 10% off.
 - **What decided the outcome had been listed as not known.** The ticket of the 22 arrays has "whether a kernel with the derivatives inside it is fast" under what is not known, and the one kernel of that kind that had been measured, the live path, was the slower path. The arrangement was built and shown correct on the host before a device had timed it.
-- **A run that needed no code was passed over.** A smaller driver tile on the existing binary would have tested the reach before the slab launch was written.
+- **A run that needed no code was passed over.** A smaller driver tile on the existing binary would have tested the memory the kernel reaches before the slab launch was written.
 
 - **Instructions were counted in the device code and priced the same way** (2026-12-13). The derivative kernels ran about four times the instructions per second of the RHS kernel, which was read as the small kernels being bound by instructions. At order 2 their instructions fell to 0.44 and their time to 0.875. The run after it was priced from a fit to that one result, with as many unknowns as numbers, and missed in all three phases.
-- **A rate measured on one kernel was taken as the most any kernel moves** (2026-12-14). A profile of one box under Nsight Compute had the derivative and dissipation kernels not at a ceiling of instructions, with a cache as their busiest level and not device memory. Two readings were made from it: that its 254 registers hold the rate of the RHS kernel down, and that the rate of a kernel that only stores is the most a kernel moves. The split by output group was priced on the second, and had parts with 254 registers that moved their arrays faster than either. The profile is in `z4cowgpu-audit-v4/ncu/tried-directions-entry-profile.md`.
+- **A rate measured on one kernel was taken as the most any kernel moves** (2026-12-14). Two readings were made from a profile of one box under Nsight Compute: that its 254 registers hold the rate of the RHS kernel down, and that the rate of a kernel that only stores is the most a kernel moves. The split by output group was priced on the second, and had parts with 254 registers that moved their arrays faster than either. The profile is in `z4cowgpu-audit-v4/ncu/tried-directions-entry-profile.md`.
 
 A prediction from counted reads, bytes or instructions, or from the timer of other code, is a hypothesis: it is tested by the cheapest run that can tell it from its alternative, before code is designed on it, as the two runs of 2026-12-13 were.
