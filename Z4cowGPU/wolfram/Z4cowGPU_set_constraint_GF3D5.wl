@@ -76,12 +76,12 @@ Module[{Mat, invMat},
 
 Generate["CarpetXGPU", "Z4cowGPU_set_constraint_GF3D5.hxx", {
   (* Initialize grid function names *)
-  Load[Drop[ConstraintVarlist, {-2}], "Out"],
+  Load[{ZtC, MtC}, "Out"],
   Load[TmunuVarlist, "Pointer"],
   Load[EvolVarlist, "Pointer"],
   "",
-  Load[Drop[dEvolVarlist, -2], "Pointer"],
-  Load[Drop[ddEvolVarlist, -2], "Pointer"],
+  Load[{dW, dgamt, dexKh, dexAt, dtrGt, dTheta}, "Pointer"],
+  Load[{ddW, ddgamt}, "Pointer"],
   "",
 
   (* Loops *)
@@ -102,7 +102,7 @@ Generate["CarpetXGPU", "Z4cowGPU_set_constraint_GF3D5.hxx", {
   Store[IntermediateVarlist, "Temp"],
   Store[DDVarlist, "Temp"],
   Store[RVarlist, "Temp"],
-  Store[Drop[MatterVarlist, -2], "Temp"],
+  Store[{rho, Sm}, "Temp"],
   Store[dAtUUVarlist, "Temp"],
   "",
 

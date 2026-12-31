@@ -77,8 +77,8 @@ Module[{Mat, invMat},
 Generate["CarpetXGPU", "Z4cowGPU_set_rhs.hxx", {
   (* Initialize grid function names *)
   Load[dtEvolVarlist, "Out"],
-  Load[Drop[TmunuVarlist, 1], "In"],
-  Load[Delete[EvolVarlist, {{1}, {-3}}], "In"],
+  Load[{eTt, eT}, "In"],
+  Load[{gamt, exKh, exAt, trGt, alpha, beta}, "In"],
   "",
 
   (* Loops *)

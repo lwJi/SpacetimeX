@@ -70,7 +70,7 @@ MetricInBasis[gam, -cart,
 Generate["CarpetXGPU", "WeylScalo_set_Psi4_GaussCodazzi.hxx", {
   (* Initialize grid function names *)
   Load[Psi4Varlist, "Out"],
-  Load[Drop[ADMVarlist, 1], "In"],
+  Load[exK, "In"],
   "const auto &gam11 = gf_gam[0];",
   "const auto &gam12 = gf_gam[1];",
   "const auto &gam13 = gf_gam[2];",

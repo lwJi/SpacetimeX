@@ -61,8 +61,8 @@ Module[{Mat, invMat},
 
 Generate["CarpetXGPU", "Z4cowGPU_initial2.hxx", {
   (* Initialize grid function names *)
-  Load[Take[EvolVarlist, {5}], "Out"],
-  Load[Take[EvolVarlist, {2}], "In"],
+  Load[trGt, "Out"],
+  Load[gamt, "In"],
   "",
 
   (* Loops *)
@@ -73,15 +73,15 @@ Generate["CarpetXGPU", "Z4cowGPU_initial2.hxx", {
   "",
 
   (* dgamt *)
-  Load[Take[dEvolVarlist, {2}], "Derivs"],
+  Load[dgamt, "Derivs"],
   "",
 
   (* invgamt, GtDDD *)
-  Store[Extract[IntermediateVarlist, {{2}, {4}}], "Temp"],
+  Store[{invgamt, GtDDD}, "Temp"],
   "",
 
   (* trGt *)
-  Store[Take[EvolVarlist, {5}], "Out"],
+  Store[trGt, "Out"],
   "",
 
   "});",
