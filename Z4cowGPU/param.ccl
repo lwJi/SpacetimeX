@@ -114,7 +114,7 @@ BOOLEAN vacuum_rhs "State that nothing adds to the stress-energy tensor, so that
 {
 } no
 
-BOOLEAN rhs_in_blocks "Take the derivatives, the dissipation and the RHS in one kernel that stores no derivative. On an optimised CUDA build a block of 128 threads takes a tile of 16 by 8 points and shares what the mixed derivatives are taken from; on a build without a device the same statements run point by point. It needs vacuum_rhs = yes, calc_derivs_live = no, deriv_order = 8, diss_order = 5 and set_Theta_zero = no, and on a device a box of 16 points or more in x and in y. A call of the RHS that lacks one of these takes the path it takes without this parameter, and the run says once what was lacking. The equations are those of the other paths with four contractions taken first and the terms added in another order, so the last digits differ."
+BOOLEAN rhs_in_blocks "Take the derivatives, the dissipation and the RHS in one kernel that stores no derivative, with the block stencils of FiniteDiffX (finitediffx_blocks.hxx). On an optimised CUDA build the threads of a block take a tile of points and share what the mixed derivatives are taken from; on a build without a device the same statements run point by point. It needs vacuum_rhs = yes, calc_derivs_live = no, deriv_order = 8, diss_order = 5 and set_Theta_zero = no, and a build and a box that those stencils can take, which their header lists. A call of the RHS that lacks one of these takes the path it takes without this parameter, and the run says once what was lacking. The equations are those of the other paths with four contractions taken first and the terms added in another order, so the last digits differ."
 {
 } no
 

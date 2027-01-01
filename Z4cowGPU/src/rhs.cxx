@@ -147,8 +147,7 @@ template <int ORD> void rhs_live(CCTK_ARGUMENTS) {
 #include "../wolfram/Z4cowGPU_set_rhs.hxx"
 }
 
-// The kernel of `rhs_in_blocks`, and the choice between it and the paths
-// below
+// The choice between the kernel of `rhs_in_blocks` and the paths below
 #include "rhs_blocks.hxx"
 
 extern "C" void Z4cowGPU_RHS(CCTK_ARGUMENTS) {
@@ -223,9 +222,14 @@ extern "C" void Z4cowGPU_RHS(CCTK_ARGUMENTS) {
     // The derivatives and the dissipation are part of the one kernel here
     profiler.start(PhaseProfiler::rhs);
 
-    // The name is qualified because the parameter `rhs_in_blocks` hides the
-    // function in this scope
-    Z4cowGPU::rhs_in_blocks(CCTK_PASS_CTOC, *blocks.box);
+    // The statements are the body of the lambda, whose parameters are the
+    // four names they read besides those of `rhs_setup.hxx`
+    Blocks::loop<8>(
+        *blocks.box, layout2, invDxyz, epsdiss,
+        [=] ARITH_DEVICE(const PointDesc &p, const int ijk, const bool store,
+                         Blocks::stencils_t<8> &stencils) ARITH_INLINE {
+#include "../wolfram/Z4cowGPU_set_rhs_blocks.hxx"
+        });
 
   } else {
 

@@ -6,9 +6,8 @@
     The RHS at one point for the kernel of rhs_in_blocks, which takes the
     derivatives of a field where the statements first read them and stores
     none of them. The file has no loop: it is the body of the lambda that
-    rhs_in_blocks (src/rhs_blocks.hxx) hands to Blocks::loop of
-    FiniteDiffX, which calls it over the tiles of a device or over the
-    points of a host.
+    Z4cowGPU_RHS (src/rhs.cxx) hands to Blocks::loop of FiniteDiffX, which
+    calls it over the tiles of a device or over the points of a host.
 
     The body reads ijk, p, store and stencils, which are the parameters of
     that lambda. The head of finitediffx_blocks.hxx (FiniteDiffX) says what
@@ -49,7 +48,7 @@ SetVerbose[False];
 
 SetPrintDate[False];
 
-(* the file is pasted into two loops *)
+(* the file is the body of a lambda *)
 SetHeaderGuard[False];
 
 SetGridPointIndex["[[ijk]]"];

@@ -5,9 +5,9 @@
 // that calls them and what a box needs for it are FiniteDiffX's
 // (`finitediffx_blocks.hxx`, whose head says what the statements find and
 // what they must hold to). What is here is what only this thorn can say:
-// which parameters ask for the kernel, what a run says when a call lacks
-// something, and the function that the setup and the statements are pasted
-// into.
+// which parameters ask for the kernel, and what a run says when a call lacks
+// something. `Z4cowGPU_RHS` hands the statements to the loop in the branch
+// that takes the kernel.
 //
 // `rhs.cxx` pastes this once, inside the namespace of the thorn, where
 // `Blocks` is `FiniteDiffX::Blocks`.
@@ -18,7 +18,9 @@
 //
 // The kernel has the equations in vacuum, at order 8 with the dissipation of
 // order 5 and with `Theta` evolved, and `calc_derivs_live` asks for another
-// path by name. FiniteDiffX is asked last: on a device its first answer
+// path by name. The two orders are held to those FiniteDiffX names for its
+// stencils: `diss_order - 1` is the argument of `calc_diss`, as on the other
+// paths (`rhs.cxx`). FiniteDiffX is asked last: on a device its first answer
 // launches a kernel, once.
 inline Blocks::answer_t<8> choose(const GridDescBaseDevice &grid) {
   DECLARE_CCTK_PARAMETERS;
@@ -28,9 +30,11 @@ inline Blocks::answer_t<8> choose(const GridDescBaseDevice &grid) {
     return {std::nullopt, "vacuum_rhs = yes"};
   if (calc_derivs_live)
     return {std::nullopt, "calc_derivs_live = no"};
-  if (deriv_order != 8)
+  static_assert(Blocks::deriv_order == 8 && Blocks::diss_deriv_order == 4,
+                "the text below names both orders");
+  if (deriv_order != Blocks::deriv_order)
     return {std::nullopt, "deriv_order = 8"};
-  if (diss_order != 5)
+  if (diss_order - 1 != Blocks::diss_deriv_order)
     return {std::nullopt, "diss_order = 5"};
   if (set_Theta_zero)
     return {std::nullopt, "set_Theta_zero = no"};
@@ -52,26 +56,4 @@ inline void say_once(const char *const needs, const char *const taken) {
   CCTK_VINFO("rhs_in_blocks = yes, and a call of the RHS that does not have "
              "%s takes the %s path",
              needs, taken);
-}
-
-// The kernel on a box that `choose` gave: over its tiles on a device, over
-// its points on a host.
-//
-// It is a named function, as `rhs_live` is, and declares the Cactus arguments
-// and parameters itself, because the headers pasted into it find what they
-// use by name. The statements are the body of the lambda, whose parameters
-// are the four names they read besides those of `rhs_setup.hxx`.
-void rhs_in_blocks(CCTK_ARGUMENTS, const Blocks::box_t<8> &box) {
-  DECLARE_CCTK_ARGUMENTS_Z4cowGPU_RHS;
-  DECLARE_CCTK_PARAMETERS;
-
-  // Grid spacing, layout, grid functions, parameters and loop
-#include "rhs_setup.hxx"
-
-  Blocks::loop<8>(
-      box, layout2, invDxyz, epsdiss,
-      [=] ARITH_DEVICE(const PointDesc &p, const int ijk, const bool store,
-                       Blocks::stencils_t<8> &stencils) ARITH_INLINE {
-#include "../wolfram/Z4cowGPU_set_rhs_blocks.hxx"
-      });
 }
