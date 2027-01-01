@@ -100,7 +100,9 @@ packed = ContractionRule /@ {lapgamt[i, j], lapbeta[i], ddivbeta[j], advexAt[i, 
 vacuum = {rho[] -> 0, Sm[_] -> 0, Ss[_, _] -> 0, trSs[] -> 0};
 
 (*
-    The stages of the kernel, each a block of nodes under its name. The
+    The stages of the kernel, each a block of nodes under its name: a list
+    of rules, which keeps two stages of one name for OrderedStages to stop
+    at, where an association would keep the later and say nothing. The
     derivatives of a field are 4 or 10 values and are not kept: a term of an
     equation is added to a sum at the first stage that has everything the
     term reads, and what it read can be dropped. The six stages that take
@@ -124,7 +126,7 @@ vacuum = {rho[] -> 0, Sm[_] -> 0, Ss[_, _] -> 0, trSs[] -> 0};
    the field is bound, which is where an equation reads one. The loads a
    node is handed are those of values at the point that stand right after
    the stencils: what the statements up to the next field read. *)
-stages = <|
+stages = {
   (* The stage gamt. The second derivatives of a component are contracted
      before the next component has its stencils. The advection of the six
      is taken after the last, with one load of beta, as the kernel lane of
@@ -246,7 +248,7 @@ stages = <|
       {a, 3}, {b, a, 3}
     ]
   }
-|>;
+};
 
 (* The order of the stages, stated once: the program has the blocks in it,
    and the stage table follows the program. It is the order of the kernel
@@ -258,7 +260,7 @@ program = {
   Load[EvolVarlist, "Pointer"],
   "",
   (* the stages in that order: OrderedStages stops unless order names
-     every stage once *)
+     every stage once, and at two stages of one name *)
   OrderedStages[stages, order]
 };
 
