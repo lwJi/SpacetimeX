@@ -257,10 +257,9 @@ program = {
   Load[dtEvolVarlist, "Out"],
   Load[EvolVarlist, "Pointer"],
   "",
-  (* each name of order with its block. Lookup gives a name that no block
-     has no nodes, so that name is no stage and Generate stops at it, where
-     KeyTake would leave the stage out *)
-  Thread[order -> Lookup[stages, order]]
+  (* the stages in that order: OrderedStages stops unless order names
+     every stage once *)
+  OrderedStages[stages, order]
 };
 
 (*
