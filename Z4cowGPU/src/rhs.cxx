@@ -8,9 +8,11 @@
 #include <array>
 #include <cmath>
 #include <mutex>
+#include <optional>
 #include <set>
 #include <string>
 
+#include <finitediffx_blocks.hxx>
 #include <finitediffx_derivsGF3D5.hxx>
 #include <finitediffx_derivsinline.hxx>
 #include <finitediffx_dissinline.hxx>
@@ -145,8 +147,7 @@ template <int ORD> void rhs_live(CCTK_ARGUMENTS) {
 #include "../wolfram/Z4cowGPU_set_rhs.hxx"
 }
 
-// The kernels of `rhs_in_blocks`, and the choice between them and the paths
-// below
+// The choice between the kernel of `rhs_in_blocks` and the paths below
 #include "rhs_blocks.hxx"
 
 extern "C" void Z4cowGPU_RHS(CCTK_ARGUMENTS) {
@@ -164,14 +165,12 @@ extern "C" void Z4cowGPU_RHS(CCTK_ARGUMENTS) {
   // Grid spacing, layout, grid functions, parameters and loop
 #include "rhs_setup.hxx"
 
-  // With `rhs_in_blocks`, whether this call takes one of its kernels. A call
-  // that asks and lacks something takes the path it would take without the
+  // With `rhs_in_blocks`, whether this call takes its kernel. A call that
+  // asks and lacks something takes the path it would take without the
   // parameter, and the run says once what it lacked.
-  vect<int, 3> imin, imax;
-  grid.box_int<0, 0, 0>(grid.nghostzones, imin, imax);
-  const Blocks::choice_t blocks = Blocks::choose(imin, imax);
+  const Blocks::answer_t<8> blocks = choose(grid);
   if (blocks.needs)
-    Blocks::say_once(blocks.needs, calc_derivs_live ? "live" : "stored");
+    say_once(blocks.needs, calc_derivs_live ? "live" : "stored");
 
   PhaseProfiler profiler(profile_rhs);
 
@@ -218,22 +217,19 @@ extern "C" void Z4cowGPU_RHS(CCTK_ARGUMENTS) {
     for (int a = 0; a < 3; ++a)
       applydiss(gf_beta[a], gf_dtbeta[a]);
 
-  } else if (blocks.path == Blocks::path_t::tiles) {
+  } else if (blocks.box) {
 
     // The derivatives and the dissipation are part of the one kernel here
     profiler.start(PhaseProfiler::rhs);
 
-#ifdef Z4COWGPU_RHS_IN_TILES
-    rhs_in_tiles(CCTK_PASS_CTOC, imin, imax);
-#endif
-
-  } else if (blocks.path == Blocks::path_t::points) {
-
-    profiler.start(PhaseProfiler::rhs);
-
-#ifndef AMREX_USE_GPU
-    rhs_at_points(CCTK_PASS_CTOC);
-#endif
+    // The statements are the body of the lambda, whose parameters are the
+    // four names they read besides those of `rhs_setup.hxx`
+    Blocks::loop<8>(
+        *blocks.box, layout2, invDxyz, epsdiss,
+        [=] ARITH_DEVICE(const PointDesc &p, const int ijk, const bool store,
+                         Blocks::stencils_t<8> &stencils) ARITH_INLINE {
+#include "../wolfram/Z4cowGPU_set_rhs_blocks.hxx"
+        });
 
   } else {
 

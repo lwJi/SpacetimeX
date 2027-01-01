@@ -5,19 +5,20 @@
 (*
     The RHS at one point for the kernel of rhs_in_blocks, which takes the
     derivatives of a field where the statements first read them and stores
-    none of them (src/rhs_blocks.hxx). The file is the body of that kernel
-    and has no loop: rhs_blocks.hxx pastes it into the loop over the tiles
-    of a device and into the loop over the points of a host.
+    none of them. The file has no loop: it is the body of the lambda that
+    Z4cowGPU_RHS (src/rhs.cxx) hands to Blocks::loop of FiniteDiffX, which
+    calls it over the tiles of a device or over the points of a host.
 
-    What the body finds in the function it is pasted into, besides the
-    names of rhs_setup.hxx:
-      ijk       the index of the point in a grid function
-      p         the point, for its coordinates
-      store     whether this thread stores what it computes
-      stencils  the derivatives and the dissipation of one field at the
-                point: stencils.first(pointer) has the members d1, d2, d3
-                and diss, and stencils.second(pointer) those and dd11,
-                dd12, dd13, dd22, dd23 and dd33
+    The body reads ijk, p, store and stencils, which are the parameters of
+    that lambda. The head of finitediffx_blocks.hxx (FiniteDiffX) says what
+    stands behind each of the four and what the statements must hold to.
+    What only this script adds to them:
+      the names of rhs_setup.hxx  the pointers gf_<variable> to the grid
+                                  functions, the constants ckappa1,
+                                  ckappa2, cmuL and cmuS, and calceta,
+                                  which the line of ceta below calls with
+                                  the coordinates of p
+      Power                       of CFormX, which rhs.cxx has in scope
 
     The value of a field at the point is loaded once and kept to its last
     read, across the barriers between. On a device stencils.second ends
@@ -47,7 +48,7 @@ SetVerbose[False];
 
 SetPrintDate[False];
 
-(* the file is pasted into two loops *)
+(* the file is the body of a lambda *)
 SetHeaderGuard[False];
 
 SetGridPointIndex["[[ijk]]"];
