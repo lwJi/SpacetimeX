@@ -5,9 +5,9 @@
 // that calls them and what a box needs for it are FiniteDiffX's
 // (`finitediffx_blocks.hxx`, whose head says what the statements find and
 // what they must hold to). What is here is what only this thorn can say:
-// which parameters ask for the kernel, and what a run says when a call lacks
-// something. `Z4cowGPU_RHS` hands the statements to the loop in the branch
-// that takes the kernel.
+// which parameters ask for the kernel, and what a run says when a call takes
+// it or lacks something. `Z4cowGPU_RHS` hands the statements to the loop in
+// the branch that takes the kernel.
 //
 // `rhs.cxx` pastes this once, inside the namespace of the thorn, where
 // `Blocks` is `FiniteDiffX::Blocks`.
@@ -17,19 +17,16 @@
 // nor `needs` means that `rhs_in_blocks` is not set.
 //
 // The kernel has the equations in vacuum, at order 8 with the dissipation of
-// order 5 and with `Theta` evolved, and `calc_derivs_live` asks for another
-// path by name. The two orders are held to those FiniteDiffX names for its
-// stencils: `diss_order - 1` is the argument of `calc_diss`, as on the other
-// paths (`rhs.cxx`). FiniteDiffX is asked last: on a device its first answer
-// launches a kernel, once.
+// order 5 and with `Theta` evolved. The two orders are held to those
+// FiniteDiffX names for its stencils: `diss_order - 1` is the argument of
+// `calc_diss`, as on the stored path (`rhs.cxx`). FiniteDiffX is asked last:
+// on a device its first answer launches a kernel, once.
 inline Blocks::answer_t<8> choose(const GridDescBaseDevice &grid) {
   DECLARE_CCTK_PARAMETERS;
   if (!rhs_in_blocks)
     return {std::nullopt, nullptr};
   if (!vacuum_rhs)
     return {std::nullopt, "vacuum_rhs = yes"};
-  if (calc_derivs_live)
-    return {std::nullopt, "calc_derivs_live = no"};
   static_assert(Blocks::deriv_order == 8 && Blocks::diss_deriv_order == 4,
                 "the text below names both orders");
   if (deriv_order != Blocks::deriv_order)
@@ -41,10 +38,22 @@ inline Blocks::answer_t<8> choose(const GridDescBaseDevice &grid) {
   return Blocks::ask<8>(grid);
 }
 
+// Says once in a process that a call of the RHS takes the kernel: the first
+// call that does. Other calls of the same run can still take the stored path.
+// `test/check_rhs_blocks.sh` looks for this line in the log of
+// `qc0-SC-o8-blocks`.
+inline void say_taken_once() {
+  static std::once_flag said;
+  std::call_once(said, [] {
+#pragma omp critical
+    CCTK_INFO("Z4cowGPU_RHS is using the rhs_in_blocks kernel");
+  });
+}
+
 // Says once in a run, for each thing a call lacked, that calls which lack it
-// take another path. The driver may call the RHS for several boxes at once
+// take the stored path. The driver may call the RHS for several boxes at once
 // from several threads.
-inline void say_once(const char *const needs, const char *const taken) {
+inline void say_once(const char *const needs) {
   static std::mutex mutex;
   static std::set<std::string> said;
   {
@@ -54,6 +63,6 @@ inline void say_once(const char *const needs, const char *const taken) {
   }
 #pragma omp critical
   CCTK_VINFO("rhs_in_blocks = yes, and a call of the RHS that does not have "
-             "%s takes the %s path",
-             needs, taken);
+             "%s takes the stored path",
+             needs);
 }

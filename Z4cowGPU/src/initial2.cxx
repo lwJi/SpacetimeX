@@ -19,8 +19,12 @@ using namespace CFormX;
 // it uses them, and holds the stencils of the one order ORD.
 // `Z4cowGPU_Initial2` chooses ORD on the host.
 //
-// This is a named function template and not a generic lambda, for the reason
-// given at `rhs_live` (`rhs.cxx`).
+// This is a named function template, as `calc_derivs1st` is
+// (`finitediffx_derivsGF3D5.hxx`), and not a generic lambda: nvcc does not
+// allow an extended lambda inside a generic lambda (CUDA Programming Guide,
+// C++ language support, restrictions on extended lambdas). It declares the
+// Cactus arguments itself, because the headers pasted into it find what they
+// use by name.
 template <int ORD> void initial2(CCTK_ARGUMENTS) {
   DECLARE_CCTK_ARGUMENTS_Z4cowGPU_Initial2;
 

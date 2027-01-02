@@ -13,7 +13,7 @@
     that lambda. The head of finitediffx_blocks.hxx (FiniteDiffX) says what
     stands behind each of the four and what the statements must hold to.
     What only this script adds to them:
-      the names of rhs_setup.hxx  the pointers gf_<variable> to the grid
+      the names in Z4cowGPU_RHS   the pointers gf_<variable> to the grid
                                   functions, the constants ckappa1,
                                   ckappa2, cmuL and cmuS, and calceta,
                                   which the line of ceta below calls with

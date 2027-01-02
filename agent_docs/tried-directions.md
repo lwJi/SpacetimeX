@@ -24,7 +24,7 @@ How it stays a guide:
 - A pull request that takes away what a verdict rests on revises that entry.
 - The file has 3,500 words at most. A change that takes it over that makes room in the same change.
 
-Every measurement below is of one set-up: a binary black hole at order 8 with 9 levels, subcycling and RK4, on 4 GPUs of Vista with one MPI process each. At the time of the entries the stored path is `calc_derivs_live = no` and the live path is `calc_derivs_live = yes`. No entry covers orders 2, 4 or 6, a host build or ROCm unless it says so, and each measurement is of one job unless its entry says otherwise. The evidence is under `.tasks/archive/tried-directions/`, which is not part of this repository, and the paths of the entries start there.
+Every measurement below is of one set-up: a binary black hole at order 8 with 9 levels, subcycling and RK4, on 4 GPUs of Vista with one MPI process each. Until its removal the live path was `calc_derivs_live = yes` and the stored path `calc_derivs_live = no`. No entry covers orders 2, 4 or 6, a host build or ROCm unless it says so, and each measurement is of one job unless its entry says otherwise. The evidence is under `.tasks/archive/tried-directions/`, which is not part of this repository, and the paths of the entries start there.
 
 ## Derivatives taken inside the RHS kernel
 
@@ -33,10 +33,10 @@ Every measurement below is of one set-up: a binary black hole at order 8 with 9 
 - Tried: the stored path kept only `d_y` and `d_z` of the 11 fields that have second derivatives. The RHS kernel took the other 110 derivatives as line stencils.
 - Predicted, from a fit of the cost per byte moved and per stencil read: `Z4cowGPU_RHS` at 0.71.
 - Measured: 1.71 of `dev` (`7987e885`). The RHS kernel took 2.6 times as long, and lost four times what storing gave back.
-- The live path, measured before it (2026-12-06, `27980670`): with every derivative a stencil inside the one kernel, `Z4cowGPU_RHS` took 1.56 times as long as on the stored path.
+- The live path (2026-12-06, `27980670`), every derivative a stencil inside the one kernel: `Z4cowGPU_RHS` at 1.56 of the stored path's, and later up to 3.66, at `a2766340` (`z4cowgpu-rhs-dtexat-restated/run-on-gpu-hpc/phase4-timers.txt`).
 - Verdict: at order 8 the line derivatives inside the RHS kernel cost far more than the arrays they replaced and the kernels that fill them.
 - Not covered: the live path at order 4, the default, where its kernel reads a third of the points. A split that stores more and takes fewer derivatives in the kernel.
-- Code: the tags `tried/z4cowgpu-stored-22-arrays-slabs` and, in UtilForge, `tried/finitediffx-stored-fields`.
+- Code: the tags `tried/z4cowgpu-stored-22-arrays-slabs` and, in UtilForge, `tried/finitediffx-stored-fields`; the live path, last in `a64173f7`.
 - Evidence: `z4cowgpu-rhs-temporaries/ticket.md` (prediction), `z4cowgpu-rhs-slab-launch/ticket.md` (measurement), `z4cowgpu-mixed-deriv-stencils/ticket.md` (the live path, whose log is not kept).
 
 ### The RHS kernel launched once per slab in y (2026-12-08, `107c8b91`)

@@ -5,8 +5,8 @@
 // entry that reads `state` and the three groups of TmunuBaseX, as
 // `Z4cowGPU_RHS` and `Z4cowGPU_Constraints` do (`schedule.ccl`).
 //
-// There is no include guard: `rhs_setup.hxx` and `constraint_setup.hxx` paste
-// this, and each of them is pasted into the body of a function.
+// Both Z4cowGPU_RHS and Z4cowGPU_Constraints include these declarations
+// inside the function body.
 
 const std::array<CCTK_REAL, 3> invDxyz{1. / CCTK_DELTA_SPACE(0),
                                        1. / CCTK_DELTA_SPACE(1),
