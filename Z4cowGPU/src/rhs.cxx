@@ -14,8 +14,6 @@
 
 #include <finitediffx_blocks.hxx>
 #include <finitediffx_derivsGF3D5.hxx>
-#include <finitediffx_derivsinline.hxx>
-#include <finitediffx_dissinline.hxx>
 #include <cformx.hxx>
 
 namespace Z4cowGPU {
@@ -47,10 +45,10 @@ namespace {
 class PhaseProfiler {
 public:
   // `temporaries` is both the allocation and the release of the temporaries.
-  // The other phases are their kernels. `diss` is a phase of the live path
-  // only: on the stored path the kernels of `derivs` store the dissipation
-  // and the kernel of `rhs` reads it, so the timer is not started there.
-  enum phase_t { temporaries, derivs, rhs, diss, num_phases };
+  // The other two phases are their kernels. The dissipation has no phase of
+  // its own: on the stored path the kernels of `derivs` store it and the
+  // kernel of `rhs` adds it.
+  enum phase_t { temporaries, derivs, rhs, num_phases };
 
 private:
   static std::mutex mutex;
@@ -69,7 +67,6 @@ private:
         handles1[temporaries] = CCTK_TimerCreate("Z4cowGPU_RHS::temporaries");
         handles1[derivs] = CCTK_TimerCreate("Z4cowGPU_RHS::derivs");
         handles1[rhs] = CCTK_TimerCreate("Z4cowGPU_RHS::rhs");
-        handles1[diss] = CCTK_TimerCreate("Z4cowGPU_RHS::diss");
       }
       return handles1;
     }();
@@ -124,30 +121,7 @@ std::mutex PhaseProfiler::mutex;
 
 } // namespace
 
-// The live RHS: one kernel takes the derivatives where it uses them, and holds
-// the stencils of the one order ORD. `Z4cowGPU_RHS` chooses ORD on the host.
-//
-// This is a named function template, as `calc_derivs1st` is
-// (`finitediffx_derivsGF3D5.hxx`), and not a generic lambda: nvcc does not
-// allow an extended lambda inside a generic lambda (CUDA Programming Guide,
-// C++ language support, restrictions on extended lambdas). It declares the
-// Cactus arguments and parameters itself, because the headers pasted into it
-// find what they use by name.
-template <int ORD> void rhs_live(CCTK_ARGUMENTS) {
-  DECLARE_CCTK_ARGUMENTS_Z4cowGPU_RHS;
-  DECLARE_CCTK_PARAMETERS;
-
-  // Grid spacing, layout, grid functions, parameters and loop
-#include "rhs_setup.hxx"
-
-  // Derivs Lambdas
-#include "../wolfram/Z4cowGPU_derivs1st.hxx"
-#include "../wolfram/Z4cowGPU_derivs2nd.hxx"
-
-#include "../wolfram/Z4cowGPU_set_rhs.hxx"
-}
-
-// The choice between the kernel of `rhs_in_blocks` and the paths below
+// The choice between the kernel of `rhs_in_blocks` and the stored path
 #include "rhs_blocks.hxx"
 
 extern "C" void Z4cowGPU_RHS(CCTK_ARGUMENTS) {
@@ -156,7 +130,7 @@ extern "C" void Z4cowGPU_RHS(CCTK_ARGUMENTS) {
 
   // The wider of the derivative stencil and the dissipation stencil, which is
   // `calc_diss<diss_order - 1>` and reaches `(diss_order + 1) / 2` points
-  // (`Z4cowGPU_applydiss.wl`, `finitediffx_dissinline.hxx`)
+  // (`calc_derivs1st_diss`, `finitediffx_derivsGF3D5.hxx`)
   const int reach = std::max(deriv_order / 2, (diss_order + 1) / 2);
   for (int d = 0; d < 3; ++d)
     if (cctk_nghostzones[d] < reach)
@@ -166,58 +140,15 @@ extern "C" void Z4cowGPU_RHS(CCTK_ARGUMENTS) {
 #include "rhs_setup.hxx"
 
   // With `rhs_in_blocks`, whether this call takes its kernel. A call that
-  // asks and lacks something takes the path it would take without the
-  // parameter, and the run says once what it lacked.
+  // asks and lacks something takes the stored path, and the run says once
+  // what it lacked.
   const Blocks::answer_t<8> blocks = choose(grid);
   if (blocks.needs)
-    say_once(blocks.needs, calc_derivs_live ? "live" : "stored");
+    say_once(blocks.needs);
 
   PhaseProfiler profiler(profile_rhs);
 
-  if (calc_derivs_live) {
-
-    // The derivatives are part of the one kernel here
-    profiler.start(PhaseProfiler::rhs);
-
-    // The order is chosen here, on the host, once per call
-    switch (deriv_order) {
-    case 2:
-      rhs_live<2>(CCTK_PASS_CTOC);
-      break;
-    case 4:
-      rhs_live<4>(CCTK_PASS_CTOC);
-      break;
-    case 6:
-      rhs_live<6>(CCTK_PASS_CTOC);
-      break;
-    case 8:
-      rhs_live<8>(CCTK_PASS_CTOC);
-      break;
-    default:
-      CCTK_VERROR("Unsupported deriv_order %d", int(deriv_order));
-    }
-
-    // Dissipation: a kernel for each field, which adds to what the RHS kernel
-    // stored
-    profiler.start(PhaseProfiler::diss);
-
-#include "../wolfram/Z4cowGPU_applydiss.hxx"
-
-    applydiss(gf_W, gf_dtW);
-    for (int a = 0; a < 6; ++a)
-      applydiss(gf_gamt[a], gf_dtgamt[a]);
-    applydiss(gf_exKh, gf_dtexKh);
-    for (int a = 0; a < 6; ++a)
-      applydiss(gf_exAt[a], gf_dtexAt[a]);
-    for (int a = 0; a < 3; ++a)
-      applydiss(gf_trGt[a], gf_dttrGt[a]);
-    if (!set_Theta_zero)
-      applydiss(gf_Theta, gf_dtTheta);
-    applydiss(gf_alpha, gf_dtalpha);
-    for (int a = 0; a < 3; ++a)
-      applydiss(gf_beta[a], gf_dtbeta[a]);
-
-  } else if (blocks.box) {
+  if (blocks.box) {
 
     // The derivatives and the dissipation are part of the one kernel here
     profiler.start(PhaseProfiler::rhs);
@@ -267,7 +198,8 @@ extern "C" void Z4cowGPU_RHS(CCTK_ARGUMENTS) {
     // two ways this branch takes a derivative, so no field can be left
     // without its term: a `dt` array that was not stored here is poison when
     // the RHS kernel reads it. `diss_order - 1` is the argument of
-    // `calc_diss` that `Z4cowGPU_applydiss.wl` takes.
+    // `calc_diss` that FiniteDiffX names the dissipation by
+    // (`diss_deriv_order`, `finitediffx_derivsGF3D5.hxx`).
     const auto calcderivs1st = [&](const auto &dgf, const auto &gf_,
                                    const auto &gf_dt_, const CCTK_REAL coeff) {
       calc_derivs1st_diss<0, 0, 0>(grid, layout5, dgf, layout2, gf_, gf_dt_,

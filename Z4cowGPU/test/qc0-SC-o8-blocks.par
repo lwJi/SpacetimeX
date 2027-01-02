@@ -103,7 +103,6 @@ Z4cowGPU::lapse_mask_outer_radius = 16.0
 # The kernel of rhs_in_blocks, which a build without a device runs point by
 # point. The reference data of this test are those of qc0-SC-o8, the same run
 # on the stored path, and not its own output
-Z4cowGPU::calc_derivs_live = no
 Z4cowGPU::vacuum_rhs       = yes
 Z4cowGPU::rhs_in_blocks    = yes
 

@@ -3,8 +3,8 @@
 // to the constraints and the mask. The function must have declared the Cactus
 // arguments and parameters of `Z4cowGPU_Constraints`.
 //
-// There is no include guard: `constraint.cxx` pastes this into two functions,
-// `constraints_live` and `Z4cowGPU_Constraints`.
+// There is no include guard: `constraint.cxx` pastes this into one function,
+// `Z4cowGPU_Constraints`.
 
 // Grid spacing, layout, input grid functions, pi and loop
 #include "state_setup.hxx"

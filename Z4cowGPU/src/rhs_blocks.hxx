@@ -17,19 +17,16 @@
 // nor `needs` means that `rhs_in_blocks` is not set.
 //
 // The kernel has the equations in vacuum, at order 8 with the dissipation of
-// order 5 and with `Theta` evolved, and `calc_derivs_live` asks for another
-// path by name. The two orders are held to those FiniteDiffX names for its
-// stencils: `diss_order - 1` is the argument of `calc_diss`, as on the other
-// paths (`rhs.cxx`). FiniteDiffX is asked last: on a device its first answer
-// launches a kernel, once.
+// order 5 and with `Theta` evolved. The two orders are held to those
+// FiniteDiffX names for its stencils: `diss_order - 1` is the argument of
+// `calc_diss`, as on the stored path (`rhs.cxx`). FiniteDiffX is asked last:
+// on a device its first answer launches a kernel, once.
 inline Blocks::answer_t<8> choose(const GridDescBaseDevice &grid) {
   DECLARE_CCTK_PARAMETERS;
   if (!rhs_in_blocks)
     return {std::nullopt, nullptr};
   if (!vacuum_rhs)
     return {std::nullopt, "vacuum_rhs = yes"};
-  if (calc_derivs_live)
-    return {std::nullopt, "calc_derivs_live = no"};
   static_assert(Blocks::deriv_order == 8 && Blocks::diss_deriv_order == 4,
                 "the text below names both orders");
   if (deriv_order != Blocks::deriv_order)
@@ -42,9 +39,9 @@ inline Blocks::answer_t<8> choose(const GridDescBaseDevice &grid) {
 }
 
 // Says once in a run, for each thing a call lacked, that calls which lack it
-// take another path. The driver may call the RHS for several boxes at once
+// take the stored path. The driver may call the RHS for several boxes at once
 // from several threads.
-inline void say_once(const char *const needs, const char *const taken) {
+inline void say_once(const char *const needs) {
   static std::mutex mutex;
   static std::set<std::string> said;
   {
@@ -54,6 +51,6 @@ inline void say_once(const char *const needs, const char *const taken) {
   }
 #pragma omp critical
   CCTK_VINFO("rhs_in_blocks = yes, and a call of the RHS that does not have "
-             "%s takes the %s path",
-             needs, taken);
+             "%s takes the stored path",
+             needs);
 }
