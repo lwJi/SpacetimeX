@@ -23,8 +23,29 @@ extern "C" void WeylScalo_calc_psi4(CCTK_ARGUMENTS) {
     if (cctk_nghostzones[d] < deriv_order / 2)
       CCTK_VERROR("Need at least %d ghost zones", deriv_order / 2);
 
-  // Grid spacing, layout, grid functions, parameters and loop
-#include "psi4_setup.hxx"
+  // The names that the stored derivatives and the psi4 kernels pasted below
+  // find here: the grid spacing, the layout, the pointers to the grid
+  // functions, the parameters and the loop
+  const array<CCTK_REAL, 3> invDxyz{1. / CCTK_DELTA_SPACE(0),
+                                    1. / CCTK_DELTA_SPACE(1),
+                                    1. / CCTK_DELTA_SPACE(2)};
+
+  const GF3D2layout layout2(cctkGH, {0, 0, 0});
+
+  // Input grid functions
+  const array<const CCTK_REAL *, 6> gf_gam{gxx, gxy, gxz, gyy, gyz, gzz};
+  const array<const CCTK_REAL *, 6> gf_exK{kxx, kxy, kxz, kyy, kyz, kzz};
+
+  // Output grid functions
+  CCTK_REAL *gf_Psi4real = Psi4r;
+  CCTK_REAL *gf_Psi4imag = Psi4i;
+
+  // Parameters
+  // const CCTK_REAL oosqrt2 = 1.0 / sqrt(2);
+  constexpr CCTK_REAL ncutoff = 1e-16;
+
+  // Loop
+  const Loop::GridDescBaseDevice grid(cctkGH);
 
   // Tile variables for derivatives and so on
   const int ntmps = 72;
