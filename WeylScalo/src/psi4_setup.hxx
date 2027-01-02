@@ -3,8 +3,8 @@
 // the grid functions, the parameters and the loop. The function must have
 // declared the Cactus arguments of `WeylScalo_calc_psi4`.
 //
-// There is no include guard: `weylscalo.cxx` pastes this into two functions,
-// `psi4_live` and `WeylScalo_calc_psi4`.
+// There is no include guard: `weylscalo.cxx` pastes this into one function,
+// `WeylScalo_calc_psi4`.
 
 const array<CCTK_REAL, 3> invDxyz{1. / CCTK_DELTA_SPACE(0),
                                   1. / CCTK_DELTA_SPACE(1),
