@@ -88,6 +88,7 @@ TwoPuncturesX::adm_tol    = 1e-6
 TwoPuncturesX::Newton_tol = 1e-6
 TwoPuncturesX::verbose = yes
 
+Z4cowGPU::calc_derivs_live = no
 Z4cowGPU::calc_ADM_vars    = yes
 Z4cowGPU::W_floor          = 1.0e-30
 Z4cowGPU::alphaG_floor     = 1.0e-30
