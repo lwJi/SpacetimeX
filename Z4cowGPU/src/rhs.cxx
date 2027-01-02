@@ -181,6 +181,14 @@ extern "C" void Z4cowGPU_RHS(CCTK_ARGUMENTS) {
 
   if (blocks.box) {
 
+    // Report the first box that actually takes this path. Other boxes in
+    // the same run can still fall back to stored derivatives.
+    static std::once_flag reported;
+    std::call_once(reported, [] {
+#pragma omp critical
+      CCTK_INFO("Z4cowGPU_RHS is using the rhs_in_blocks kernel");
+    });
+
     // The derivatives and the dissipation are part of the one kernel here
     profiler.start(PhaseProfiler::rhs);
 

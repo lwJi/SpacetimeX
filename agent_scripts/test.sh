@@ -39,6 +39,8 @@ if ! (
 fi
 
 if [ -f "$summary" ] && grep -Eq 'Number failed *-> *0' "$summary"; then
+  bash "$repo/Z4cowGPU/test/check_rhs_blocks.sh" \
+    "$CACTUSX/TEST/spacetimex/Z4cowGPU/qc0-SC-o8-blocks.log" || finish 1
   echo "✓ test ($(awk '/Number of tests passed/{print $NF}' "$summary") passed)"
   finish 0
 fi

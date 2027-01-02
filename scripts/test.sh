@@ -65,6 +65,8 @@ for test_dir in "${ONEPROC_DIR}" "${TWOPROC_DIR}"; do
         echo 'FAILURE'
         exit 1
     fi
+    bash "$SPACETIMEXSPACE/Z4cowGPU/test/check_rhs_blocks.sh" \
+        "$test_dir/Z4cowGPU/qc0-SC-o8-blocks.log"
 done
 echo 'SUCCESS'
 exit 0
