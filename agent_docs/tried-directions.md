@@ -36,7 +36,7 @@ Every measurement below is of one set-up: a binary black hole at order 8 with 9 
 - The live path (2026-12-06, `27980670`), every derivative a stencil inside the one kernel: `Z4cowGPU_RHS` at 1.56 of the stored path's, and later up to 3.66, at `a2766340` (`z4cowgpu-rhs-dtexat-restated/run-on-gpu-hpc/phase4-timers.txt`).
 - Verdict: at order 8 the line derivatives inside the RHS kernel cost far more than the arrays they replaced and the kernels that fill them.
 - Not covered: the live path at order 4, the default, where its kernel reads a third of the points. A split that stores more and takes fewer derivatives in the kernel.
-- Code: the tags `tried/z4cowgpu-stored-22-arrays-slabs` and, in UtilForge, `tried/finitediffx-stored-fields`; the live path, last in `a64173f7`.
+- Code: the tags `tried/z4cowgpu-stored-22-arrays-slabs` and, in UtilForge, `tried/finitediffx-stored-fields`; the live path, in `56d7e6b4`.
 - Evidence: `z4cowgpu-rhs-temporaries/ticket.md` (prediction), `z4cowgpu-rhs-slab-launch/ticket.md` (measurement), `z4cowgpu-mixed-deriv-stencils/ticket.md` (the live path, whose log is not kept).
 
 ### The RHS kernel launched once per slab in y (2026-12-08, `107c8b91`)
