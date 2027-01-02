@@ -99,7 +99,6 @@ Z4cowGPU::alphaG_floor     = 1.0e-30
 Z4cowGPU::epsdiss          = 0.32
 Z4cowGPU::boundary_conditions = "NewRadX"
 
-WeylScalo::calc_derivs_live = no
 WeylScalo::elecmag_weyl     = no
 
 IO::out_dir = $parfile
