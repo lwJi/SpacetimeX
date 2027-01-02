@@ -5,9 +5,9 @@
 // that calls them and what a box needs for it are FiniteDiffX's
 // (`finitediffx_blocks.hxx`, whose head says what the statements find and
 // what they must hold to). What is here is what only this thorn can say:
-// which parameters ask for the kernel, and what a run says when a call lacks
-// something. `Z4cowGPU_RHS` hands the statements to the loop in the branch
-// that takes the kernel.
+// which parameters ask for the kernel, and what a run says when a call takes
+// it or lacks something. `Z4cowGPU_RHS` hands the statements to the loop in
+// the branch that takes the kernel.
 //
 // `rhs.cxx` pastes this once, inside the namespace of the thorn, where
 // `Blocks` is `FiniteDiffX::Blocks`.
@@ -36,6 +36,18 @@ inline Blocks::answer_t<8> choose(const GridDescBaseDevice &grid) {
   if (set_Theta_zero)
     return {std::nullopt, "set_Theta_zero = no"};
   return Blocks::ask<8>(grid);
+}
+
+// Says once in a process that a call of the RHS takes the kernel: the first
+// call that does. Other calls of the same run can still take the stored path.
+// `test/check_rhs_blocks.sh` looks for this line in the log of
+// `qc0-SC-o8-blocks`.
+inline void say_taken_once() {
+  static std::once_flag said;
+  std::call_once(said, [] {
+#pragma omp critical
+    CCTK_INFO("Z4cowGPU_RHS is using the rhs_in_blocks kernel");
+  });
 }
 
 // Says once in a run, for each thing a call lacked, that calls which lack it

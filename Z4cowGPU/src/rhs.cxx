@@ -1,8 +1,8 @@
 #include <cctk.h>
 #include <cctk_Arguments.h>
 #include <cctk_Parameters.h>
-#include <loop_device.hxx>
 #include <finitediffx_gf3d5factory.hxx>
+#include <loop_device.hxx>
 
 #include <algorithm>
 #include <array>
@@ -12,9 +12,9 @@
 #include <set>
 #include <string>
 
+#include <cformx.hxx>
 #include <finitediffx_blocks.hxx>
 #include <finitediffx_derivsGF3D5.hxx>
-#include <cformx.hxx>
 
 namespace Z4cowGPU {
 using namespace Arith;
@@ -181,13 +181,7 @@ extern "C" void Z4cowGPU_RHS(CCTK_ARGUMENTS) {
 
   if (blocks.box) {
 
-    // Report the first box that actually takes this path. Other boxes in
-    // the same run can still fall back to stored derivatives.
-    static std::once_flag reported;
-    std::call_once(reported, [] {
-#pragma omp critical
-      CCTK_INFO("Z4cowGPU_RHS is using the rhs_in_blocks kernel");
-    });
+    say_taken_once();
 
     // The derivatives and the dissipation are part of the one kernel here
     profiler.start(PhaseProfiler::rhs);
