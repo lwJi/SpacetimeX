@@ -100,9 +100,9 @@ packed = ContractionRule /@ {lapgamt[i, j], lapbeta[i], ddivbeta[j], advexAt[i, 
 vacuum = {rho[] -> 0, Sm[_] -> 0, Ss[_, _] -> 0, trSs[] -> 0};
 
 (*
-    The stages of the kernel, in its order, and what a statement can first
-    read at each: the derivatives the stage takes, the values at the point
-    that are loaded for it, and the values that are stored in it. The
+    The stages of the kernel, each a block of nodes under its name: a list
+    of rules, which keeps two stages of one name for OrderedStages to stop
+    at, where an association would keep the later and say nothing. The
     derivatives of a field are 4 or 10 values and are not kept: a term of an
     equation is added to a sum at the first stage that has everything the
     term reads, and what it read can be dropped. The six stages that take
@@ -113,23 +113,176 @@ vacuum = {rho[] -> 0, Sm[_] -> 0, Ss[_, _] -> 0, trSs[] -> 0};
     all of GtDDU is held, and what only the derivatives of beta keep is
     dropped before exAtUU is held.
 *)
-readable = <|
-  "gamt" -> {gamt, beta, dgamt, dissgamt, lapgamt, invgamt, GtDDD, Gt, trGtd},
-  "GtDDU" -> {GtDDU},
-  "beta" -> {alpha, exKh, exAt, trGt, Theta, dbeta, dissbeta, lapbeta, ddivbeta, exAtUD},
-  "exAtUU" -> {exAtUU},
-  "W" -> {W, dW, ddW, dissW, invW, dlnW, tDtDW, RtW},
-  "alpha" -> {dalpha, ddalpha, dissalpha, dlnWdalpha, DDalpha},
-  "Kh" -> {dexKh, dissexKh, dtrGt, disstrGt, dTheta, dissTheta, R, invgam, trR, exAtSrc, trexAtSrc},
-  "At" -> {advexAt}
-|>;
+
+(* A Contribution node is one part of an equation that is stored in parts,
+   the part at the stage of its block: of a whole tensor, in component
+   order, or of one component where the components are interleaved with
+   the stencils, as for exAt. Different sums are interleaved freely. Within
+   a component Generate stops unless each part is stored once, in the order
+   of the stages.
+   A Field node is one component of a field: its stencils, its derivatives
+   and its dissipation, which Generate finds from their declarations in
+   wl/Z4c_vars.wl. The stencils have the second derivatives where one of
+   the field is bound, which is where an equation reads one. The loads a
+   node is handed are those of values at the point that stand right after
+   the stencils: what the statements up to the next field read. *)
+stages = {
+  (* The stage gamt. The second derivatives of a component are contracted
+     before the next component has its stencils. The advection of the six
+     is taken after the last, with one load of beta, as the kernel lane of
+     the patch takes it. *)
+  "gamt" -> {
+    Store[invgamt, "Temp"],
+    Table[
+      {
+        Field[gamt[{a, -cart}, {b, -cart}]],
+        Store[lapgamt[{a, -cart}, {b, -cart}], "Temp"]
+      },
+      {a, 3}, {b, a, 3}
+    ],
+    Load[beta, "In"],
+    Contribution[dtgamt],
+    Store[{GtDDD, Gt, trGtd}, "Temp"],
+    Contribution[R],
+    ""
+  },
+
+  (* The stage GtDDU *)
+  "GtDDU" -> {
+    Store[GtDDU, "Temp"],
+    Contribution[R],
+    ""
+  },
+
+  (* The stage beta *)
+  "beta" -> {
+    Table[
+      {
+        (* After the last component come the statements up to the stage W.
+           Their first loads are in the order the statements read them. *)
+        Field[beta[{a, cart}],
+          If[a == 3,
+            {
+              Load[exAt[{1, -cart}, {1, -cart}], "In"],
+              Load[alpha[], "In"],
+              Table[Load[exAt[{b, -cart}, {c, -cart}], "In"], {b, 3}, {c, If[b == 1, 2, b], 3}],
+              Load[{trGt, exKh, Theta}, "In"]
+            }
+            ,
+            {}
+          ]
+        ],
+        Store[lapbeta[{a, cart}], "Temp"]
+      },
+      {a, 3}
+    ],
+    Store[ddivbeta, "Temp"],
+    Contribution[dtgamt],
+    "const CCTK_REAL ceta = calceta(p.x, p.y, p.z);",
+    "",
+    Store[dtbeta, "Out", SuffixName -> "WithDiss"],
+    Contribution[dttrGt],
+    Contribution[dtexKh],
+    Contribution[dtTheta],
+    Store[exAtUD, "Temp"],
+    Contribution[dtexAt],
+    ""
+  },
+
+  (* The stage exAtUU *)
+  "exAtUU" -> {
+    Store[exAtUU, "Temp"],
+    Contribution[dtexKh],
+    Contribution[dtTheta],
+    Contribution[dttrGt],
+    ""
+  },
+
+  (* The stage W *)
+  "W" -> {
+    Field[W[], {Load[W[], "InAgain"]}],
+    Store[dtW, "Out", SuffixName -> "WithDiss"],
+    Store[{invW, dlnW, tDtDW, RtW}, "Temp"],
+    Contribution[R],
+    Contribution[dttrGt],
+    ""
+  },
+
+  (* The stage alpha *)
+  "alpha" -> {
+    Field[alpha[]],
+    Store[dtalpha, "Out", SuffixName -> "WithDiss"],
+    Store[{dlnWdalpha, DDalpha}, "Temp"],
+    Contribution[dttrGt],
+    ""
+  },
+
+  (* The stage Kh: the fields exKh, trGt and Theta *)
+  "Kh" -> {
+    Field[exKh[]],
+    Table[Field[trGt[{a, cart}]], {a, 3}],
+    (* W was last loaded before the barrier of alpha *)
+    Field[Theta[], {Load[W[], "Again"]}],
+    Contribution[R],
+    Store[{invgam, trR}, "Temp"],
+    Store[exAtSrc, "Temp", SuffixName -> "Vacuum"],
+    Store[trexAtSrc, "Temp"],
+    Contribution[dtexKh],
+    Contribution[dtTheta],
+    Contribution[dttrGt],
+    Contribution[dtexAt],
+    ""
+  },
+
+  (* The stage At. The six components have their stencils before the first
+     of them is stored. With a store between two components the compiled
+     kernel had the loads of the second behind the store, and so the
+     stencils of one component at a time on their way from memory. *)
+  "At" -> {
+    Table[Field[exAt[{a, -cart}, {b, -cart}]], {a, 3}, {b, a, 3}],
+    Table[
+      {
+        Store[advexAt[{a, -cart}, {b, -cart}], "Temp"],
+        Contribution[dtexAt[{a, -cart}, {b, -cart}]]
+      },
+      {a, 3}, {b, a, 3}
+    ]
+  }
+};
+
+(* The order of the stages, stated once: the program has the blocks in it,
+   and the stage table follows the program. It is the order of the kernel
+   that was timed. *)
+order = {"gamt", "GtDDU", "beta", "exAtUU", "W", "alpha", "Kh", "At"};
+
+program = {
+  Load[dtEvolVarlist, "Out"],
+  Load[EvolVarlist, "Pointer"],
+  "",
+  (* the stages in that order: OrderedStages stops unless order names
+     every stage once, and at two stages of one name *)
+  OrderedStages[stages, order]
+};
+
+(*
+    What a statement can first read at each stage: the derivatives the
+    stage takes, the values at the point that are loaded for it, and the
+    values that are stored in it. StageTable reads it from the blocks, so
+    it is written nowhere. gamt is loaded by no node, so it is there from
+    the first stage on.
+    The second derivatives of gamt and of beta and the derivative and the
+    dissipation of exAt are dropped: the stencils of their field bring them
+    into scope, and they are in no stage. Each is contracted in the stage
+    that takes those stencils, into lapgamt, lapbeta, ddivbeta and advexAt
+    (packed above), and is not kept.
+*)
+readable = StageTable["CarpetXGPUBlocks", program, Dropped -> {ddgamt, ddbeta, dexAt, dissexAt}];
 
 (* The six equations that are stored in parts: a term is added at the last
    of the stages of what it reads, and a tensor that is in no stage stops
    the run here, since the kernel has no value for it. That is also what a
-   rule of packed or of vacuum that matched nothing leaves behind: the
-   second derivatives, Rt, the derivative and the dissipation of exAt and
-   the matter terms are in no stage.
+   rule of packed or of vacuum that matched nothing leaves behind: the four
+   that are dropped above, Rt and the matter terms are in no stage.
    They are the equations of Z4c_rhs.wl with the contractions in place of
    what they contract and with the dissipation, which is a term of each
    time derivative as on the stored path (Z4cowGPU_set_rhs_GF3D5.wl); that
@@ -172,129 +325,6 @@ Module[{Mat, invMat},
 (******************)
 (* Print to Files *)
 (******************)
-
-(* A Contribution node is one part of an equation that is stored in parts:
-   of a whole tensor, in component order, or of one component where the
-   components are interleaved with the stencils, as for exAt. Different
-   sums are interleaved freely. Within a component Generate stops unless
-   each part is stored once, in the order of the stages.
-   A Field node is one component of a field: its stencils, its derivatives
-   and its dissipation, which Generate finds from their declarations in
-   wl/Z4c_vars.wl. The stencils have the second derivatives where one of
-   the field is bound, which is where an equation reads one. The loads a
-   node is handed are those of values at the point that stand right after
-   the stencils: what the statements up to the next field read. *)
-program = {
-  Load[dtEvolVarlist, "Out"],
-  Load[EvolVarlist, "Pointer"],
-  "",
-
-  (* The stage gamt. The second derivatives of a component are contracted
-     before the next component has its stencils. The advection of the six
-     is taken after the last, with one load of beta, as the kernel lane of
-     the patch takes it. *)
-  Store[invgamt, "Temp"],
-  Table[
-    {
-      Field[gamt[{a, -cart}, {b, -cart}]],
-      Store[lapgamt[{a, -cart}, {b, -cart}], "Temp"]
-    },
-    {a, 3}, {b, a, 3}
-  ],
-  Load[beta, "In"],
-  Contribution[dtgamt, "gamt"],
-  Store[{GtDDD, Gt, trGtd}, "Temp"],
-  Contribution[R, "gamt"],
-  "",
-
-  (* The stage GtDDU *)
-  Store[GtDDU, "Temp"],
-  Contribution[R, "GtDDU"],
-  "",
-
-  (* The stage beta *)
-  Table[
-    {
-      (* After the last component come the statements up to the stage W.
-         Their first loads are in the order the statements read them. *)
-      Field[beta[{a, cart}],
-        If[a == 3,
-          {
-            Load[exAt[{1, -cart}, {1, -cart}], "In"],
-            Load[alpha[], "In"],
-            Table[Load[exAt[{b, -cart}, {c, -cart}], "In"], {b, 3}, {c, If[b == 1, 2, b], 3}],
-            Load[{trGt, exKh, Theta}, "In"]
-          }
-          ,
-          {}
-        ]
-      ],
-      Store[lapbeta[{a, cart}], "Temp"]
-    },
-    {a, 3}
-  ],
-  Store[ddivbeta, "Temp"],
-  Contribution[dtgamt, "beta"],
-  "const CCTK_REAL ceta = calceta(p.x, p.y, p.z);",
-  "",
-  Store[dtbeta, "Out", SuffixName -> "WithDiss"],
-  Contribution[dttrGt, "beta"],
-  Contribution[dtexKh, "beta"],
-  Contribution[dtTheta, "beta"],
-  Store[exAtUD, "Temp"],
-  Contribution[dtexAt, "beta"],
-  "",
-
-  (* The stage exAtUU *)
-  Store[exAtUU, "Temp"],
-  Contribution[dtexKh, "exAtUU"],
-  Contribution[dtTheta, "exAtUU"],
-  Contribution[dttrGt, "exAtUU"],
-  "",
-
-  (* The stage W *)
-  Field[W[], {Load[W[], "InAgain"]}],
-  Store[dtW, "Out", SuffixName -> "WithDiss"],
-  Store[{invW, dlnW, tDtDW, RtW}, "Temp"],
-  Contribution[R, "W"],
-  Contribution[dttrGt, "W"],
-  "",
-
-  (* The stage alpha *)
-  Field[alpha[]],
-  Store[dtalpha, "Out", SuffixName -> "WithDiss"],
-  Store[{dlnWdalpha, DDalpha}, "Temp"],
-  Contribution[dttrGt, "alpha"],
-  "",
-
-  (* The stage Kh: the fields exKh, trGt and Theta *)
-  Field[exKh[]],
-  Table[Field[trGt[{a, cart}]], {a, 3}],
-  (* W was last loaded before the barrier of alpha *)
-  Field[Theta[], {Load[W[], "Again"]}],
-  Contribution[R, "Kh"],
-  Store[{invgam, trR}, "Temp"],
-  Store[exAtSrc, "Temp", SuffixName -> "Vacuum"],
-  Store[trexAtSrc, "Temp"],
-  Contribution[dtexKh, "Kh"],
-  Contribution[dtTheta, "Kh"],
-  Contribution[dttrGt, "Kh"],
-  Contribution[dtexAt, "Kh"],
-  "",
-
-  (* The stage At. The six components have their stencils before the first
-     of them is stored. With a store between two components the compiled
-     kernel had the loads of the second behind the store, and so the
-     stencils of one component at a time on their way from memory. *)
-  Table[Field[exAt[{a, -cart}, {b, -cart}]], {a, 3}, {b, a, 3}],
-  Table[
-    {
-      Store[advexAt[{a, -cart}, {b, -cart}], "Temp"],
-      Contribution[dtexAt[{a, -cart}, {b, -cart}], "At"]
-    },
-    {a, 3}, {b, a, 3}
-  ]
-};
 
 (* The fields whose value at the point is in a register across the barriers
    of a field, by the field whose stencils end with the barrier: a value is
